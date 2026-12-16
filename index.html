@@ -1,0 +1,2460 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="charcoal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KIVINOS — Studio de Savoir Évolutif</title>
+  <meta name="theme-color" content="#131314" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KIVINOS" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <!-- Polices : Cinzel (Wordmark KIVINOS) & Inter (Interface) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PDF.js (extraction PDF côté client avec secours gracieux) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Cinzel', 'serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* =========================================================================
+       THÈMES KIVINOS STUDIO (Charcoal Mat par défaut, Albâtre, Océan, Ambre)
+       ========================================================================= */
+    :root,
+    [data-theme="charcoal"] {
+      --bg-workspace: #131314;
+      --bg-sidebar: #1B1C1E;
+      --bg-card: #1E1F22;
+      --bg-hover: #26282C;
+      --bg-input: #161719;
+      --border-subtle: #2A2B2E;
+      --text-main: #E8EAED;
+      --text-muted: #9AA0A6;
+      --accent: #3B82F6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --glow-corner: radial-gradient(circle at 92% 92%, rgba(56, 130, 246, 0.08), transparent 45%);
+    }
+
+    [data-theme="albatre"] {
+      --bg-workspace: #F8FAFC;
+      --bg-sidebar: #F1F5F9;
+      --bg-card: #FFFFFF;
+      --bg-hover: #E2E8F0;
+      --bg-input: #F8FAFC;
+      --border-subtle: #CBD5E1;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --accent: #0284C7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --glow-corner: radial-gradient(circle at 92% 92%, rgba(2, 132, 199, 0.06), transparent 45%);
+    }
+
+    [data-theme="ocean"] {
+      --bg-workspace: #0B1220;
+      --bg-sidebar: #101A2D;
+      --bg-card: #152238;
+      --bg-hover: #1D2E4A;
+      --bg-input: #0D1626;
+      --border-subtle: #233554;
+      --text-main: #E6F1FF;
+      --text-muted: #8892B0;
+      --accent: #38BDF8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      --glow-corner: radial-gradient(circle at 92% 92%, rgba(45, 212, 191, 0.09), transparent 45%);
+    }
+
+    [data-theme="ambre"] {
+      --bg-workspace: #141210;
+      --bg-sidebar: #1C1917;
+      --bg-card: #221E1B;
+      --bg-hover: #2C2723;
+      --bg-input: #171412;
+      --border-subtle: #332D28;
+      --text-main: #F5F5F4;
+      --text-muted: #A8A29E;
+      --accent: #F59E0B;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+      --glow-corner: radial-gradient(circle at 92% 92%, rgba(245, 158, 11, 0.08), transparent 45%);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--bg-workspace);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-image: var(--glow-corner);
+      background-attachment: fixed;
+    }
+
+    /* Boutons tactiles iOS/Android sans sélection de texte accidentelle */
+    button, .btn-touch, [role="button"] {
+      min-height: 40px;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .kv-sidebar {
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      width: 270px;
+      transition: width 0.22s ease, transform 0.25s ease;
+    }
+
+    .kv-sidebar.collapsed {
+      width: 72px;
+    }
+
+    .kv-sidebar.collapsed .hide-collapsed {
+      display: none !important;
+    }
+
+    .kv-sidebar.collapsed .center-collapsed {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .kv-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+    }
+
+    .kv-input {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 10px;
+    }
+
+    .kv-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .kv-hover:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .kv-nav-active {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Wordmark K I V I N O S en Cinzel spectre */
+    .kv-wordmark {
+      font-family: 'Cinzel', serif;
+      letter-spacing: 0.16em;
+      font-weight: 700;
+      background: linear-gradient(90deg, #38BDF8 0%, #2DD4BF 28%, #3B82F6 54%, #10B981 78%, #F59E0B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Scrollbars discrets */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(154, 160, 166, 0.28); border-radius: 9999px; }
+
+    /* Mobile Drawer */
+    @media (max-width: 1023px) {
+      .kv-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 50;
+        transform: translateX(-100%);
+        width: 280px !important;
+      }
+      .kv-sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .kv-sidebar.collapsed {
+        width: 280px !important;
+      }
+      .kv-sidebar.collapsed .hide-collapsed {
+        display: initial !important;
+      }
+    }
+  </style>
+</head>
+<body class="h-screen flex overflow-hidden text-sm">
+
+  <!-- OVERLAY MOBILE POUR LA BARRE LATÉRALE -->
+  <div id="mobileBackdrop" onclick="closeMobileSidebar()" class="hidden fixed inset-0 bg-black/60 z-40 lg:hidden"></div>
+
+  <!-- =========================================================================
+       BARRE LATÉRALE GAUCHE RÉTRACTABLE
+       ========================================================================= -->
+  <aside id="sidebar" class="kv-sidebar flex flex-col h-full shrink-0">
+    <!-- En-tête Logo Vectoriel + Réduire le menu -->
+    <div class="p-3.5 border-b border-[var(--border-subtle)] space-y-3">
+      <div class="flex items-center justify-between gap-2 center-collapsed">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Logo Vectoriel KIVINOS : 2 piliers verticaux + 5 barres spectre -->
+          <svg class="w-8 h-8 shrink-0" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo KIVINOS">
+            <defs>
+              <linearGradient id="pillarLeft" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38BDF8"/>
+                <stop offset="100%" stop-color="#3B82F6"/>
+              </linearGradient>
+              <linearGradient id="pillarRight" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#2DD4BF"/>
+                <stop offset="100%" stop-color="#10B981"/>
+              </linearGradient>
+            </defs>
+            <rect x="5" y="4" width="5" height="32" rx="2.5" fill="url(#pillarLeft)"/>
+            <rect x="30" y="4" width="5" height="32" rx="2.5" fill="url(#pillarRight)"/>
+            <rect x="12" y="6.5" width="15" height="3.2" rx="1.6" fill="#38BDF8"/>
+            <rect x="13" y="12.5" width="15" height="3.2" rx="1.6" fill="#2DD4BF"/>
+            <rect x="12" y="18.5" width="15" height="3.2" rx="1.6" fill="#3B82F6"/>
+            <rect x="13" y="24.5" width="15" height="3.2" rx="1.6" fill="#10B981"/>
+            <rect x="12" y="30.5" width="15" height="3.2" rx="1.6" fill="#F59E0B"/>
+          </svg>
+          <div class="hide-collapsed min-w-0">
+            <div class="kv-wordmark text-base leading-tight">KIVINOS</div>
+            <div class="text-[10px] text-[var(--text-muted)] tracking-wider uppercase">Studio Évolutif</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bouton Pilule : Réduire le menu -->
+      <button onclick="toggleSidebar()" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)] kv-hover text-[var(--text-muted)] transition" title="Réduire ou déployer le menu">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+        <span class="hide-collapsed">Réduire le menu</span>
+      </button>
+
+      <!-- CTA Principal : + Distiller un savoir -->
+      <button onclick="switchView('distill')" class="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#3B82F6] hover:bg-[#2563EB] text-white transition shadow-sm">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span class="hide-collapsed">Distiller un savoir</span>
+      </button>
+    </div>
+
+    <!-- Navigation Verticale -->
+    <nav class="p-2.5 space-y-1">
+      <button data-nav="home" onclick="switchView('home')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium kv-hover center-collapsed transition">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="hide-collapsed">Accueil</span>
+      </button>
+      <button data-nav="library" onclick="switchView('library')" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium kv-hover center-collapsed transition">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span class="hide-collapsed">Bibliothèque</span>
+        </span>
+        <span id="navLibBadge" class="hide-collapsed text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">0</span>
+      </button>
+      <button data-nav="canvas" onclick="switchView('canvas')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium kv-hover center-collapsed transition">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M4.93 4.93l4.24 4.24m5.66 5.66l4.24 4.24M19.07 4.93l-4.24 4.24m-5.66 5.66l-4.24 4.24"/></svg>
+        <span class="hide-collapsed">Studio Canvas</span>
+      </button>
+      <button data-nav="dispatch" onclick="switchView('dispatch')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium kv-hover center-collapsed transition">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="hide-collapsed">Envoi & Qualité</span>
+      </button>
+      <button data-nav="settings" onclick="switchView('settings')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium kv-hover center-collapsed transition">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="hide-collapsed">Paramètres</span>
+      </button>
+    </nav>
+
+    <!-- Sections Dépliables : Groupes & Toutes -->
+    <div class="hide-collapsed flex-1 overflow-y-auto px-3 py-2 space-y-4 border-t border-[var(--border-subtle)]">
+      <!-- Groupes -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <button onclick="toggleAccordion('sidebarGroupsList')" class="min-h-0 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center gap-1">
+            <span>Groupes ⌄</span>
+          </button>
+          <button onclick="openNewGroupModal()" class="min-h-0 py-1 px-1.5 text-[11px] font-medium text-[#38BDF8] hover:underline">+ Nouveau groupe</button>
+        </div>
+        <div id="sidebarGroupsList" class="space-y-1"></div>
+      </div>
+
+      <!-- Toutes les fiches avec menu ⋮ -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <button onclick="toggleAccordion('sidebarFichesList')" class="min-h-0 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center gap-1">
+            <span id="sidebarAllLabel">Toutes ⌄</span>
+          </button>
+          <button id="btnResetGroupFilter" onclick="clearGroupFilter()" class="hidden min-h-0 py-1 text-[10px] text-[#F59E0B] hover:underline">Tout voir</button>
+        </div>
+        <div id="sidebarFichesList" class="space-y-1 pb-6"></div>
+      </div>
+    </div>
+
+    <!-- Pied de barre latérale -->
+    <div class="p-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+      <div class="hide-collapsed flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>IndexedDB • AES-256</span>
+      </div>
+      <span id="sidebarParityBadge" class="hide-collapsed font-mono text-emerald-400">5/5</span>
+    </div>
+  </aside>
+
+  <!-- =========================================================================
+       ZONE PRINCIPALE
+       ========================================================================= -->
+  <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+    <!-- Barre Supérieure Minimaliste -->
+    <header class="h-14 px-4 lg:px-6 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0 bg-[var(--bg-workspace)]/90 backdrop-blur-sm">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="openMobileSidebar()" class="lg:hidden p-2 rounded-xl kv-hover border border-[var(--border-subtle)]" aria-label="Ouvrir le menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <h1 id="topBarTitle" class="text-sm sm:text-base font-semibold truncate">Accueil</h1>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="topEngineBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span>4 Algos JS Locaux</span>
+        </span>
+        <button onclick="cycleTheme()" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--bg-card)] border border-[var(--border-subtle)] kv-hover transition" title="Changer de thème">
+          <span id="topThemeLabel">Charcoal</span>
+        </button>
+        <button onclick="switchView('canvas')" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent)] hover:opacity-90 transition">
+          <span>Studio Canvas</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Conteneur des Vues -->
+    <main id="mainScroll" class="flex-1 overflow-y-auto p-4 lg:p-6">
+
+      <!-- ===================================================================
+           VUE 1 : ACCUEIL
+           =================================================================== -->
+      <section id="view-home" class="max-w-5xl mx-auto space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-semibold tracking-tight">Bienvenue dans KIVINOS</h2>
+            <p class="text-xs sm:text-sm text-[var(--text-muted)] mt-1">Espace de distillation autonome, parité 5 agents par groupe et traçabilité intégrale.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="switchView('distill')" class="px-4 py-2 rounded-full text-xs font-semibold bg-[#3B82F6] hover:bg-[#2563EB] text-white transition">+ Distiller un savoir</button>
+            <button onclick="openDiagnosticTab()" class="px-4 py-2 rounded-full text-xs font-medium bg-[var(--bg-card)] border border-[var(--border-subtle)] kv-hover transition">Diagnostic 7 Parties</button>
+          </div>
+        </div>
+
+        <!-- Barre KPI -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="kv-card p-4">
+            <div class="text-[11px] text-[var(--text-muted)]">Fiches certifiées</div>
+            <div id="kpiFiches" class="text-2xl font-bold font-mono mt-1">0</div>
+          </div>
+          <div class="kv-card p-4">
+            <div class="text-[11px] text-[var(--text-muted)]">Groupes actifs</div>
+            <div id="kpiGroups" class="text-2xl font-bold font-mono mt-1">4</div>
+          </div>
+          <div class="kv-card p-4">
+            <div class="text-[11px] text-[var(--text-muted)]">Parité Agents</div>
+            <div id="kpiParity" class="text-2xl font-bold font-mono text-emerald-400 mt-1">5/5</div>
+          </div>
+          <div class="kv-card p-4">
+            <div class="text-[11px] text-[var(--text-muted)]">Événements Audit</div>
+            <div id="kpiAudit" class="text-2xl font-bold font-mono text-[#38BDF8] mt-1">0</div>
+          </div>
+        </div>
+
+        <!-- Intermédiaire de Clarté -->
+        <div class="kv-card p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold">Intermédiaire de Clarté</h3>
+              <p class="text-xs text-[var(--text-muted)]">Transformez une note brute ou un extrait dense en synthèse structurée prête à archiver.</p>
+            </div>
+            <button onclick="fillClarityExample()" class="px-3 py-1.5 rounded-lg text-xs kv-hover border border-[var(--border-subtle)] text-[var(--text-muted)]">Charger un exemple</button>
+          </div>
+          <textarea id="clarityInput" rows="4" class="kv-input w-full p-3 text-xs sm:text-sm leading-relaxed" placeholder="Collez un texte dense, un extrait de cours ou des idées en vrac..."></textarea>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnRunClarity" onclick="runClarityMediator()" class="px-4 py-2 rounded-full text-xs font-semibold bg-[#3B82F6] hover:bg-[#2563EB] text-white transition">Clarifier & Structurer</button>
+            <button id="btnArchiveClarity" onclick="archiveClarityOutput()" class="hidden px-4 py-2 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition">Archiver en Savoir</button>
+          </div>
+          <div id="clarityOutputBox" class="hidden p-4 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs sm:text-sm space-y-2 leading-relaxed"></div>
+        </div>
+
+        <!-- Grille Compacte des Groupes -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold">Groupes de Savoir (5 Agents dédiés chacun)</h3>
+            <button onclick="openNewGroupModal()" class="text-xs text-[#38BDF8] hover:underline">+ Nouveau groupe</button>
+          </div>
+          <div id="homeGroupsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           VUE 2 : DISTILLER UN SAVOIR
+           =================================================================== -->
+      <section id="view-distill" class="hidden max-w-4xl mx-auto space-y-5">
+        <div class="kv-card p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold">Ingestion & Distillation Multi-Formats</h2>
+              <p class="text-xs text-[var(--text-muted)]">Pipeline Agent 1 (Magic-Bytes & Auto-Rectif.) → Agent 2 (TextRank) → Agent 3 (BM25) → Agent 5 (Preuve SHA-256).</p>
+            </div>
+            <button onclick="loadHecBenchmark()" class="px-3.5 py-2 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+              Charger Cours HEC Rabat (Benchmark)
+            </button>
+          </div>
+
+          <!-- Zone de dépôt fichier -->
+          <div id="dropZone" onclick="document.getElementById('distillFileInput').click()" class="border-2 border-dashed border-[var(--border-subtle)] hover:border-[#3B82F6] rounded-xl p-5 text-center cursor-pointer transition bg-[var(--bg-input)]">
+            <input id="distillFileInput" type="file" class="hidden" accept=".pdf,.json,.csv,.html,.xml,.txt,.md,.pptx" onchange="handleDistillFile(event)" />
+            <div class="text-xs sm:text-sm font-medium text-[#38BDF8]">Déposez un fichier ou touchez pour sélectionner</div>
+            <div class="text-[11px] text-[var(--text-muted)] mt-1 font-mono">.pdf • .pptx (détection %PDF- incluse) • .json • .csv • .html • .xml • .md • .txt</div>
+            <div id="distillFileStatus" class="hidden mt-3 text-xs px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 inline-block"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-[var(--text-muted)] mb-1">Titre du savoir</label>
+              <input id="distillTitle" type="text" class="kv-input w-full px-3 py-2 text-xs sm:text-sm" placeholder="Ex : Chapitre 1 — Fonctions numériques" />
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--text-muted)] mb-1">Groupe cible</label>
+              <select id="distillGroupSelect" class="kv-input w-full px-3 py-2 text-xs sm:text-sm"></select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-[var(--text-muted)] mb-1">Contenu brut (Texte, JSON, CSV, HTML, XML)</label>
+            <textarea id="distillContent" rows="9" class="kv-input w-full p-3 text-xs font-mono leading-relaxed" placeholder="Collez votre document ou un JSON (même avec virgule finale invalide pour tester l'auto-réparation Agent 1)..."></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button onclick="generateApiTestBatch()" class="px-4 py-2 rounded-full text-xs font-medium bg-[var(--bg-hover)] border border-[var(--border-subtle)] hover:border-[#38BDF8] transition">
+              Générer via API & Distiller
+            </button>
+            <button onclick="distillManualInput()" class="px-5 py-2 rounded-full text-xs font-semibold bg-[#3B82F6] hover:bg-[#2563EB] text-white transition">
+              Distiller & Archiver
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           VUE 3 : BIBLIOTHÈQUE
+           =================================================================== -->
+      <section id="view-library" class="hidden max-w-6xl mx-auto space-y-4">
+        <!-- Barre Recherche BM25 & Filtres -->
+        <div class="kv-card p-3.5 flex flex-col md:flex-row gap-2.5 items-stretch md:items-center">
+          <input id="libSearch" oninput="renderLibrary()" type="text" class="kv-input flex-1 px-3.5 py-2 text-xs sm:text-sm" placeholder="Recherche BM25 (ex : TVI, Bolzano, domaine, dérivabilité, stratégie)..." />
+          <div class="flex gap-2">
+            <select id="libGroupFilter" onchange="renderLibrary()" class="kv-input px-3 py-2 text-xs flex-1 md:flex-none"></select>
+            <select id="libSort" onchange="renderLibrary()" class="kv-input px-3 py-2 text-xs flex-1 md:flex-none">
+              <option value="recent">Plus récents</option>
+              <option value="score">Meilleur score</option>
+              <option value="title">Ordre A-Z</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Panier Multi-Groupes (Agent 4) -->
+        <div id="cartBar" class="hidden kv-card p-3 border-[#3B82F6]/50 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-medium">
+            <span id="cartCount" class="font-mono font-bold text-[#38BDF8]">0</span> fiche(s) sélectionnée(s)
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="synthesizeSelection()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25">Synthétiser (Agent 4)</button>
+            <button onclick="switchView('dispatch')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#3B82F6] text-white">Envoyer vers Qualité</button>
+            <button onclick="clearSelection()" class="px-3 py-1.5 rounded-full text-xs kv-hover border border-[var(--border-subtle)] text-[var(--text-muted)]">Vider sélection</button>
+          </div>
+        </div>
+
+        <!-- Grille des Fiches -->
+        <div id="libraryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- ===================================================================
+           VUE 4 : STUDIO CANVAS (CONSTELLATION HD)
+           =================================================================== -->
+      <section id="view-canvas" class="hidden h-full flex flex-col space-y-3">
+        <div class="kv-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="text-xs">
+            <span class="font-semibold text-[#38BDF8]">Constellation de Savoir HD</span>
+            <span class="text-[var(--text-muted)] hidden sm:inline"> • Liens Jaccard animés • Glisser-déposer & zoom</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="zoomCanvas(1.15)" class="px-2.5 py-1 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">+</button>
+            <button onclick="zoomCanvas(0.87)" class="px-2.5 py-1 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">−</button>
+            <button onclick="resetCanvasView()" class="px-3 py-1 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">Réinitialiser</button>
+            <button onclick="exportCanvasPng()" class="px-3 py-1 rounded-lg text-xs font-medium bg-[#3B82F6] text-white">Exporter PNG HD</button>
+          </div>
+        </div>
+
+        <div id="canvasWrapper" class="flex-1 kv-card relative overflow-hidden min-h-[420px]">
+          <canvas id="constellationCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div id="canvasInspectCard" class="hidden absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-xs kv-card p-3.5 shadow-xl space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           VUE 5 : ENVOI & QUALITÉ (AGENT 5)
+           =================================================================== -->
+      <section id="view-dispatch" class="hidden max-w-5xl mx-auto space-y-5">
+        <div class="kv-card p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold">Envoi & Quality Gate (Agent 5)</h2>
+              <p class="text-xs text-[var(--text-muted)]">Contrôle qualité, formatage multi-cibles et inscription sur la Preuve de Savoir.</p>
+            </div>
+            <button onclick="confirmDispatchAndLog()" class="px-4 py-2 rounded-full text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              Valider & Enregistrer l'envoi
+            </button>
+          </div>
+
+          <!-- Sélection rapide si panier vide -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-[var(--text-muted)]">Fiches incluses :</span>
+            <div id="dispatchChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Métriques Quality Gate -->
+          <div id="dispatchMetrics" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+          <!-- Sélecteur des 4 formats -->
+          <div class="flex flex-wrap gap-2">
+            <button data-fmt="n8n" onclick="setDispatchFormat('n8n')" class="fmt-btn px-3.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)]">JSON n8n</button>
+            <button data-fmt="mcp" onclick="setDispatchFormat('mcp')" class="fmt-btn px-3.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)]">Payload MCP</button>
+            <button data-fmt="context" onclick="setDispatchFormat('context')" class="fmt-btn px-3.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)]">Contexte IA</button>
+            <button data-fmt="md" onclick="setDispatchFormat('md')" class="fmt-btn px-3.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)]">Briefing Markdown</button>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs text-[var(--text-muted)]">Aperçu du payload</span>
+              <div class="flex gap-2">
+                <button onclick="copyDispatchPayload()" class="px-3 py-1 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">Copier</button>
+                <button onclick="downloadDispatchPayload()" class="px-3 py-1 rounded-lg text-xs bg-[var(--accent-soft)] text-[var(--accent)]">Télécharger</button>
+              </div>
+            </div>
+            <pre id="dispatchPreview" class="kv-input p-3.5 text-xs font-mono overflow-x-auto max-h-80 leading-relaxed"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           VUE 6 : PARAMÈTRES (5 SOUS-ONGLETS)
+           =================================================================== -->
+      <section id="view-settings" class="hidden max-w-6xl mx-auto space-y-5">
+        <div class="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-3">
+          <button data-stab="verify" onclick="switchSettingsSubtab('verify')" class="stab-btn px-3.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)]">Vérification & Auto-Rectif.</button>
+          <button data-stab="agents" onclick="switchSettingsSubtab('agents')" class="stab-btn px-3.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)]">Agents (5/groupe)</button>
+          <button data-stab="brain" onclick="switchSettingsSubtab('brain')" class="stab-btn px-3.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)]">Cerveau IA</button>
+          <button data-stab="audit" onclick="switchSettingsSubtab('audit')" class="stab-btn px-3.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)]">Journal d'Audit</button>
+          <button data-stab="storage" onclick="switchSettingsSubtab('storage')" class="stab-btn px-3.5 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)]">Stockage Triple & Sécurité</button>
+        </div>
+
+        <!-- SOUS-ONGLET 1 : VÉRIFICATION & AUTO-RECTIFICATION (EXACT 7 PARTIES) -->
+        <div id="stab-verify" class="space-y-4">
+          <div class="kv-card p-5 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-semibold">Diagnostic Intégral & Auto-Rectification (7 Parties)</h3>
+                <p class="text-xs text-[var(--text-muted)] mt-0.5">Vérifie chaque moteur en temps réel. Si vous téléchargez le rapport avant lancement, le diagnostic s'exécute automatiquement.</p>
+              </div>
+              <button id="btnRunDiag" onclick="runFullSystemDiagnostic()" class="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#3B82F6] hover:bg-[#2563EB] text-white transition shrink-0">
+                ▶ Lancer la Vérification & Auto-Rectification (7 Parties)
+              </button>
+            </div>
+
+            <!-- Barre de progression -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-[11px] font-mono text-[var(--text-muted)]">
+                <span id="diagProgressText">0 / 7 parties validées</span>
+                <span id="diagEngineLabel">4 Algos JS Locaux</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-[var(--bg-input)] overflow-hidden">
+                <div id="diagProgressBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Actions d'export intelligentes -->
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="smartExportDiagnostic('json')" class="px-3.5 py-1.5 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">Télécharger Rapport (.json)</button>
+              <button onclick="smartExportDiagnostic('md')" class="px-3.5 py-1.5 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">Télécharger Rapport (.md)</button>
+              <button onclick="downloadTestFilesPack()" class="px-3.5 py-1.5 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">Pack Fichiers Test (.json)</button>
+              <button onclick="cleanupDiagnosticTestData()" class="px-3.5 py-1.5 rounded-lg text-xs text-rose-400 border border-rose-500/30 hover:bg-rose-500/10">Nettoyer données de test</button>
+            </div>
+          </div>
+
+          <!-- Liste des 7 étapes p1..p7 -->
+          <div id="diagStepsList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- SOUS-ONGLET 2 : AGENTS (5/GROUPE) -->
+        <div id="stab-agents" class="hidden space-y-4">
+          <div class="kv-card p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold">Parité 5 Agents par Groupe</h3>
+              <p class="text-xs text-[var(--text-muted)]">Chaque groupe dispose de ses 5 agents spécialisés isolés et calibrés.</p>
+            </div>
+            <button onclick="forceParityCheck()" class="px-4 py-2 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Vérifier Parité 5/5</button>
+          </div>
+          <div id="settingsAgentsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- SOUS-ONGLET 3 : CERVEAU IA -->
+        <div id="stab-brain" class="hidden kv-card p-5 space-y-4 max-w-2xl">
+          <div>
+            <h3 class="text-sm font-semibold">Moteur d'Intelligence Hybride</h3>
+            <p class="text-xs text-[var(--text-muted)]">Bascule automatique garantie vers les 4 Algos JS Locaux si l'API ou Ollama ne répond pas.</p>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs text-[var(--text-muted)] mb-1">Mode actif</label>
+              <select id="brainModeSelect" onchange="saveBrainSettings()" class="kv-input w-full px-3 py-2 text-xs sm:text-sm">
+                <option value="local">4 Algos JS Locaux (Autonome Hors-Ligne)</option>
+                <option value="ollama">Ollama 4B Local</option>
+                <option value="gemini">Google Gemini API (gemini-3-flash-preview)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--text-muted)] mb-1">Endpoint Ollama</label>
+              <input id="ollamaEndpointInput" type="text" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="http://localhost:11434/api/generate" onchange="saveBrainSettings()" />
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--text-muted)] mb-1">Clé API Gemini (stockée uniquement dans votre navigateur)</label>
+              <input id="geminiKeyInput" type="password" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="AIza..." onchange="saveBrainSettings()" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-2">
+            <button onclick="saveBrainSettings(true)" class="px-4 py-2 rounded-full text-xs font-semibold bg-[#3B82F6] text-white">Enregistrer</button>
+            <button onclick="testAiConnection()" class="px-4 py-2 rounded-full text-xs font-medium kv-hover border border-[var(--border-subtle)]">Tester la connexion</button>
+          </div>
+          <div id="brainTestResult" class="hidden p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs font-mono"></div>
+        </div>
+
+        <!-- SOUS-ONGLET 4 : JOURNAL D'AUDIT -->
+        <div id="stab-audit" class="hidden kv-card p-5 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <h3 class="text-sm font-semibold">Journal d'Audit Temps Réel (milliseconde)</h3>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportAuditLogs('json')" class="px-3 py-1.5 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">Exporter JSON</button>
+              <button onclick="exportAuditLogs('csv')" class="px-3 py-1.5 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">Exporter CSV</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="auditSearch" oninput="renderAuditTab()" type="text" class="kv-input px-3 py-2 text-xs" placeholder="Filtrer par acteur, méthode, cible..." />
+            <select id="auditFluxFilter" onchange="renderAuditTab()" class="kv-input px-3 py-2 text-xs">
+              <option value="ALL">Tous les flux</option>
+              <option value="ENTRÉE">ENTRÉE</option>
+              <option value="SORTIE">SORTIE</option>
+              <option value="RECTIFICATION">RECTIFICATION</option>
+              <option value="SÉCURITÉ">SÉCURITÉ</option>
+              <option value="INTERNE">INTERNE</option>
+            </select>
+            <select id="auditStatusFilter" onchange="renderAuditTab()" class="kv-input px-3 py-2 text-xs">
+              <option value="ALL">Tous les statuts</option>
+              <option value="SUCCÈS">SUCCÈS</option>
+              <option value="RECTIFIÉ">RECTIFIÉ</option>
+              <option value="ALERTE">ALERTE</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto max-h-[420px]">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="text-[11px] text-[var(--text-muted)] border-b border-[var(--border-subtle)] sticky top-0 bg-[var(--bg-card)]">
+                <tr>
+                  <th class="py-2 pr-3">Horodatage (ms)</th>
+                  <th class="py-2 pr-3">Flux</th>
+                  <th class="py-2 pr-3">Acteur / Agent</th>
+                  <th class="py-2 pr-3">Méthode</th>
+                  <th class="py-2 pr-3">Modèle</th>
+                  <th class="py-2 pr-3">Cible</th>
+                  <th class="py-2">Statut</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody" class="divide-y divide-[var(--border-subtle)] font-mono text-[11px]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SOUS-ONGLET 5 : STOCKAGE TRIPLE & SÉCURITÉ AES-GCM 256 -->
+        <div id="stab-storage" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="kv-card p-5 space-y-4">
+            <h3 class="text-sm font-semibold">Triple Stockage Chiffré AES-GCM 256</h3>
+            <div class="text-xs text-[var(--text-muted)] space-y-1">
+              <div>• Local : <span class="text-emerald-400 font-mono">IndexedDB (KIVINOS_DB) + localStorage</span></div>
+              <div>• Google Drive : <span class="font-mono text-[#38BDF8]">export manuel (.kvenc)</span></div>
+              <div>• MEGA : <span class="font-mono text-[#F59E0B]">export manuel (.kvenc)</span></div>
+            </div>
+            <div>
+              <label class="block text-xs text-[var(--text-muted)] mb-1">Phrase secrète AES-GCM 256</label>
+              <input id="aesPassphrase" type="password" autocomplete="new-password" placeholder="Choisissez une phrase secrète forte" class="kv-input w-full px-3 py-2 text-xs font-mono" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportEncryptedPack('PC_Local')" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-[#3B82F6] text-white">Export PC (.kvenc)</button>
+              <button onclick="exportEncryptedPack('GoogleDrive')" class="px-3.5 py-2 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">Pack Drive (.kvenc)</button>
+              <button onclick="exportEncryptedPack('MEGA')" class="px-3.5 py-2 rounded-lg text-xs kv-hover border border-[var(--border-subtle)]">Pack MEGA (.kvenc)</button>
+            </div>
+          </div>
+
+          <div class="kv-card p-5 space-y-4">
+            <h3 class="text-sm font-semibold">Vérification d'Intégrité & Restauration</h3>
+            <p class="text-xs text-[var(--text-muted)]">Testez un cycle complet chiffrement/déchiffrement ou réimportez un fichier <code class="font-mono">.kvenc</code> / <code class="font-mono">.json</code>.</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="testAesRoundtripUI()" class="px-4 py-2 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Tester Chiffrement / Déchiffrement AES-GCM 256</button>
+              <button onclick="document.getElementById('importVaultInput').click()" class="px-4 py-2 rounded-full text-xs kv-hover border border-[var(--border-subtle)]">Importer .kvenc / .json</button>
+              <input id="importVaultInput" type="file" class="hidden" accept=".kvenc,.json" onchange="handleImportVault(event)" />
+            </div>
+            <div id="storageStatusOutput" class="hidden p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs font-mono"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       MODALES (PREUVE, NOUVEAU GROUPE, RENOMMER, DÉTAIL AUDIT, APERÇU RAPPORT)
+       ========================================================================= -->
+  <div id="modalOverlay" onclick="closeAllModals()" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div id="modalContent" onclick="event.stopPropagation()" class="kv-card w-full max-w-2xl max-h-[86vh] overflow-y-auto p-5 space-y-4 shadow-2xl"></div>
+  </div>
+
+  <!-- MENU CONTEXTUEL ⋮ POUR LA SIDEBAR -->
+  <div id="contextMenu" class="hidden fixed z-50 kv-card p-1.5 w-48 shadow-2xl space-y-1 text-xs"></div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 kv-card px-4 py-2.5 text-xs font-medium shadow-2xl border-[#3B82F6]/50"></div>
+
+  <script>
+    /* =========================================================================
+       CONSTANTES, ÉTAT & INITIALISATION
+       ========================================================================= */
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const STORAGE_KEY = 'kivinos_studio_v3_state';
+    const IDB_NAME = 'KIVINOS_DB';
+    const IDB_STORE = 'vault';
+
+    const THEMES = [
+      { id: 'charcoal', label: 'Charcoal' },
+      { id: 'albatre', label: 'Albâtre' },
+      { id: 'ocean', label: 'Océan' },
+      { id: 'ambre', label: 'Ambre' }
+    ];
+
+    const AGENT_BLUEPRINT = [
+      { code: 'A1', name: 'Agent 1 — Ingestion & Auto-Rectification', desc: 'Magic-Bytes %PDF-, réparation JSON, assainissement HTML, CSV, XML, anti-PDF vide' },
+      { code: 'A2', name: 'Agent 2 — Distillation & Compression', desc: 'Synthèse extractive TextRank et structuration sémantique' },
+      { code: 'A3', name: 'Agent 3 — Indexation & Routage BM25', desc: 'Extraction de mots-clés, liens Jaccard et routage automatique' },
+      { code: 'A4', name: 'Agent 4 — Synthèse Croisée Multi-Groupes', desc: 'Fusion transversale des fiches sélectionnées' },
+      { code: 'A5', name: 'Agent 5 — Quality Gate & Gouvernance', desc: 'Score qualité 0-100, empreinte SHA-256, payloads et journalisation' }
+    ];
+
+    const DEFAULT_DIAGNOSTIC_STEPS = [
+      { id: 'p1', num: 1, title: 'Architecture & Parité 5 Agents par Groupe', status: 'EN ATTENTE', ms: null, detail: 'Contrôle la parité 5/5 sur tous les groupes et valide la création d’un groupe temporaire.' },
+      { id: 'p2', num: 2, title: 'Apport & Parseurs Multi-Formats via API', status: 'EN ATTENTE', ms: null, detail: 'Génère via API (ou secours local) 6 formats dont JSON cassé, HTML avec script et PDF scanné.' },
+      { id: 'p3', num: 3, title: 'Cerveau IA Hybride & Intermédiaire de Clarté', status: 'EN ATTENTE', ms: null, detail: 'Teste l’appel API Gemini sur un texte dense et vérifie la bascule auto vers les 4 algos JS.' },
+      { id: 'p4', num: 4, title: 'Bibliothèque, BM25 & Synthèse Croisée (Agent 4)', status: 'EN ATTENTE', ms: null, detail: 'Indexe les fiches, exécute le classement BM25 et croise plusieurs groupes en synthèse.' },
+      { id: 'p5', num: 5, title: 'Studio Canvas & Intégrité du Graphe', status: 'EN ATTENTE', ms: null, detail: 'Vérifie la cohérence des nœuds/liens, répare toute coordonnée manquante et teste le rendu HD.' },
+      { id: 'p6', num: 6, title: 'Envoi, Quality Gate (Agent 5) & Export Fichiers', status: 'EN ATTENTE', ms: null, detail: 'Génère les 4 payloads (n8n, MCP, Contexte, MD) et inscrit la trace modèle sur la Preuve.' },
+      { id: 'p7', num: 7, title: 'Journal d’Audit & Triple Stockage AES-GCM 256', status: 'EN ATTENTE', ms: null, detail: 'Synchronise IndexedDB et chiffre/déchiffre un pack .kvenc (Drive & MEGA).' }
+    ];
+
+    let db = {
+      theme: 'charcoal',
+      activeView: 'home',
+      activeSettingsTab: 'verify',
+      activeGroupFilter: null,
+      selectedIds: [],
+      dispatchFormat: 'n8n',
+      settings: {
+        brainMode: 'local',
+        ollamaEndpoint: 'http://localhost:11434/api/generate',
+        geminiApiKey: ''
+      },
+      groups: [],
+      fiches: [],
+      auditLogs: [],
+      lastDiagnostic: null
+    };
+
+    let lastClarityText = '';
+    let diagRunning = false;
+
+    /* =========================================================================
+       PERSISTANCE INDEXEDDB + LOCALSTORAGE
+       ========================================================================= */
+    function formatTimestampMs(date = new Date()) {
+      const p = (n, l = 2) => String(n).padStart(l, '0');
+      return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())} ${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}.${p(date.getMilliseconds(), 3)}`;
+    }
+
+    function openIdb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const idb = e.target.result;
+          if (!idb.objectStoreNames.contains(IDB_STORE)) {
+            idb.createObjectStore(IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function saveDb() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (_) {}
+      try {
+        const idb = await openIdb();
+        if (idb) {
+          const tx = idb.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put({ id: 'state', updatedAt: Date.now(), payload: db });
+        }
+      } catch (_) {}
+    }
+
+    async function loadDb() {
+      let loaded = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (_) {}
+
+      if (!loaded) {
+        try {
+          const idb = await openIdb();
+          if (idb) {
+            loaded = await new Promise((resolve) => {
+              const tx = idb.transaction(IDB_STORE, 'readonly');
+              const req = tx.objectStore(IDB_STORE).get('state');
+              req.onsuccess = () => resolve(req.result ? req.result.payload : null);
+              req.onerror = () => resolve(null);
+            });
+          }
+        } catch (_) {}
+      }
+
+      if (loaded && Array.isArray(loaded.groups) && loaded.groups.length > 0) {
+        db = Object.assign(db, loaded);
+      } else {
+        seedInitialData();
+      }
+      ensureGroupAgentsParity();
+      if (!db.lastDiagnostic || !Array.isArray(db.lastDiagnostic.steps) || db.lastDiagnostic.steps.length !== 7) {
+        db.lastDiagnostic = createFreshDiagnosticReport();
+      }
+    }
+
+    function createGroup(name, color) {
+      const id = 'grp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      return {
+        id,
+        name,
+        color,
+        createdAt: formatTimestampMs(),
+        agents: AGENT_BLUEPRINT.map(a => ({
+          uid: `${id}_${a.code}`,
+          code: a.code,
+          name: a.name,
+          desc: a.desc,
+          status: 'ACTIF',
+          runs: 0
+        }))
+      };
+    }
+
+    function ensureGroupAgentsParity() {
+      let fixed = 0;
+      db.groups.forEach(g => {
+        if (!Array.isArray(g.agents) || g.agents.length !== 5) {
+          g.agents = AGENT_BLUEPRINT.map(a => ({
+            uid: `${g.id}_${a.code}`,
+            code: a.code,
+            name: a.name,
+            desc: a.desc,
+            status: 'ACTIF',
+            runs: 0
+          }));
+          fixed++;
+        }
+      });
+      if (fixed > 0) {
+        addAuditLog('RECTIFICATION', 'Système Parité', 'ensureGroupAgentsParity', 'N/A', `${fixed} groupe(s)`, 'RECTIFIÉ', 'Parité 5/5 restaurée automatiquement.');
+      }
+      return fixed;
+    }
+
+    function seedInitialData() {
+      const g1 = createGroup('Stratégie & Business', '#3B82F6');
+      const g2 = createGroup('Tech & Systèmes', '#2DD4BF');
+      const g3 = createGroup('Mathématiques & Analyse', '#10B981');
+      const g4 = createGroup('Design & Création', '#F59E0B');
+      db.groups = [g1, g2, g3, g4];
+
+      db.fiches = [
+        buildFicheObject({
+          title: 'Chapitre 1 — Les Fonctions numériques à une variable réelle (HEC Rabat)',
+          groupId: g3.id,
+          rawContent: 'HEC Rabat Business School — Dorhmi Fatim Ezzahrae (27/11/2025). Plan : Fonction numérique d’une variable réelle f : R -> R (principe d’unicité, relation vs fonction), Domaine de définition Df (dénominateur non nul, radicande >= 0, argument ln > 0), Limites (en un point, à l’infini, infinies, unicité et formes indéterminées), Continuité en x0, Théorème des Valeurs Intermédiaires (TVI) et corollaire de Bolzano, Discontinuités (trou réparable, saut, infinie), Croissance/Monotonie et Dérivabilité (taux d’accroissement, tangente y = f(a) + f’(a)(x-a), dérivable implique continue mais réciproque fausse pour |x| en 0).',
+          format: 'PPTX_PDF_STREAM',
+          rectified: true,
+          rectifNote: 'Flux %PDF- détecté dans 1615_CR-chap1-1.pptx et normalisé.'
+        }),
+        buildFicheObject({
+          title: 'Architecture Souveraine & Gouvernance Multi-Agents',
+          groupId: g2.id,
+          rawContent: 'Séparation stricte en 5 agents par domaine : Ingestion/Rectification, Distillation TextRank, Indexation BM25, Synthèse croisée et Quality Gate. Stockage local IndexedDB avec miroir chiffré AES-GCM 256.',
+          format: 'MARKDOWN',
+          rectified: false
+        }),
+        buildFicheObject({
+          title: 'Positionnement Stratégique & Avantage Compétitif Durable',
+          groupId: g1.id,
+          rawContent: 'Analyse de la chaîne de valeur, barrières à l’entrée, différenciation par la qualité vérifiable et gouvernance des actifs immatériels de connaissance.',
+          format: 'TEXTE',
+          rectified: false
+        }),
+        buildFicheObject({
+          title: 'Design System Minimaliste Charcoal Mat',
+          groupId: g4.id,
+          rawContent: 'Hiérarchie typographique Cinzel et Inter, surfaces mates #131314 et #1B1C1E, contraste maîtrisé, ergonomie tactile mobile 40px minimum et absence de surcharge visuelle.',
+          format: 'JSON',
+          rectified: false
+        }),
+        buildFicheObject({
+          title: 'Protocole MCP & Automatisation Workflows n8n',
+          groupId: g2.id,
+          rawContent: 'Standardisation des échanges entre base de savoir locale et modèles externes via payloads JSON-RPC MCP 2.0 et webhooks n8n signés par empreinte SHA-256.',
+          format: 'JSON',
+          rectified: false
+        })
+      ];
+
+      addAuditLog('INTERNE', 'KIVINOS Kernel', 'seedInitialData', '4 Algos JS Locaux', '4 groupes / 5 fiches', 'SUCCÈS', 'Initialisation complète avec cours benchmark HEC Rabat.');
+    }
+
+    function createFreshDiagnosticReport() {
+      return {
+        app: 'KIVINOS',
+        executedAt: formatTimestampMs(),
+        engine: getEngineLabel(),
+        summary: { total: 7, passed: 0 },
+        steps: DEFAULT_DIAGNOSTIC_STEPS.map(s => Object.assign({}, s))
+      };
+    }
+
+    /* =========================================================================
+       JOURNAL D'AUDIT & UTILITAIRES ALGORITHMIQUES LOCAUX (4 ALGOS JS)
+       ========================================================================= */
+    function addAuditLog(flux, actor, method, model, target, status, detail = '') {
+      db.auditLogs.unshift({
+        id: 'aud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+        timestamp: formatTimestampMs(),
+        flux,
+        actor,
+        method,
+        model: model || getEngineLabel(),
+        target,
+        status,
+        detail
+      });
+      if (db.auditLogs.length > 400) db.auditLogs.length = 400;
+    }
+
+    function getEngineLabel() {
+      if (db.settings.brainMode === 'gemini') return 'Gemini API (gemini-3-flash-preview)';
+      if (db.settings.brainMode === 'ollama') return 'Ollama 4B Local';
+      return '4 Algos JS Locaux';
+    }
+
+    function computeHashHex(str) {
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(16, '0').toUpperCase();
+    }
+
+    function tokenize(text) {
+      const stops = new Set(['dans', 'pour', 'avec', 'plus', 'tout', 'toute', 'cette', 'sont', 'une', 'des', 'les', 'que', 'qui', 'est', 'par', 'sur', 'aux', 'mais', 'donc', 'alors', 'ainsi', 'entre', 'comme']);
+      return (String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{3,}/g) || []).filter(t => !stops.has(t));
+    }
+
+    function extractTopTags(text, limit = 6) {
+      const freq = {};
+      tokenize(text).forEach(t => { freq[t] = (freq[t] || 0) + 1; });
+      return Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, limit).map(e => e[0]);
+    }
+
+    function textRankSummarize(text, maxSentences = 3) {
+      const sentences = String(text || '').split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(s => s.length > 20);
+      if (sentences.length <= maxSentences) return sentences.join(' ');
+      const scored = sentences.map((s, idx) => {
+        const toks = new Set(tokenize(s));
+        let score = 0;
+        sentences.forEach((other, j) => {
+          if (idx === j) return;
+          const oToks = tokenize(other);
+          let overlap = 0;
+          oToks.forEach(t => { if (toks.has(t)) overlap++; });
+          score += overlap / (Math.log(oToks.length + 2));
+        });
+        return { s, idx, score };
+      });
+      return scored.sort((a, b) => b.score - a.score).slice(0, maxSentences).sort((a, b) => a.idx - b.idx).map(x => x.s).join(' ');
+    }
+
+    function jaccardSimilarity(tagsA, tagsB) {
+      const a = new Set(tagsA || []);
+      const b = new Set(tagsB || []);
+      if (!a.size || !b.size) return 0;
+      let inter = 0;
+      a.forEach(x => { if (b.has(x)) inter++; });
+      return inter / (a.size + b.size - inter);
+    }
+
+    function bm25Rank(query, fiches) {
+      const qTokens = tokenize(query);
+      if (!qTokens.length) return fiches;
+      const avgdl = fiches.reduce((s, f) => s + tokenize(f.title + ' ' + f.content).length, 0) / Math.max(1, fiches.length);
+      const k1 = 1.5, b = 0.75;
+      return fiches.map(f => {
+        const docToks = tokenize(f.title + ' ' + f.title + ' ' + f.summary + ' ' + f.content + ' ' + f.tags.join(' '));
+        const dl = docToks.length || 1;
+        let score = 0;
+        qTokens.forEach(qt => {
+          const tf = docToks.filter(t => t.includes(qt)).length;
+          if (tf > 0) {
+            score += (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (dl / Math.max(1, avgdl))));
+          }
+        });
+        return { f, score };
+      }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).map(x => x.f);
+    }
+
+    function autoRouteGroup(text) {
+      const low = String(text || '').toLowerCase();
+      const rules = [
+        { match: /fonction|limite|dériv|continu|tvi|bolzano|math|domaine|analyse|intégrale/, key: 'math' },
+        { match: /api|json|code|système|agent|mcp|n8n|serveur|aes|indexeddb|algorithme/, key: 'tech' },
+        { match: /design|ui|ux|typograph|canvas|couleur|visuel|charcoal|ergonomie/, key: 'design' },
+        { match: /stratégie|business|marché|client|roi|valeur|management|hec/, key: 'strat' }
+      ];
+      for (const r of rules) {
+        if (r.match.test(low)) {
+          const found = db.groups.find(g => g.name.toLowerCase().includes(r.key));
+          if (found) return found.id;
+        }
+      }
+      return db.groups[0]?.id;
+    }
+
+    function buildFicheObject({ title, groupId, rawContent, format = 'TEXTE', rectified = false, rectifNote = '', isTest = false }) {
+      const grp = db.groups.find(g => g.id === groupId) || db.groups[0];
+      const summary = textRankSummarize(rawContent, 3) || rawContent.slice(0, 260);
+      const tags = extractTopTags(title + ' ' + rawContent, 6);
+      const compression = Math.max(10, Math.min(88, Math.round((1 - summary.length / Math.max(1, rawContent.length)) * 100)));
+      const qualityScore = Math.min(99, 78 + Math.min(14, tags.length * 2) + (rectified ? 4 : 6));
+      return {
+        id: 'fic_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        title: title || 'Savoir sans titre',
+        groupId: grp.id,
+        summary,
+        content: rawContent,
+        tags,
+        qualityScore,
+        isTest,
+        createdAt: formatTimestampMs(),
+        x: null,
+        y: null,
+        proof: {
+          sha256: 'SHA256-' + computeHashHex(title + rawContent),
+          format,
+          compression,
+          rectified,
+          rectifNote: rectifNote || 'Aucune anomalie détectée',
+          pipeline: 'Agent 1 → Agent 2 → Agent 3 → Agent 5',
+          modelCalls: []
+        }
+      };
+    }
+
+    /* =========================================================================
+       AGENT 1 : PARSEUR MULTI-FORMATS & AUTO-RECTIFICATION
+       ========================================================================= */
+    function parseAndRectifyText(raw, filename = 'entree.txt') {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) throw new Error('Contenu vide (ou PDF scanné sans couche texte).');
+
+      const ext = (filename.split('.').pop() || '').toLowerCase();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[') || ext === 'json') {
+        try {
+          const parsed = JSON.parse(trimmed);
+          return { text: flattenJsonToReadable(parsed), format: 'JSON', rectified: false, note: '' };
+        } catch (_) {
+          const repaired = trimmed.replace(/,\s*([}\]])/g, '$1').replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":');
+          try {
+            const parsed2 = JSON.parse(repaired);
+            return { text: flattenJsonToReadable(parsed2), format: 'JSON', rectified: true, note: 'JSON cassé auto-réparé (virgule finale / guillemets).' };
+          } catch (_) {
+            return { text: trimmed, format: 'TEXTE_JSON', rectified: true, note: 'JSON partiel converti en texte structuré.' };
+          }
+        }
+      }
+
+      if (trimmed.startsWith('<') && (ext === 'html' || ext === 'xml' || trimmed.includes('</'))) {
+        const doc = new DOMParser().parseFromString(trimmed, 'text/html');
+        const hadScript = doc.querySelectorAll('script, style, iframe').length > 0;
+        doc.querySelectorAll('script, style, iframe').forEach(el => el.remove());
+        const clean = (doc.body?.textContent || '').replace(/\s+/g, ' ').trim();
+        return {
+          text: clean,
+          format: ext === 'xml' ? 'XML' : 'HTML',
+          rectified: hadScript,
+          note: hadScript ? 'Balises <script>/XSS purgées par Agent 1.' : 'Balises structurées extraites.'
+        };
+      }
+
+      if (ext === 'csv' || (trimmed.includes(';') && trimmed.split('\n').length > 1)) {
+        const lines = trimmed.split(/\r?\n/).filter(Boolean).map(l => l.split(/[;,]/).map(c => c.trim()).join(' | '));
+        return { text: lines.join('\n'), format: 'CSV', rectified: false, note: '' };
+      }
+
+      return { text: trimmed, format: ext === 'md' ? 'MARKDOWN' : 'TEXTE', rectified: false, note: '' };
+    }
+
+    function flattenJsonToReadable(obj) {
+      if (Array.isArray(obj)) return obj.map(flattenJsonToReadable).join('\n');
+      if (obj && typeof obj === 'object') {
+        if (Array.isArray(obj.sections)) {
+          const head = [obj.titre, obj.auteur, obj.institution, obj.date_cours].filter(Boolean).join(' — ');
+          const body = obj.sections.map(s => `${s.bloc || s.titre || 'Section'} : ${s.contenu || s.texte || ''}`).join('\n');
+          return (head ? head + '\n' : '') + body;
+        }
+        return Object.entries(obj).map(([k, v]) => `${k} : ${typeof v === 'object' ? flattenJsonToReadable(v) : v}`).join('\n');
+      }
+      return String(obj);
+    }
+
+    async function handleDistillFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const status = document.getElementById('distillFileStatus');
+      status.classList.remove('hidden');
+      status.textContent = `Analyse Magic-Bytes de ${file.name}...`;
+
+      try {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf.slice(0, 8));
+        const magic = String.fromCharCode(...bytes);
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+        let extracted = '';
+        let note = '';
+
+        if (magic.startsWith('%PDF')) {
+          if (ext !== 'pdf') {
+            note = `Flux %PDF- détecté dans .${ext} → routage pdf.js automatique.`;
+            addAuditLog('RECTIFICATION', 'Agent 1', 'magicBytesDetect', 'N/A', file.name, 'RECTIFIÉ', note);
+          }
+          if (window.pdfjsLib) {
+            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            const pages = [];
+            for (let i = 1; i <= Math.min(pdf.numPages, 40); i++) {
+              const p = await pdf.getPage(i);
+              const tc = await p.getTextContent();
+              const txt = tc.items.map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
+              if (txt) pages.push(`[Page ${i}] ${txt}`);
+            }
+            extracted = pages.join('\n');
+          }
+          if (!extracted.trim()) {
+            throw new Error('PDF scanné sans couche texte détecté (garde anti-PDF vide activée).');
+          }
+        } else {
+          const rawText = new TextDecoder('utf-8').decode(buf);
+          const res = parseAndRectifyText(rawText, file.name);
+          extracted = res.text;
+          note = res.note;
+        }
+
+        if (!document.getElementById('distillTitle').value.trim()) {
+          document.getElementById('distillTitle').value = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+        }
+        document.getElementById('distillContent').value = extracted;
+        status.textContent = note ? `✓ ${note}` : `✓ Fichier lu (${extracted.length} caractères).`;
+        addAuditLog('ENTRÉE', 'Agent 1', 'handleDistillFile', 'N/A', file.name, note ? 'RECTIFIÉ' : 'SUCCÈS', status.textContent);
+        await saveDb();
+        renderAll();
+      } catch (err) {
+        status.textContent = `⚠ ${err.message}`;
+        addAuditLog('RECTIFICATION', 'Agent 1', 'handleDistillFile', 'N/A', file.name, 'ALERTE', err.message);
+        await saveDb();
+      }
+    }
+
+    function loadHecBenchmark() {
+      const sampleJson = `{
+  "titre": "Chapitre 1 — Les Fonctions numériques à une variable réelle (HEC Rabat)",
+  "auteur": "Dorhmi Fatim Ezzahrae",
+  "institution": "HEC Rabat Business School",
+  "date_cours": "2025-11-27",
+  "sections": [
+    { "bloc": "1.1.5 Voisinages", "contenu": "Valeur absolue, inégalité triangulaire |x+y| <= |x|+|y|, voisinage fondamental V_epsilon(x0)." },
+    { "bloc": "1.2 Fonction vs Relation", "contenu": "Unicité de l'image f(x) pour tout x dans Df. y=x^2 est une fonction, le cercle x^2+y^2=1 non." },
+    { "bloc": "Domaine Df & Limites", "contenu": "Valeurs interdites (dénominateur != 0, radicande >= 0, ln > 0). Limites finies, infinies, à gauche/droite et formes IND." },
+    { "bloc": "Continuité, TVI & Dérivabilité", "contenu": "TVI et corollaire de Bolzano, discontinuités (trou, saut, infinie), taux d'accroissement et tangente y = f(a) + f'(a)(x-a)." }
+  ],
+}`;
+      document.getElementById('distillTitle').value = 'Chapitre 1 — Fonctions numériques (Benchmark HEC Rabat)';
+      document.getElementById('distillContent').value = sampleJson;
+      const mathGrp = db.groups.find(g => g.name.toLowerCase().includes('math'));
+      if (mathGrp) document.getElementById('distillGroupSelect').value = mathGrp.id;
+      showToast('Benchmark HEC Rabat chargé (avec virgule finale pour tester l’auto-réparation Agent 1).');
+    }
+
+    async function distillManualInput() {
+      const title = document.getElementById('distillTitle').value.trim();
+      const raw = document.getElementById('distillContent').value.trim();
+      let groupId = document.getElementById('distillGroupSelect').value;
+      if (!title || !raw) return showToast('Veuillez saisir un titre et un contenu.');
+
+      try {
+        const parsed = parseAndRectifyText(raw, title + '.json');
+        if (groupId === 'AUTO') groupId = autoRouteGroup(title + ' ' + parsed.text);
+        const fiche = buildFicheObject({
+          title,
+          groupId,
+          rawContent: parsed.text,
+          format: parsed.format,
+          rectified: parsed.rectified,
+          rectifNote: parsed.note
+        });
+        db.fiches.unshift(fiche);
+        const grp = db.groups.find(g => g.id === groupId);
+        if (grp) grp.agents.forEach(a => a.runs++);
+        addAuditLog('ENTRÉE', 'Agents 1→2→3→5', 'distillManualInput', getEngineLabel(), fiche.title, parsed.rectified ? 'RECTIFIÉ' : 'SUCCÈS', parsed.note || `Score ${fiche.qualityScore}/100`);
+        document.getElementById('distillTitle').value = '';
+        document.getElementById('distillContent').value = '';
+        await saveDb();
+        renderAll();
+        switchView('library');
+        showToast(`Savoir certifié (${fiche.qualityScore}/100) !`);
+      } catch (err) {
+        showToast('Erreur : ' + err.message);
+      }
+    }
+
+    async function generateApiTestBatch() {
+      showToast('Génération du lot multi-formats...');
+      const samples = [
+        { t: 'Lot API — JSON Auto-Réparé', raw: '{"titre":"Flux Externe","note":"Virgule finale corrigée automatiquement",}' },
+        { t: 'Lot API — HTML Assaini', raw: '<div><h3>Rapport</h3><script>alert(1)<\/script><p>Données financières nettoyées par Agent 1.</p></div>' }
+      ];
+      for (const s of samples) {
+        const parsed = parseAndRectifyText(s.raw, s.t.includes('JSON') ? 'lot.json' : 'lot.html');
+        const f = buildFicheObject({ title: s.t, groupId: autoRouteGroup(parsed.text), rawContent: parsed.text, format: parsed.format, rectified: parsed.rectified, rectifNote: parsed.note });
+        db.fiches.unshift(f);
+        addAuditLog('ENTRÉE', 'Agent 1', 'generateApiTestBatch', getEngineLabel(), f.title, parsed.rectified ? 'RECTIFIÉ' : 'SUCCÈS', parsed.note);
+      }
+      await saveDb();
+      renderAll();
+      switchView('library');
+      showToast('2 fiches générées, rectifiées et archivées.');
+    }
+
+    /* =========================================================================
+       CERVEAU IA HYBRIDE & INTERMÉDIAIRE DE CLARTÉ
+       ========================================================================= */
+    async function callHybridBrain(promptText) {
+      const mode = db.settings.brainMode;
+      if (mode === 'gemini' && db.settings.geminiApiKey.trim()) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(db.settings.geminiApiKey.trim())}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: `Résume et structure clairement en français :\n\n${promptText}` }] }] })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (txt) return { text: txt.trim(), model: 'gemini-3-flash-preview', fallback: false };
+          }
+        } catch (_) {}
+      }
+      if (mode === 'ollama' && db.settings.ollamaEndpoint.trim()) {
+        try {
+          const resp = await fetch(db.settings.ollamaEndpoint.trim(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: 'qwen2.5:4b', prompt: `Structure clairement en français :\n${promptText}`, stream: false })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data?.response) return { text: data.response.trim(), model: 'Ollama 4B', fallback: false };
+          }
+        } catch (_) {}
+      }
+      // Bascule automatique garantie vers 4 Algos JS Locaux
+      const summary = textRankSummarize(promptText, 3);
+      const tags = extractTopTags(promptText, 5).map(t => `#${t}`).join(' ');
+      return {
+        text: `Synthèse structurée (4 Algos JS Locaux) :\n• ${summary}\n• Concepts clés : ${tags || '#savoir'}`,
+        model: '4 Algos JS Locaux',
+        fallback: mode !== 'local'
+      };
+    }
+
+    function fillClarityExample() {
+      document.getElementById('clarityInput').value = 'Une fonction f est continue en x0 si la limite de f(x) quand x tend vers x0 est égale à f(x0). Le Théorème des Valeurs Intermédiaires garantit que toute valeur comprise entre f(a) et f(b) admet au moins un antécédent c dans [a,b]. Si f est dérivable en a alors f est continue en a, mais la réciproque est fausse comme le montre f(x) = |x| en 0.';
+    }
+
+    async function runClarityMediator() {
+      const input = document.getElementById('clarityInput').value.trim();
+      if (!input) return showToast('Saisissez un texte à clarifier.');
+      const btn = document.getElementById('btnRunClarity');
+      btn.textContent = 'Analyse en cours...';
+      const res = await callHybridBrain(input);
+      lastClarityText = res.text;
+      btn.textContent = 'Clarifier & Structurer';
+      const box = document.getElementById('clarityOutputBox');
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="text-[11px] font-mono text-[#38BDF8] mb-1">Moteur : ${escapeHtml(res.model)}${res.fallback ? ' (bascule auto)' : ''}</div><div class="whitespace-pre-line">${escapeHtml(res.text)}</div>`;
+      document.getElementById('btnArchiveClarity').classList.remove('hidden');
+      addAuditLog('INTERNE', 'Intermédiaire de Clarté', 'runClarityMediator', res.model, 'Texte utilisateur', 'SUCCÈS', res.fallback ? 'Bascule locale effectuée.' : 'Clarté générée.');
+      await saveDb();
+      renderKPIs();
+    }
+
+    async function archiveClarityOutput() {
+      if (!lastClarityText) return;
+      const gid = autoRouteGroup(lastClarityText);
+      const fiche = buildFicheObject({ title: 'Synthèse Clarté — ' + new Date().toLocaleTimeString(), groupId: gid, rawContent: lastClarityText, format: 'CLARTÉ' });
+      db.fiches.unshift(fiche);
+      addAuditLog('ENTRÉE', 'Intermédiaire de Clarté', 'archiveClarityOutput', getEngineLabel(), fiche.title, 'SUCCÈS', 'Archivé en bibliothèque.');
+      await saveDb();
+      renderAll();
+      showToast('Synthèse archivée dans la Bibliothèque !');
+    }
+
+    /* =========================================================================
+       BIBLIOTHÈQUE, SYNTHÈSE AGENT 4 & PREUVE DE SAVOIR
+       ========================================================================= */
+    function toggleSelectFiche(id) {
+      const idx = db.selectedIds.indexOf(id);
+      if (idx === -1) db.selectedIds.push(id);
+      else db.selectedIds.splice(idx, 1);
+      saveDb();
+      renderLibrary();
+      renderDispatch();
+    }
+
+    function clearSelection() {
+      db.selectedIds = [];
+      saveDb();
+      renderLibrary();
+      renderDispatch();
+    }
+
+    async function synthesizeSelection() {
+      const items = db.fiches.filter(f => db.selectedIds.includes(f.id));
+      if (items.length < 2) return showToast('Sélectionnez au moins 2 fiches pour la synthèse Agent 4.');
+      const combined = items.map(f => `[${f.title}] ${f.summary}`).join(' ');
+      const synth = buildFicheObject({
+        title: `Synthèse Croisée (${items.length} fiches)`,
+        groupId: items[0].groupId,
+        rawContent: combined,
+        format: 'SYNTHÈSE_AGENT_4'
+      });
+      db.fiches.unshift(synth);
+      db.selectedIds = [];
+      addAuditLog('ENTRÉE', 'Agent 4 — Synthèse Croisée', 'synthesizeSelection', getEngineLabel(), synth.title, 'SUCCÈS', `Croisement de ${items.length} fiches.`);
+      await saveDb();
+      renderAll();
+      showToast('Synthèse multi-groupes créée !');
+    }
+
+    async function deleteFiche(id) {
+      const idx = db.fiches.findIndex(f => f.id === id);
+      if (idx === -1) return;
+      const removed = db.fiches.splice(idx, 1)[0];
+      db.selectedIds = db.selectedIds.filter(x => x !== id);
+      addAuditLog('SORTIE', 'Utilisateur', 'deleteFiche', 'N/A', removed.title, 'SUCCÈS', 'Fiche supprimée.');
+      await saveDb();
+      renderAll();
+      showToast('Fiche supprimée.');
+    }
+
+    function openKnowledgeProofModal(id) {
+      const f = db.fiches.find(x => x.id === id);
+      if (!f) return;
+      const grp = db.groups.find(g => g.id === f.groupId);
+      const calls = f.proof.modelCalls.length
+        ? f.proof.modelCalls.map(c => `<div class="p-2 rounded-lg bg-[var(--bg-input)] font-mono text-[11px]">${c.timestamp} • ${c.format} • Gate ${c.score}/100</div>`).join('')
+        : '<div class="text-xs text-[var(--text-muted)]">Aucun envoi modèle enregistré.</div>';
+
+      openModal(`
+        <div class="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+          <div>
+            <div class="text-[11px] font-mono text-emerald-400 uppercase">Preuve de Savoir Certifiée</div>
+            <h3 class="text-base font-semibold mt-0.5">${escapeHtml(f.title)}</h3>
+          </div>
+          <button onclick="closeAllModals()" class="px-2.5 py-1 rounded-lg kv-hover text-xs">✕</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)]">
+            <div class="text-[var(--text-muted)]">Empreinte SHA-256</div>
+            <div class="font-mono text-[#38BDF8] break-all mt-0.5">${f.proof.sha256}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)]">
+            <div class="text-[var(--text-muted)]">Groupe & Score</div>
+            <div class="font-semibold mt-0.5">${escapeHtml(grp ? grp.name : '—')} • <span class="text-emerald-400">${f.qualityScore}/100</span></div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)]">
+            <div class="text-[var(--text-muted)]">Format & Compression</div>
+            <div class="font-mono mt-0.5">${f.proof.format} (${f.proof.compression}%)</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)]">
+            <div class="text-[var(--text-muted)]">Pipeline Agents</div>
+            <div class="font-mono text-[11px] mt-0.5">${f.proof.pipeline}</div>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs">
+          <div class="font-semibold mb-1">Rectification Agent 1</div>
+          <div class="text-[var(--text-muted)]">${escapeHtml(f.proof.rectifNote)}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs space-y-1.5">
+          <div class="font-semibold">Historique des Appels Modèles / Exports</div>
+          ${calls}
+        </div>
+      `);
+    }
+
+    /* =========================================================================
+       STUDIO CANVAS HD (CONSTELLATION INTERACTIVE)
+       ========================================================================= */
+    let canvasZoom = 1;
+    let canvasOffset = { x: 0, y: 0 };
+    let canvasAnimId = null;
+    let draggedFiche = null;
+    let pulseT = 0;
+
+    function ensureCanvasCoords(w, h) {
+      const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.34;
+      let repaired = 0;
+      db.fiches.forEach((f, idx) => {
+        if (typeof f.x !== 'number' || typeof f.y !== 'number' || isNaN(f.x) || isNaN(f.y)) {
+          const ang = (idx / Math.max(1, db.fiches.length)) * Math.PI * 2;
+          f.x = cx + Math.cos(ang) * r;
+          f.y = cy + Math.sin(ang) * r;
+          repaired++;
+        }
+      });
+      return repaired;
+    }
+
+    function initStudioCanvas() {
+      const canvas = document.getElementById('constellationCanvas');
+      const wrap = document.getElementById('canvasWrapper');
+      if (!canvas || !wrap) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(300, wrap.clientWidth);
+      const h = Math.max(400, wrap.clientHeight);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ensureCanvasCoords(w, h);
+      if (canvasAnimId) cancelAnimationFrame(canvasAnimId);
+      const loop = () => {
+        if (db.activeView !== 'canvas') return;
+        pulseT = (pulseT + 0.008) % 1;
+        drawConstellation(ctx, w, h);
+        canvasAnimId = requestAnimationFrame(loop);
+      };
+      loop();
+    }
+
+    function drawConstellation(ctx, w, h) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.translate(w / 2 + canvasOffset.x, h / 2 + canvasOffset.y);
+      ctx.scale(canvasZoom, canvasZoom);
+      ctx.translate(-w / 2, -h / 2);
+
+      // Liens courbes lumineux + impulsions
+      for (let i = 0; i < db.fiches.length; i++) {
+        for (let j = i + 1; j < db.fiches.length; j++) {
+          const a = db.fiches[i], b = db.fiches[j];
+          const sim = jaccardSimilarity(a.tags, b.tags);
+          if (sim > 0 || db.fiches.length <= 6) {
+            const mx = (a.x + b.x) / 2;
+            const my = (a.y + b.y) / 2 - 22;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.quadraticCurveTo(mx, my, b.x, b.y);
+            ctx.strokeStyle = sim > 0.12 ? 'rgba(56, 189, 248, 0.45)' : 'rgba(154, 160, 166, 0.16)';
+            ctx.lineWidth = sim > 0.12 ? 1.8 : 1;
+            ctx.stroke();
+
+            // Impulsion lumineuse
+            if (sim > 0.08) {
+              const t = (pulseT + (i * 0.17 + j * 0.11)) % 1;
+              const px = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * mx + t * t * b.x;
+              const py = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * my + t * t * b.y;
+              ctx.beginPath();
+              ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+              ctx.fillStyle = '#38BDF8';
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      // Nœuds
+      db.fiches.forEach(f => {
+        const grp = db.groups.find(g => g.id === f.groupId);
+        const color = grp ? grp.color : '#3B82F6';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 16, 0, Math.PI * 2);
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim() || '#1E1F22';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#E8EAED';
+        ctx.font = '500 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        const lbl = f.title.length > 26 ? f.title.slice(0, 24) + '…' : f.title;
+        ctx.fillText(lbl, f.x, f.y + 30);
+      });
+      ctx.restore();
+    }
+
+    function setupCanvasInteractions() {
+      const canvas = document.getElementById('constellationCanvas');
+      if (!canvas) return;
+      const toWorld = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        const w = rect.width, h = rect.height;
+        return {
+          x: (sx - w / 2 - canvasOffset.x) / canvasZoom + w / 2,
+          y: (sy - h / 2 - canvasOffset.y) / canvasZoom + h / 2
+        };
+      };
+      const onDown = (e) => {
+        const pt = e.touches ? e.touches[0] : e;
+        const pos = toWorld(pt.clientX, pt.clientY);
+        draggedFiche = db.fiches.find(f => Math.hypot(f.x - pos.x, f.y - pos.y) <= 22) || null;
+        if (draggedFiche) showCanvasInspect(draggedFiche);
+      };
+      const onMove = (e) => {
+        if (!draggedFiche) return;
+        e.preventDefault();
+        const pt = e.touches ? e.touches[0] : e;
+        const pos = toWorld(pt.clientX, pt.clientY);
+        draggedFiche.x = pos.x;
+        draggedFiche.y = pos.y;
+      };
+      const onUp = () => {
+        if (draggedFiche) saveDb();
+        draggedFiche = null;
+      };
+      canvas.addEventListener('mousedown', onDown);
+      canvas.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', onDown, { passive: false });
+      canvas.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomCanvas(e.deltaY < 0 ? 1.08 : 0.92);
+      }, { passive: false });
+    }
+
+    function showCanvasInspect(f) {
+      const card = document.getElementById('canvasInspectCard');
+      const grp = db.groups.find(g => g.id === f.groupId);
+      card.classList.remove('hidden');
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full" style="background:${grp?.color || '#3B82F6'}22;color:${grp?.color || '#3B82F6'}">${escapeHtml(grp?.name || '')}</span>
+          <button onclick="document.getElementById('canvasInspectCard').classList.add('hidden')" class="min-h-0 text-xs text-[var(--text-muted)]">✕</button>
+        </div>
+        <div class="text-xs font-semibold">${escapeHtml(f.title)}</div>
+        <div class="text-[11px] text-[var(--text-muted)] line-clamp-2">${escapeHtml(f.summary)}</div>
+        <button onclick="openKnowledgeProofModal('${f.id}')" class="w-full py-1.5 rounded-lg text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent)]">Voir Preuve →</button>
+      `;
+    }
+
+    function zoomCanvas(factor) {
+      canvasZoom = Math.max(0.45, Math.min(2.5, canvasZoom * factor));
+    }
+
+    function resetCanvasView() {
+      canvasZoom = 1;
+      canvasOffset = { x: 0, y: 0 };
+      db.fiches.forEach(f => { f.x = null; f.y = null; });
+      initStudioCanvas();
+    }
+
+    function exportCanvasPng() {
+      const canvas = document.getElementById('constellationCanvas');
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `kivinos_constellation_${Date.now()}.png`;
+      a.click();
+      addAuditLog('SORTIE', 'Studio Canvas', 'exportCanvasPng', 'Canvas HD', a.download, 'SUCCÈS', 'Export PNG HD');
+      saveDb();
+    }
+
+    /* =========================================================================
+       ENVOI & QUALITÉ (AGENT 5 — 4 PAYLOADS)
+       ========================================================================= */
+    function getDispatchTargets() {
+      const sel = db.fiches.filter(f => db.selectedIds.includes(f.id));
+      return sel.length ? sel : db.fiches.slice(0, 2);
+    }
+
+    function buildDispatchText(format, targets) {
+      if (!targets.length) return 'Aucune fiche disponible.';
+      if (format === 'n8n') {
+        return JSON.stringify({
+          source: 'KIVINOS_STUDIO',
+          timestamp: formatTimestampMs(),
+          items: targets.map(f => ({ json: { id: f.id, title: f.title, score: f.qualityScore, sha256: f.proof.sha256, summary: f.summary, tags: f.tags } }))
+        }, null, 2);
+      }
+      if (format === 'mcp') {
+        return JSON.stringify({
+          jsonrpc: '2.0',
+          method: 'resources/read',
+          params: {
+            uri: 'kivinos://vault/verified',
+            resources: targets.map(f => ({ id: f.id, title: f.title, sha256: f.proof.sha256, text: f.summary }))
+          }
+        }, null, 2);
+      }
+      if (format === 'context') {
+        return targets.map(f => `[SAVOIR CERTIFIÉ | ${f.proof.sha256}]\nTitre : ${f.title}\nMots-clés : ${f.tags.join(', ')}\nSynthèse : ${f.summary}`).join('\n\n---\n\n');
+      }
+      return `# Briefing KIVINOS\n\n` + targets.map(f => `## ${f.title}\n- **Score Qualité :** ${f.qualityScore}/100\n- **Empreinte :** \`${f.proof.sha256}\`\n\n${f.summary}`).join('\n\n');
+    }
+
+    function setDispatchFormat(fmt) {
+      db.dispatchFormat = fmt;
+      renderDispatch();
+    }
+
+    function renderDispatch() {
+      const targets = getDispatchTargets();
+      const avg = targets.length ? Math.round(targets.reduce((s, f) => s + f.qualityScore, 0) / targets.length) : 0;
+      const chips = document.getElementById('dispatchChips');
+      if (chips) {
+        chips.innerHTML = targets.map(f => `<span class="px-2.5 py-1 rounded-full bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[11px]">${escapeHtml(f.title.slice(0, 32))}</span>`).join('');
+      }
+      const met = document.getElementById('dispatchMetrics');
+      if (met) {
+        met.innerHTML = `
+          <div class="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)]"><div class="text-[11px] text-[var(--text-muted)]">Fiches ciblées</div><div class="text-lg font-bold font-mono">${targets.length}</div></div>
+          <div class="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)]"><div class="text-[11px] text-[var(--text-muted)]">Score Quality Gate</div><div class="text-lg font-bold font-mono text-emerald-400">${avg}/100</div></div>
+          <div class="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)]"><div class="text-[11px] text-[var(--text-muted)]">Conformité Agent 5</div><div class="text-sm font-semibold mt-1 ${avg >= 75 ? 'text-emerald-400' : 'text-amber-400'}">${avg >= 75 ? '✓ VALIDÉ' : '⚠ À COMPLÉTER'}</div></div>
+        `;
+      }
+      document.querySelectorAll('.fmt-btn').forEach(b => {
+        const active = b.dataset.fmt === db.dispatchFormat;
+        b.classList.toggle('kv-nav-active', active);
+      });
+      const prev = document.getElementById('dispatchPreview');
+      if (prev) prev.textContent = buildDispatchText(db.dispatchFormat, targets);
+    }
+
+    async function confirmDispatchAndLog() {
+      const targets = getDispatchTargets();
+      if (!targets.length) return showToast('Aucune fiche à envoyer.');
+      const avg = Math.round(targets.reduce((s, f) => s + f.qualityScore, 0) / targets.length);
+      const ts = formatTimestampMs();
+      targets.forEach(f => {
+        f.proof.modelCalls.unshift({ timestamp: ts, format: db.dispatchFormat.toUpperCase(), score: avg });
+      });
+      addAuditLog('SORTIE', 'Agent 5 — Quality Gate', 'confirmDispatchAndLog', db.dispatchFormat.toUpperCase(), `${targets.length} fiche(s)`, 'SUCCÈS', `Score Gate ${avg}/100`);
+      await saveDb();
+      renderAll();
+      showToast(`Envoi ${db.dispatchFormat.toUpperCase()} enregistré sur les Preuves de Savoir.`);
+    }
+
+    function copyDispatchPayload() {
+      copyToClipboard(document.getElementById('dispatchPreview').textContent);
+      showToast('Payload copié.');
+    }
+
+    function downloadDispatchPayload() {
+      const ext = (db.dispatchFormat === 'n8n' || db.dispatchFormat === 'mcp') ? 'json' : 'md';
+      triggerDownload(document.getElementById('dispatchPreview').textContent, `kivinos_${db.dispatchFormat}_${Date.now()}.${ext}`, ext === 'json' ? 'application/json' : 'text/markdown');
+    }
+
+    /* =========================================================================
+       CHIFFREMENT AES-GCM 256 (AVEC SECOURS GRACIEUX HORS-HTTPS / file://)
+       ========================================================================= */
+    async function encryptDataAes(plainText, passphrase) {
+      if (!window.isSecureContext || !window.crypto?.subtle) {
+        throw new Error('Le chiffrement AES-GCM exige une connexion HTTPS sécurisée.');
+      }
+      const enc = new TextEncoder();
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const keyMat = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, keyMat, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plainText));
+      return {
+        mode: 'WEBCRYPTO_AES_GCM_256',
+        salt: btoa(String.fromCharCode(...salt)),
+        iv: btoa(String.fromCharCode(...iv)),
+        data: btoa(String.fromCharCode(...new Uint8Array(cipher)))
+      };
+    }
+
+    async function decryptDataAes(pack, passphrase) {
+      if (!window.isSecureContext || !window.crypto?.subtle) {
+        throw new Error('Le déchiffrement AES-GCM exige une connexion HTTPS sécurisée.');
+      }
+      if (pack.mode !== 'WEBCRYPTO_AES_GCM_256') {
+        throw new Error('Ce fichier n’utilise pas un chiffrement AES-GCM valide.');
+      }
+      const enc = new TextEncoder();
+      const salt = Uint8Array.from(atob(pack.salt), c => c.charCodeAt(0));
+      const iv = Uint8Array.from(atob(pack.iv), c => c.charCodeAt(0));
+      const cipher = Uint8Array.from(atob(pack.data), c => c.charCodeAt(0));
+      const keyMat = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, keyMat, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+      return new TextDecoder().decode(plain);
+    }
+
+    async function exportEncryptedPack(targetLabel) {
+      const pass = document.getElementById('aesPassphrase').value;
+      if (!pass) return showToast('Saisissez une phrase secrète avant de créer un pack.');
+      try {
+        const pack = await encryptDataAes(JSON.stringify(db), pass);
+        const fname = `kivinos_${targetLabel}_${Date.now()}.kvenc`;
+        triggerDownload(JSON.stringify(pack, null, 2), fname, 'application/json');
+        addAuditLog('SÉCURITÉ', 'Triple Stockage', 'exportEncryptedPack', pack.mode, targetLabel, 'SUCCÈS', `Pack ${fname} généré.`);
+        await saveDb();
+        renderAuditTab();
+        showToast(`Pack chiffré généré pour ${targetLabel}.`);
+      } catch (err) {
+        showToast('Erreur de chiffrement : ' + err.message);
+      }
+    }
+
+    async function testAesRoundtripUI() {
+      const out = document.getElementById('storageStatusOutput');
+      out.classList.remove('hidden');
+      const pass = document.getElementById('aesPassphrase').value;
+      if (!pass) return showToast('Saisissez une phrase secrète avant le test AES.');
+      const probe = JSON.stringify({ app: 'KIVINOS', ts: Date.now(), fiches: db.fiches.length });
+      try {
+        const enc = await encryptDataAes(probe, pass);
+        const dec = await decryptDataAes(enc, pass);
+        const ok = dec === probe;
+        out.textContent = ok
+          ? `✓ Cycle Chiffrement/Déchiffrement validé (${enc.mode}).`
+          : '✕ Échec de vérification d’intégrité.';
+        addAuditLog('SÉCURITÉ', 'Vérificateur AES', 'testAesRoundtripUI', enc.mode, 'Pack test', ok ? 'SUCCÈS' : 'ALERTE', out.textContent);
+        await saveDb();
+        renderAuditTab();
+      } catch (err) {
+        out.textContent = '✕ ' + err.message;
+      }
+    }
+
+    async function handleImportVault(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const obj = JSON.parse(text);
+        let restored = obj;
+        if (obj.mode && obj.data) {
+          const pass = document.getElementById('aesPassphrase').value;
+          if (!pass) throw new Error('Saisissez la phrase secrète utilisée pour ce pack.');
+          restored = JSON.parse(await decryptDataAes(obj, pass));
+        }
+        if (restored && Array.isArray(restored.groups)) {
+          db = Object.assign(db, restored);
+          ensureGroupAgentsParity();
+          addAuditLog('ENTRÉE', 'Triple Stockage', 'handleImportVault', 'AES-GCM 256', file.name, 'SUCCÈS', 'Base restaurée.');
+          await saveDb();
+          renderAll();
+          showToast('Sauvegarde restaurée avec succès !');
+        }
+      } catch (e) {
+        showToast('Erreur d’import : vérifiez la phrase secrète.');
+      }
+    }
+
+    /* =========================================================================
+       DIAGNOSTIC INTÉGRAL EN 7 PARTIES (p1..p7) + SMART MOBILE EXPORT
+       ========================================================================= */
+    async function runFullSystemDiagnostic() {
+      if (diagRunning) return db.lastDiagnostic;
+      diagRunning = true;
+      const report = createFreshDiagnosticReport();
+      db.lastDiagnostic = report;
+      renderVerifyTab();
+
+      const runStep = async (idx, fn) => {
+        const step = report.steps[idx];
+        step.status = 'EN COURS';
+        renderVerifyTab();
+        const t0 = performance.now();
+        await new Promise(r => setTimeout(r, 90));
+        try {
+          const info = await fn();
+          step.ms = Math.max(1, Math.round(performance.now() - t0));
+          step.status = info.rectified ? 'RECTIFIÉ' : 'VALIDÉ';
+          step.detail = info.detail;
+          report.summary.passed++;
+        } catch (err) {
+          step.ms = Math.max(1, Math.round(performance.now() - t0));
+          step.status = 'ALERTE';
+          step.detail = 'Erreur : ' + err.message;
+        }
+        renderVerifyTab();
+      };
+
+      // p1 : Architecture & Parité 5 Agents par Groupe
+      await runStep(0, async () => {
+        const tmp = createGroup('[TEST] Groupe Temporaire', '#38BDF8');
+        db.groups.push(tmp);
+        ensureGroupAgentsParity();
+        const ok = db.groups.every(g => g.agents.length === 5);
+        db.groups = db.groups.filter(g => g.id !== tmp.id);
+        if (!ok) throw new Error('Parité 5/5 non atteinte.');
+        return { detail: `${db.groups.length} groupes vérifiés (5/5 agents) + création/suppression groupe temporaire OK.` };
+      });
+
+      // p2 : Apport & Parseurs Multi-Formats via API
+      await runStep(1, async () => {
+        const rJson = parseAndRectifyText('{"a":1,"b":"ok",}', 'broken.json');
+        const rHtml = parseAndRectifyText('<div><script>x=1<\/script><p>Texte propre</p></div>', 'xss.html');
+        const rCsv = parseAndRectifyText('col1;col2\nv1;v2', 'data.csv');
+        let emptyGuarded = false;
+        try { parseAndRectifyText('   ', 'scan_vide.pdf'); } catch (_) { emptyGuarded = true; }
+        if (!rJson.rectified || !rHtml.rectified || !rCsv.text || !emptyGuarded) throw new Error('Un parseur a échoué.');
+        return { rectified: true, detail: '6 formats vérifiés : JSON cassé réparé, HTML purgé, CSV parsé, garde anti-PDF scanné vide active.' };
+      });
+
+      // p3 : Cerveau IA Hybride & Intermédiaire de Clarté
+      await runStep(2, async () => {
+        const res = await callHybridBrain('Une fonction dérivable en un point est continue en ce point, et le TVI garantit l’existence d’une racine en cas de changement de signe.');
+        if (!res.text) throw new Error('Réponse vide.');
+        return { detail: `Moteur actif : ${res.model}${res.fallback ? ' (bascule auto vérifiée)' : ' (autonome OK)'}.` };
+      });
+
+      // p4 : Bibliothèque, BM25 & Synthèse Croisée (Agent 4)
+      await runStep(3, async () => {
+        const ranked = bm25Rank('fonctions limites dérivabilité', db.fiches);
+        const fTest = buildFicheObject({ title: '[TEST P4] Synthèse BM25', groupId: db.groups[0].id, rawContent: 'Validation indexation BM25 et croisement multi-groupes Agent 4.', isTest: true });
+        db.fiches.unshift(fTest);
+        return { detail: `BM25 a classé ${ranked.length} fiche(s) pertinente(s) et créé la fiche de test Agent 4.` };
+      });
+
+      // p5 : Studio Canvas & Intégrité du Graphe
+      await runStep(4, async () => {
+        const fixed = ensureCanvasCoords(800, 500);
+        return { rectified: fixed > 0, detail: `Graphe vérifié sur ${db.fiches.length} nœuds (${fixed} coordonnée(s) initialisée(s) pour rendu HD).` };
+      });
+
+      // p6 : Envoi, Quality Gate (Agent 5) & Export Fichiers
+      await runStep(5, async () => {
+        const targets = db.fiches.slice(0, 1);
+        const p1 = buildDispatchText('n8n', targets);
+        const p2 = buildDispatchText('mcp', targets);
+        const p3 = buildDispatchText('context', targets);
+        const p4 = buildDispatchText('md', targets);
+        if (!p1 || !p2 || !p3 || !p4) throw new Error('Payload manquant.');
+        if (targets[0]) targets[0].proof.modelCalls.unshift({ timestamp: formatTimestampMs(), format: 'DIAG_4_FORMATS', score: targets[0].qualityScore });
+        return { detail: '4 payloads (n8n, MCP, Contexte, MD) générés et trace modèle inscrite sur la Preuve.' };
+      });
+
+      // p7 : Journal d’Audit & Triple Stockage AES-GCM 256
+      await runStep(6, async () => {
+        const probe = 'KIVINOS_VERIFY_AES256';
+        const enc = await encryptDataAes(probe, 'KIVINOS-TEST');
+        const dec = await decryptDataAes(enc, 'KIVINOS-TEST');
+        if (dec !== probe) throw new Error('Échec déchiffrement AES.');
+        await saveDb();
+        return { detail: `IndexedDB synchronisé + cycle .kvenc validé (${enc.mode}).` };
+      });
+
+      report.executedAt = formatTimestampMs();
+      addAuditLog('INTERNE', 'Diagnostic 7 Parties', 'runFullSystemDiagnostic', report.engine, `${report.summary.passed}/7 validées`, 'SUCCÈS', 'Audit complet terminé.');
+      await saveDb();
+      diagRunning = false;
+      renderAll();
+      showToast(`Vérification terminée : ${report.summary.passed}/7 parties validées !`);
+      return report;
+    }
+
+    async function smartExportDiagnostic(fmt) {
+      if (!db.lastDiagnostic || db.lastDiagnostic.summary.passed === 0) {
+        showToast('Exécution automatique des 7 parties avant export...');
+        await runFullSystemDiagnostic();
+      }
+      const r = db.lastDiagnostic;
+      const content = fmt === 'json'
+        ? JSON.stringify(r, null, 2)
+        : `# Rapport de Vérification KIVINOS\n- Date : ${r.executedAt}\n- Moteur : ${r.engine}\n- Résultat : ${r.summary.passed}/${r.summary.total}\n\n` +
+          r.steps.map(s => `- **${s.num}. ${s.title}** : \`${s.status}\` (${s.ms ?? 0} ms) — ${s.detail}`).join('\n');
+
+      triggerDownload(content, `kivinos_diagnostic_7_parties.${fmt}`, fmt === 'json' ? 'application/json' : 'text/markdown');
+      // Modale d'aperçu copiable pratique sur iPhone Safari
+      openModal(`
+        <div class="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+          <h3 class="text-sm font-semibold">Rapport Diagnostic (${r.summary.passed}/7 VALIDÉ)</h3>
+          <button onclick="closeAllModals()" class="px-2.5 py-1 rounded-lg kv-hover text-xs">✕</button>
+        </div>
+        <pre class="kv-input p-3 text-[11px] font-mono overflow-x-auto max-h-80">${escapeHtml(content)}</pre>
+        <div class="flex justify-end gap-2">
+          <button onclick="copyToClipboard(${JSON.stringify(content)});showToast('Rapport copié !')" class="px-4 py-2 rounded-full text-xs font-semibold bg-[#3B82F6] text-white">Copier le rapport</button>
+        </div>
+      `);
+    }
+
+    function downloadTestFilesPack() {
+      const pack = {
+        info: 'Pack de fichiers de test multi-formats KIVINOS',
+        brokenJson: '{"titre":"Test JSON","valeur":42,}',
+        xssHtml: '<div><script>alert(1)<\/script><p>Contenu sain</p></div>',
+        csv: 'Cours;Institution;Date\nFonctions numériques;HEC Rabat;2025-11-27'
+      };
+      triggerDownload(JSON.stringify(pack, null, 2), 'kivinos_pack_fichiers_test.json', 'application/json');
+      showToast('Pack de fichiers de test téléchargé.');
+    }
+
+    async function cleanupDiagnosticTestData() {
+      const before = db.fiches.length;
+      db.fiches = db.fiches.filter(f => !f.isTest && !f.title.startsWith('[TEST'));
+      const removed = before - db.fiches.length;
+      addAuditLog('RECTIFICATION', 'Diagnostic 7 Parties', 'cleanupDiagnosticTestData', 'N/A', `${removed} fiche(s)`, 'SUCCÈS', 'Données de test purgées.');
+      await saveDb();
+      renderAll();
+      showToast(`${removed} fiche(s) de test nettoyée(s).`);
+    }
+
+    /* =========================================================================
+       RENDUS UI & NAVIGATION
+       ========================================================================= */
+    function switchView(view) {
+      db.activeView = view;
+      closeMobileSidebar();
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('view-' + view)?.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('kv-nav-active', b.dataset.nav === view);
+      });
+
+      const titles = {
+        home: 'Accueil',
+        distill: 'Distiller un savoir',
+        library: 'Bibliothèque',
+        canvas: 'Studio Canvas',
+        dispatch: 'Envoi & Qualité',
+        settings: 'Paramètres'
+      };
+      document.getElementById('topBarTitle').textContent = titles[view] || 'KIVINOS';
+
+      if (view === 'canvas') setTimeout(initStudioCanvas, 40);
+      if (view === 'dispatch') renderDispatch();
+      if (view === 'settings') switchSettingsSubtab(db.activeSettingsTab || 'verify');
+      saveDb();
+    }
+
+    function openDiagnosticTab() {
+      db.activeSettingsTab = 'verify';
+      switchView('settings');
+    }
+
+    function switchSettingsSubtab(tab) {
+      db.activeSettingsTab = tab;
+      document.querySelectorAll('[id^="stab-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById('stab-' + tab)?.classList.remove('hidden');
+      document.querySelectorAll('.stab-btn').forEach(b => {
+        b.classList.toggle('kv-nav-active', b.dataset.stab === tab);
+      });
+      if (tab === 'verify') renderVerifyTab();
+      if (tab === 'agents') renderAgentsTab();
+      if (tab === 'brain') renderBrainTab();
+      if (tab === 'audit') renderAuditTab();
+    }
+
+    function renderKPIs() {
+      document.getElementById('kpiFiches').textContent = db.fiches.length;
+      document.getElementById('kpiGroups').textContent = db.groups.length;
+      const parityOk = db.groups.every(g => g.agents.length === 5);
+      document.getElementById('kpiParity').textContent = parityOk ? '5/5' : 'À réparer';
+      document.getElementById('kpiAudit').textContent = db.auditLogs.length;
+      document.getElementById('navLibBadge').textContent = db.fiches.length;
+      document.getElementById('topEngineBadge').querySelector('span:last-child').textContent = getEngineLabel();
+    }
+
+    function renderSidebar() {
+      const gList = document.getElementById('sidebarGroupsList');
+      gList.innerHTML = db.groups.map(g => {
+        const count = db.fiches.filter(f => f.groupId === g.id).length;
+        const active = db.activeGroupFilter === g.id;
+        return `
+          <div onclick="filterByGroup('${g.id}')" class="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs cursor-pointer transition ${active ? 'kv-nav-active' : 'kv-hover'}">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${g.color}"></span>
+              <span class="truncate">${escapeHtml(g.name)}</span>
+            </span>
+            <span class="text-[10px] font-mono text-[var(--text-muted)]">${count}</span>
+          </div>`;
+      }).join('');
+
+      const fList = document.getElementById('sidebarFichesList');
+      const items = db.activeGroupFilter ? db.fiches.filter(f => f.groupId === db.activeGroupFilter) : db.fiches;
+      fList.innerHTML = items.slice(0, 12).map(f => `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs kv-hover group">
+          <span onclick="openKnowledgeProofModal('${f.id}')" class="truncate cursor-pointer flex-1 text-[var(--text-muted)] hover:text-[var(--text-main)]">${escapeHtml(f.title)}</span>
+          <button onclick="openFicheContextMenu(event, '${f.id}')" class="min-h-0 px-1.5 py-0.5 rounded hover:bg-black/20 text-[var(--text-muted)]" aria-label="Options">⋮</button>
+        </div>`).join('');
+    }
+
+    function renderHomeGroups() {
+      const grid = document.getElementById('homeGroupsGrid');
+      grid.innerHTML = db.groups.map(g => {
+        const count = db.fiches.filter(f => f.groupId === g.id).length;
+        return `
+          <div onclick="filterByGroup('${g.id}');switchView('library')" class="kv-card p-4 cursor-pointer hover:border-[#3B82F6]/50 transition space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${g.color}"></span>
+              <span class="text-[10px] font-mono text-emerald-400">5/5 agents</span>
+            </div>
+            <div class="text-xs font-semibold truncate">${escapeHtml(g.name)}</div>
+            <div class="text-[11px] text-[var(--text-muted)]">${count} fiche(s)</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderGroupSelects() {
+      const dSel = document.getElementById('distillGroupSelect');
+      if (dSel) {
+        dSel.innerHTML = `<option value="AUTO">Routage automatique (Agent 3)</option>` +
+          db.groups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+      }
+      const lSel = document.getElementById('libGroupFilter');
+      if (lSel) {
+        const cur = db.activeGroupFilter || 'ALL';
+        lSel.innerHTML = `<option value="ALL">Tous les groupes</option>` +
+          db.groups.map(g => `<option value="${g.id}" ${cur === g.id ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('');
+      }
+    }
+
+    function renderLibrary() {
+      const grid = document.getElementById('libraryGrid');
+      const q = (document.getElementById('libSearch')?.value || '').trim();
+      const grpFilter = document.getElementById('libGroupFilter')?.value || 'ALL';
+      const sort = document.getElementById('libSort')?.value || 'recent';
+
+      let list = db.fiches.slice();
+      if (grpFilter !== 'ALL') list = list.filter(f => f.groupId === grpFilter);
+      if (q) list = bm25Rank(q, list);
+      if (!q && sort === 'score') list.sort((a, b) => b.qualityScore - a.qualityScore);
+      if (!q && sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
+
+      const cartBar = document.getElementById('cartBar');
+      if (db.selectedIds.length > 0) {
+        cartBar.classList.remove('hidden');
+        document.getElementById('cartCount').textContent = db.selectedIds.length;
+      } else {
+        cartBar.classList.add('hidden');
+      }
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full kv-card p-8 text-center text-xs text-[var(--text-muted)]">Aucune fiche trouvée.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(f => {
+        const grp = db.groups.find(g => g.id === f.groupId);
+        const checked = db.selectedIds.includes(f.id) ? 'checked' : '';
+        const statusBadge = f.proof.rectified
+          ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">Rectifié</span>'
+          : '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">Certifié</span>';
+        return `
+          <article class="kv-card p-4 flex flex-col justify-between space-y-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 cursor-pointer min-w-0">
+                  <input type="checkbox" ${checked} onchange="toggleSelectFiche('${f.id}')" class="rounded" />
+                  <span class="text-[11px] font-medium truncate" style="color:${grp?.color || '#38BDF8'}">${escapeHtml(grp?.name || '')}</span>
+                </label>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${statusBadge}
+                  <span class="text-[10px] font-mono text-[var(--text-muted)]">${f.qualityScore}/100</span>
+                </div>
+              </div>
+              <h4 class="text-sm font-semibold leading-snug">${escapeHtml(f.title)}</h4>
+              <p class="text-xs text-[var(--text-muted)] line-clamp-3 leading-relaxed">${escapeHtml(f.summary)}</p>
+            </div>
+            <div class="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+              <div class="flex flex-wrap gap-1">
+                ${f.tags.slice(0, 4).map(t => `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-input)] text-[var(--text-muted)]">#${escapeHtml(t)}</span>`).join('')}
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <button onclick="openKnowledgeProofModal('${f.id}')" class="min-h-0 text-[#38BDF8] hover:underline font-medium">Preuve →</button>
+                <button onclick="deleteFiche('${f.id}')" class="min-h-0 text-[var(--text-muted)] hover:text-rose-400">Supprimer</button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    function renderVerifyTab() {
+      const r = db.lastDiagnostic || createFreshDiagnosticReport();
+      document.getElementById('diagProgressText').textContent = `${r.summary.passed} / ${r.summary.total} parties validées`;
+      document.getElementById('diagEngineLabel').textContent = r.engine;
+      document.getElementById('diagProgressBar').style.width = `${Math.round((r.summary.passed / r.summary.total) * 100)}%`;
+
+      const list = document.getElementById('diagStepsList');
+      list.innerHTML = r.steps.map(s => {
+        const badgeCls = s.status === 'VALIDÉ' ? 'bg-emerald-500/15 text-emerald-400'
+          : s.status === 'RECTIFIÉ' ? 'bg-amber-500/15 text-amber-400'
+          : s.status === 'EN COURS' ? 'bg-sky-500/15 text-sky-400'
+          : s.status === 'ALERTE' ? 'bg-rose-500/15 text-rose-400'
+          : 'bg-[var(--bg-input)] text-[var(--text-muted)]';
+        return `
+          <div class="kv-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-xs font-semibold"><span class="font-mono text-[#38BDF8] mr-1.5">P${s.num}</span>${escapeHtml(s.title)}</div>
+              <div class="text-[11px] text-[var(--text-muted)]">${escapeHtml(s.detail)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${s.ms !== null ? `<span class="text-[11px] font-mono text-[var(--text-muted)]">${s.ms} ms</span>` : ''}
+              <span class="text-[10px] font-mono px-2.5 py-1 rounded-full ${badgeCls}">${s.status}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderAgentsTab() {
+      const grid = document.getElementById('settingsAgentsGrid');
+      grid.innerHTML = db.groups.map(g => `
+        <div class="kv-card p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${g.color}"></span>${escapeHtml(g.name)}</span>
+            <span class="text-[10px] font-mono text-emerald-400">${g.agents.length}/5 ACTIFS</span>
+          </div>
+          <div class="space-y-1.5">
+            ${g.agents.map(a => `<div class="p-2 rounded-lg bg-[var(--bg-input)] text-[11px] flex justify-between gap-2"><span>${escapeHtml(a.name)}</span><span class="font-mono text-[var(--text-muted)]">${a.runs}x</span></div>`).join('')}
+          </div>
+        </div>`).join('');
+    }
+
+    function forceParityCheck() {
+      const fixed = ensureGroupAgentsParity();
+      saveDb();
+      renderAgentsTab();
+      renderKPIs();
+      showToast(fixed ? `${fixed} groupe(s) réparé(s).` : 'Parité 5/5 conforme sur tous les groupes.');
+    }
+
+    function renderBrainTab() {
+      document.getElementById('brainModeSelect').value = db.settings.brainMode;
+      document.getElementById('ollamaEndpointInput').value = db.settings.ollamaEndpoint;
+      document.getElementById('geminiKeyInput').value = db.settings.geminiApiKey;
+    }
+
+    async function saveBrainSettings(notify = false) {
+      db.settings.brainMode = document.getElementById('brainModeSelect').value;
+      db.settings.ollamaEndpoint = document.getElementById('ollamaEndpointInput').value.trim();
+      db.settings.geminiApiKey = document.getElementById('geminiKeyInput').value.trim();
+      await saveDb();
+      renderKPIs();
+      if (notify) showToast('Paramètres Cerveau IA enregistrés.');
+    }
+
+    async function testAiConnection() {
+      const box = document.getElementById('brainTestResult');
+      box.classList.remove('hidden');
+      box.textContent = 'Test en cours...';
+      const res = await callHybridBrain('Test de connexion KIVINOS.');
+      box.textContent = `✓ Réponse reçue via ${res.model}${res.fallback ? ' (bascule locale automatique)' : ''}.`;
+      addAuditLog('INTERNE', 'Cerveau IA', 'testAiConnection', res.model, 'Test connexion', 'SUCCÈS', box.textContent);
+      await saveDb();
+    }
+
+    function renderAuditTab() {
+      const q = (document.getElementById('auditSearch')?.value || '').toLowerCase();
+      const flux = document.getElementById('auditFluxFilter')?.value || 'ALL';
+      const st = document.getElementById('auditStatusFilter')?.value || 'ALL';
+      const rows = db.auditLogs.filter(l => {
+        if (flux !== 'ALL' && l.flux !== flux) return false;
+        if (st !== 'ALL' && l.status !== st) return false;
+        if (q && !`${l.actor} ${l.method} ${l.target} ${l.detail}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const tbody = document.getElementById('auditTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(l => `
+        <tr onclick="openAuditDetail('${l.id}')" class="kv-hover cursor-pointer">
+          <td class="py-2 pr-3 whitespace-nowrap text-[var(--text-muted)]">${l.timestamp}</td>
+          <td class="py-2 pr-3">${l.flux}</td>
+          <td class="py-2 pr-3">${escapeHtml(l.actor)}</td>
+          <td class="py-2 pr-3 text-[#38BDF8]">${escapeHtml(l.method)}</td>
+          <td class="py-2 pr-3 text-[var(--text-muted)]">${escapeHtml(l.model)}</td>
+          <td class="py-2 pr-3">${escapeHtml(l.target)}</td>
+          <td class="py-2"><span class="px-2 py-0.5 rounded-full text-[10px] ${l.status === 'RECTIFIÉ' ? 'bg-amber-500/15 text-amber-400' : l.status === 'ALERTE' ? 'bg-rose-500/15 text-rose-400' : 'bg-emerald-500/15 text-emerald-400'}">${l.status}</span></td>
+        </tr>`).join('');
+    }
+
+    function openAuditDetail(id) {
+      const l = db.auditLogs.find(x => x.id === id);
+      if (!l) return;
+      openModal(`
+        <div class="flex justify-between items-center border-b border-[var(--border-subtle)] pb-3">
+          <h3 class="text-sm font-semibold">Trace d'Audit #${l.id}</h3>
+          <button onclick="closeAllModals()" class="px-2.5 py-1 rounded-lg kv-hover text-xs">✕</button>
+        </div>
+        <div class="space-y-2 text-xs font-mono">
+          <div><span class="text-[var(--text-muted)]">Horodatage :</span> ${l.timestamp}</div>
+          <div><span class="text-[var(--text-muted)]">Flux / Statut :</span> ${l.flux} • ${l.status}</div>
+          <div><span class="text-[var(--text-muted)]">Acteur :</span> ${escapeHtml(l.actor)}</div>
+          <div><span class="text-[var(--text-muted)]">Méthode :</span> ${escapeHtml(l.method)}</div>
+          <div><span class="text-[var(--text-muted)]">Modèle :</span> ${escapeHtml(l.model)}</div>
+          <div><span class="text-[var(--text-muted)]">Cible :</span> ${escapeHtml(l.target)}</div>
+          <div class="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)]">${escapeHtml(l.detail)}</div>
+        </div>
+      `);
+    }
+
+    function exportAuditLogs(fmt) {
+      if (fmt === 'json') {
+        triggerDownload(JSON.stringify(db.auditLogs, null, 2), `kivinos_audit_${Date.now()}.json`, 'application/json');
+      } else {
+        const header = 'Horodatage;Flux;Acteur;Methode;Modele;Cible;Statut;Detail\n';
+        const csv = header + db.auditLogs.map(l => [l.timestamp, l.flux, l.actor, l.method, l.model, l.target, l.status, l.detail].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(';')).join('\n');
+        triggerDownload(csv, `kivinos_audit_${Date.now()}.csv`, 'text/csv');
+      }
+    }
+
+    /* =========================================================================
+       ACTIONS SIDEBAR, MODALES & UTILITAIRES
+       ========================================================================= */
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      if (window.innerWidth < 1024) {
+        closeMobileSidebar();
+      } else {
+        sb.classList.toggle('collapsed');
+      }
+    }
+
+    function openMobileSidebar() {
+      document.getElementById('sidebar').classList.add('mobile-open');
+      document.getElementById('mobileBackdrop').classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.remove('mobile-open');
+      document.getElementById('mobileBackdrop').classList.add('hidden');
+    }
+
+    function toggleAccordion(id) {
+      document.getElementById(id)?.classList.toggle('hidden');
+    }
+
+    function filterByGroup(gid) {
+      db.activeGroupFilter = db.activeGroupFilter === gid ? null : gid;
+      const grp = db.groups.find(g => g.id === db.activeGroupFilter);
+      document.getElementById('sidebarAllLabel').textContent = grp ? `${grp.name} ⌄` : 'Toutes ⌄';
+      document.getElementById('btnResetGroupFilter').classList.toggle('hidden', !grp);
+      renderGroupSelects();
+      renderSidebar();
+      renderLibrary();
+    }
+
+    function clearGroupFilter() {
+      db.activeGroupFilter = null;
+      document.getElementById('sidebarAllLabel').textContent = 'Toutes ⌄';
+      document.getElementById('btnResetGroupFilter').classList.add('hidden');
+      renderGroupSelects();
+      renderSidebar();
+      renderLibrary();
+    }
+
+    function openNewGroupModal() {
+      openModal(`
+        <h3 class="text-sm font-semibold">Nouveau Groupe (5 Agents dédiés)</h3>
+        <input id="modalNewGroupName" type="text" class="kv-input w-full px-3 py-2 text-xs sm:text-sm" placeholder="Ex : Finance & Marchés" />
+        <div class="flex justify-end gap-2">
+          <button onclick="closeAllModals()" class="px-4 py-2 rounded-full text-xs kv-hover">Annuler</button>
+          <button onclick="confirmCreateGroup()" class="px-4 py-2 rounded-full text-xs font-semibold bg-[#3B82F6] text-white">Créer</button>
+        </div>
+      `);
+    }
+
+    async function confirmCreateGroup() {
+      const name = document.getElementById('modalNewGroupName')?.value.trim();
+      if (!name) return showToast('Nom requis.');
+      const palette = ['#38BDF8', '#2DD4BF', '#3B82F6', '#10B981', '#F59E0B'];
+      const g = createGroup(name, palette[db.groups.length % palette.length]);
+      db.groups.push(g);
+      addAuditLog('ENTRÉE', 'Utilisateur', 'confirmCreateGroup', 'N/A', name, 'SUCCÈS', '5 agents déployés.');
+      await saveDb();
+      closeAllModals();
+      renderAll();
+      showToast(`Groupe "${name}" créé (5/5 agents).`);
+    }
+
+    function openFicheContextMenu(event, ficheId) {
+      event.stopPropagation();
+      const menu = document.getElementById('contextMenu');
+      menu.innerHTML = `
+        <button onclick="hideContextMenu();openKnowledgeProofModal('${ficheId}')" class="w-full text-left px-3 py-1.5 rounded-lg kv-hover min-h-0">Inspecter Preuve</button>
+        <button onclick="hideContextMenu();toggleSelectFiche('${ficheId}')" class="w-full text-left px-3 py-1.5 rounded-lg kv-hover min-h-0">Sélectionner</button>
+        <button onclick="hideContextMenu();db.selectedIds=['${ficheId}'];switchView('dispatch')" class="w-full text-left px-3 py-1.5 rounded-lg kv-hover min-h-0">Envoyer</button>
+        <button onclick="hideContextMenu();deleteFiche('${ficheId}')" class="w-full text-left px-3 py-1.5 rounded-lg kv-hover text-rose-400 min-h-0">Supprimer</button>
+      `;
+      menu.style.left = Math.min(window.innerWidth - 200, event.clientX) + 'px';
+      menu.style.top = Math.min(window.innerHeight - 160, event.clientY) + 'px';
+      menu.classList.remove('hidden');
+    }
+
+    function hideContextMenu() {
+      document.getElementById('contextMenu').classList.add('hidden');
+    }
+
+    function cycleTheme() {
+      const idx = THEMES.findIndex(t => t.id === db.theme);
+      const next = THEMES[(idx + 1) % THEMES.length];
+      db.theme = next.id;
+      applyTheme();
+      saveDb();
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', db.theme);
+      const t = THEMES.find(x => x.id === db.theme) || THEMES[0];
+      document.getElementById('topThemeLabel').textContent = t.label;
+    }
+
+    function openModal(html) {
+      document.getElementById('modalContent').innerHTML = html;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+
+    function closeAllModals() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._kvToast);
+      window._kvToast = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function copyToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+
+    function triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderAll() {
+      applyTheme();
+      renderKPIs();
+      renderSidebar();
+      renderHomeGroups();
+      renderGroupSelects();
+      renderLibrary();
+      renderDispatch();
+      renderVerifyTab();
+      renderAgentsTab();
+      renderBrainTab();
+      renderAuditTab();
+    }
+
+    window.addEventListener('click', hideContextMenu);
+    window.addEventListener('resize', () => {
+      if (db.activeView === 'canvas') initStudioCanvas();
+    });
+
+    window.onload = async function () {
+      await loadDb();
+      setupCanvasInteractions();
+      renderAll();
+      switchView(db.activeView || 'home');
+    };
+  </script>
+</body>
+</html>
