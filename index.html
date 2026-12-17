@@ -640,7 +640,7 @@
               <select id="brainModeSelect" onchange="saveBrainSettings()" class="kv-input w-full px-3 py-2 text-xs sm:text-sm">
                 <option value="local">4 Algos JS Locaux (Autonome Hors-Ligne)</option>
                 <option value="ollama">Ollama 4B Local</option>
-                <option value="gemini">Google Gemini API (gemini-3-flash-preview)</option>
+                <option value="gemini">Google Gemini API</option>
               </select>
             </div>
             <div>
@@ -651,10 +651,15 @@
               <label class="block text-xs text-[var(--text-muted)] mb-1">Clé API Gemini (stockée uniquement dans votre navigateur)</label>
               <input id="geminiKeyInput" type="password" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="AIza..." onchange="saveBrainSettings()" />
             </div>
+            <div>
+              <label class="block text-xs text-[var(--text-muted)] mb-1">Modèle Gemini (modifiable)</label>
+              <input id="geminiModelInput" type="text" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="gemini-2.5-flash" onchange="saveBrainSettings()" />
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-2 pt-2">
             <button onclick="saveBrainSettings(true)" class="px-4 py-2 rounded-full text-xs font-semibold bg-[#3B82F6] text-white">Enregistrer</button>
             <button onclick="testAiConnection()" class="px-4 py-2 rounded-full text-xs font-medium kv-hover border border-[var(--border-subtle)]">Tester la connexion</button>
+            <button onclick="listGeminiModels()" class="px-4 py-2 rounded-full text-xs font-medium kv-hover border border-[var(--border-subtle)]">Vérifier clé &amp; lister modèles</button>
           </div>
           <div id="brainTestResult" class="hidden p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs font-mono"></div>
         </div>
@@ -798,7 +803,8 @@
       settings: {
         brainMode: 'local',
         ollamaEndpoint: 'http://localhost:11434/api/generate',
-        geminiApiKey: ''
+        geminiApiKey: '',
+        geminiModel: 'gemini-2.5-flash'
       },
       groups: [],
       fiches: [],
@@ -871,6 +877,10 @@
       } else {
         seedInitialData();
       }
+      db.settings = db.settings || {};
+      db.settings.geminiApiKey = (db.settings.geminiApiKey || '').trim();
+      db.settings.geminiModel = (db.settings.geminiModel || 'gemini-2.5-flash').trim();
+      db.settings.ollamaEndpoint = (db.settings.ollamaEndpoint || 'http://localhost:11434/api/generate').trim();
       ensureGroupAgentsParity();
       if (!db.lastDiagnostic || !Array.isArray(db.lastDiagnostic.steps) || db.lastDiagnostic.steps.length !== 7) {
         db.lastDiagnostic = createFreshDiagnosticReport();
@@ -994,7 +1004,7 @@
     }
 
     function getEngineLabel() {
-      if (db.settings.brainMode === 'gemini') return 'Gemini API (gemini-3-flash-preview)';
+      if (db.settings.brainMode === 'gemini') return `Gemini API (${(db.settings.geminiModel || 'gemini-2.5-flash').trim()})`;
       if (db.settings.brainMode === 'ollama') return 'Ollama 4B Local';
       return '4 Algos JS Locaux';
     }
@@ -1306,7 +1316,9 @@
       const mode = db.settings.brainMode;
       if (mode === 'gemini' && db.settings.geminiApiKey.trim()) {
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(db.settings.geminiApiKey.trim())}`;
+          const key = db.settings.geminiApiKey.trim();
+          const model = (db.settings.geminiModel || 'gemini-2.5-flash').trim();
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
           const resp = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1315,7 +1327,7 @@
           if (resp.ok) {
             const data = await resp.json();
             const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (txt) return { text: txt.trim(), model: 'gemini-3-flash-preview', fallback: false };
+            if (txt) return { text: txt.trim(), model, fallback: false };
           }
         } catch (_) {}
       }
@@ -2211,13 +2223,22 @@
     function renderBrainTab() {
       document.getElementById('brainModeSelect').value = db.settings.brainMode;
       document.getElementById('ollamaEndpointInput').value = db.settings.ollamaEndpoint;
-      document.getElementById('geminiKeyInput').value = db.settings.geminiApiKey;
+      document.getElementById('geminiKeyInput').value = (db.settings.geminiApiKey || '').trim();
+      document.getElementById('geminiModelInput').value = (db.settings.geminiModel || 'gemini-2.5-flash').trim();
     }
 
     async function saveBrainSettings(notify = false) {
       db.settings.brainMode = document.getElementById('brainModeSelect').value;
       db.settings.ollamaEndpoint = document.getElementById('ollamaEndpointInput').value.trim();
       db.settings.geminiApiKey = document.getElementById('geminiKeyInput').value.trim();
+      db.settings.geminiModel = document.getElementById('geminiModelInput').value.trim() || 'gemini-2.5-flash';
+      if (window.KivinosAPI?.saveConfig) {
+        window.KivinosAPI.saveConfig({
+          provider: db.settings.brainMode === 'gemini' ? 'gemini' : db.settings.brainMode,
+          geminiKey: db.settings.geminiApiKey,
+          geminiModel: db.settings.geminiModel
+        });
+      }
       await saveDb();
       renderKPIs();
       if (notify) showToast('Paramètres Cerveau IA enregistrés.');
@@ -2227,9 +2248,96 @@
       const box = document.getElementById('brainTestResult');
       box.classList.remove('hidden');
       box.textContent = 'Test en cours...';
-      const res = await callHybridBrain('Test de connexion KIVINOS.');
-      box.textContent = `✓ Réponse reçue via ${res.model}${res.fallback ? ' (bascule locale automatique)' : ''}.`;
-      addAuditLog('INTERNE', 'Cerveau IA', 'testAiConnection', res.model, 'Test connexion', 'SUCCÈS', box.textContent);
+      await saveBrainSettings(false);
+      const key = db.settings.geminiApiKey.trim();
+      const model = (db.settings.geminiModel || 'gemini-2.5-flash').trim();
+
+      if (!key) {
+        box.className = 'p-3 rounded-xl bg-[var(--bg-input)] border border-red-500/50 text-xs font-mono text-red-400';
+        box.textContent = `Erreur : Clé API Gemini manquante. Modèle demandé : ${model}`;
+        addAuditLog('ERREUR', 'Cerveau IA', 'testAiConnection', model, 'Test connexion', 'ÉCHEC', box.textContent);
+        return;
+      }
+
+      const startedAt = performance.now();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: 'Test de connexion KIVINOS. Réponds uniquement par: KIVINOS_API_OK' }] }]
+          })
+        });
+        let data = null;
+        try { data = await resp.json(); } catch (_) {}
+        const elapsedMs = Math.round(performance.now() - startedAt);
+
+        if (!resp.ok) {
+          const googleMessage = data?.error?.message || 'Aucun message erreur fourni par Google.';
+          box.className = 'p-3 rounded-xl bg-[var(--bg-input)] border border-red-500/50 text-xs font-mono text-red-400';
+          box.textContent = `HTTP ${resp.status} — Modèle: ${model}\n${googleMessage}`;
+          addAuditLog('ERREUR', 'Cerveau IA', 'testAiConnection', model, `HTTP ${resp.status}`, 'ÉCHEC', googleMessage);
+          await saveDb();
+          return;
+        }
+
+        const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n').trim();
+        if (!text) throw new Error('Réponse Gemini valide reçue, mais aucun texte trouvé dans candidates[0].content.parts.');
+        const actualModel = data?.modelVersion || model;
+        box.className = 'p-3 rounded-xl bg-[var(--bg-input)] border border-emerald-500/50 text-xs font-mono text-emerald-400';
+        box.textContent = `✓ Modèle: ${actualModel} — Temps: ${elapsedMs} ms\n${text}`;
+        addAuditLog('SUCCÈS', 'Cerveau IA', 'testAiConnection', actualModel, `${elapsedMs} ms`, 'SUCCÈS', text);
+      } catch (err) {
+        box.className = 'p-3 rounded-xl bg-[var(--bg-input)] border border-red-500/50 text-xs font-mono text-red-400';
+        box.textContent = `Erreur réseau — Modèle: ${model}\n${err?.message || 'Erreur réseau inconnue'}`;
+        addAuditLog('ERREUR', 'Cerveau IA', 'testAiConnection', model, 'Réseau', 'ÉCHEC', err?.message || 'Erreur réseau inconnue');
+      }
+      await saveDb();
+    }
+
+    async function listGeminiModels() {
+      const box = document.getElementById('brainTestResult');
+      box.classList.remove('hidden');
+      box.textContent = 'Vérification de la clé et récupération des modèles...';
+      await saveBrainSettings(false);
+      const key = db.settings.geminiApiKey.trim();
+      if (!key) {
+        box.className = 'p-3 rounded-xl bg-[var(--bg-input)] border border-red-500/50 text-xs font-mono text-red-400';
+        box.textContent = 'Erreur : Clé API Gemini manquante.';
+        return;
+      }
+
+      const startedAt = performance.now();
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+        let data = null;
+        try { data = await resp.json(); } catch (_) {}
+        const elapsedMs = Math.round(performance.now() - startedAt);
+        if (!resp.ok) {
+          const googleMessage = data?.error?.message || 'Aucun message erreur fourni par Google.';
+          box.className = 'p-3 rounded-xl bg-[var(--bg-input)] border border-red-500/50 text-xs font-mono text-red-400';
+          box.textContent = `HTTP ${resp.status}\n${googleMessage}`;
+          addAuditLog('ERREUR', 'Cerveau IA', 'listGeminiModels', 'API Models', `HTTP ${resp.status}`, 'ÉCHEC', googleMessage);
+          await saveDb();
+          return;
+        }
+
+        const names = (data?.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+          .map(m => m.name?.replace(/^models\//, '') || '')
+          .filter(Boolean);
+        box.className = 'p-3 rounded-xl bg-[var(--bg-input)] border border-emerald-500/50 text-xs font-mono text-emerald-400';
+        box.textContent = `✓ Clé valide — ${elapsedMs} ms\nModèles generateContent autorisés (${names.length}) :\n${names.length ? names.join('\n') : 'Aucun modèle generateContent retourné.'}`;
+        addAuditLog('SUCCÈS', 'Cerveau IA', 'listGeminiModels', 'API Models', `${elapsedMs} ms`, 'SUCCÈS', names.join(', ') || 'Aucun modèle.');
+      } catch (err) {
+        box.className = 'p-3 rounded-xl bg-[var(--bg-input)] border border-red-500/50 text-xs font-mono text-red-400';
+        box.textContent = `Erreur réseau\n${err?.message || 'Erreur réseau inconnue'}`;
+        addAuditLog('ERREUR', 'Cerveau IA', 'listGeminiModels', 'API Models', 'Réseau', 'ÉCHEC', err?.message || 'Erreur réseau inconnue');
+      }
       await saveDb();
     }
 
@@ -2456,5 +2564,6 @@
       switchView(db.activeView || 'home');
     };
   </script>
+  <script src="./api-bridge.js"></script>
 </body>
 </html>
