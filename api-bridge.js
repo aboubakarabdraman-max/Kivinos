@@ -10,7 +10,7 @@
     geminiKey: "",
     geminiModel: "gemini-2.5-flash",
     openaiKey: "",
-    openaiBaseUrl: "[https://api.openai.com/v1](https://api.openai.com/v1)",
+    openaiBaseUrl: "https://api.openai.com/v1",
     openaiModel: "gpt-4o-mini",
     webhookUrl: "",
     webhookSecret: ""
@@ -40,7 +40,7 @@
 
   async function askGemini({ systemPrompt, userPrompt, config }) {
     if (!config.geminiKey) throw new Error("Clé API Gemini manquante dans Paramètres → API & MCP.");
-    const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(config.geminiModel)}:generateContent?key=${encodeURIComponent(config.geminiKey)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.geminiModel)}:generateContent?key=${encodeURIComponent(config.geminiKey)}`;
     const body = {
       contents: [{ role: "user", parts: [{ text: userPrompt }] }]
     };
@@ -60,7 +60,7 @@
 
   async function askOpenAICompatible({ systemPrompt, userPrompt, config }) {
     if (!config.openaiKey) throw new Error("Clé API OpenAI/OpenRouter manquante.");
-    const base = (config.openaiBaseUrl || "[https://api.openai.com/v1](https://api.openai.com/v1)").replace(/\/+$/, "");
+    const base = (config.openaiBaseUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
     const messages = [];
     if (systemPrompt) messages.push({ role: "system", content: systemPrompt });
     messages.push({ role: "user", content: userPrompt });
