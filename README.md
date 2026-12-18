@@ -12,7 +12,11 @@ Le dépôt doit être publié avec GitHub Pages pour obtenir une adresse HTTPS. 
 - **Android** : ouvrez l’URL HTTPS dans Chrome et choisissez **Installer l’application** dans le menu.
 - **Ordinateur** : utilisez l’icône d’installation dans la barre d’adresse de Chrome ou Edge, si elle est proposée.
 
-Tailwind CSS, les polices et PDF.js sont chargés depuis des CDN; une connexion internet est nécessaire à ces services.
+Tailwind CSS et les polices sont chargés depuis des CDN. PDF.js et jsPDF ne sont chargés que lorsque l’extraction ou l’export PDF est demandé.
+
+## Console IA
+
+La **Console IA** propose Gemini, Ollama, les fournisseurs compatibles OpenAI (OpenAI, OpenRouter et Groq) et les quatre algorithmes locaux. Les clés des fournisseurs compatibles et les URL de Webhook/MCP sont conservées dans le stockage local du navigateur; elles ne sont pas incluses dans l’historique ni les exports de la Console. Les appels aux fournisseurs externes nécessitent une connexion Internet et les clés configurées dans **Paramètres → Cerveau IA**.
 
 ## Données et chiffrement
 

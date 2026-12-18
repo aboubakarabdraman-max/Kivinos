@@ -17,20 +17,20 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- PDF.js (extraction PDF côté client avec secours gracieux) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            display: ['Cinzel', 'serif'],
-            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+              display: ['Cinzel', 'serif'],
+              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            }
           }
         }
       }
-    };
+    }
   </script>
   <style>
     /* =========================================================================
@@ -171,6 +171,57 @@
       font-weight: 600;
     }
 
+    .kv-console-view {
+      height: 100%;
+      min-height: 100%;
+    }
+
+    .kv-console-thread {
+      min-height: 260px;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .kv-console-composer {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    .kv-console-markdown p { margin: 0.45rem 0; }
+    .kv-console-markdown h1,
+    .kv-console-markdown h2,
+    .kv-console-markdown h3 { margin: 0.8rem 0 0.35rem; font-weight: 700; }
+    .kv-console-markdown ul { margin: 0.4rem 0; padding-left: 1.3rem; list-style: disc; }
+    .kv-console-markdown pre {
+      margin: 0.6rem 0;
+      padding: 0.75rem;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.75rem;
+      background: var(--bg-input);
+      white-space: pre;
+    }
+    .kv-console-markdown code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .kv-print-area { display: none; }
+    @media print {
+      body.kv-printing * { visibility: hidden !important; }
+      body.kv-printing .kv-print-area,
+      body.kv-printing .kv-print-area * { visibility: visible !important; }
+      body.kv-printing .kv-print-area {
+        display: block !important;
+        position: fixed;
+        inset: 0;
+        padding: 1.5cm;
+        color: #111;
+        background: #fff;
+        font: 12pt/1.5 system-ui, sans-serif;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    }
+
     /* Wordmark K I V I N O S en Cinzel spectre */
     .kv-wordmark {
       font-family: 'Cinzel', serif;
@@ -264,6 +315,10 @@
 
     <!-- Navigation Verticale -->
     <nav class="p-2.5 space-y-1">
+      <button data-nav="console" onclick="switchView('console')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium kv-hover center-collapsed transition">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8m-8 4h5m8-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="hide-collapsed">Console IA</span>
+      </button>
       <button data-nav="home" onclick="switchView('home')" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium kv-hover center-collapsed transition">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         <span class="hide-collapsed">Accueil</span>
@@ -353,6 +408,64 @@
 
     <!-- Conteneur des Vues -->
     <main id="mainScroll" class="flex-1 overflow-y-auto p-4 lg:p-6">
+
+      <!-- ===================================================================
+           CONSOLE IA : CONVERSATION MULTI-MODÈLES & OUTILS
+           =================================================================== -->
+      <section id="view-console" class="hidden kv-console-view max-w-5xl mx-auto flex flex-col gap-3">
+        <div class="kv-card p-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <label for="consoleModelSelect" class="text-xs font-medium text-[var(--text-muted)]">Modèle</label>
+            <select id="consoleModelSelect" onchange="saveConsoleModelSelection()" class="kv-input px-3 py-2 text-xs max-w-[190px]">
+              <option value="local">4 Algos JS Locaux</option>
+              <option value="gemini">Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="groq">Groq</option>
+              <option value="ollama">Ollama</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 min-w-0">
+            <label for="consoleSaveGroupSelect" class="text-xs text-[var(--text-muted)]">Groupe</label>
+            <select id="consoleSaveGroupSelect" class="kv-input px-3 py-2 text-xs max-w-[180px]"></select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="newConsoleConversation()" class="px-3 py-2 rounded-full text-xs kv-hover border border-[var(--border-subtle)]">Nouvelle demande</button>
+            <button onclick="clearConsoleHistory()" class="px-3 py-2 rounded-full text-xs text-rose-400 kv-hover border border-[var(--border-subtle)]">Effacer</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 shrink-0" role="toolbar" aria-label="Modes et outils de la Console IA">
+          <button data-console-mode="free" onclick="setConsoleMode('free')" class="console-mode-btn px-3 py-2 rounded-full text-xs border border-[var(--border-subtle)] kv-hover">Libre</button>
+          <button data-console-mode="summary" onclick="setConsoleMode('summary')" class="console-mode-btn px-3 py-2 rounded-full text-xs border border-[var(--border-subtle)] kv-hover">Résumer</button>
+          <button data-console-mode="card" onclick="setConsoleMode('card')" class="console-mode-btn px-3 py-2 rounded-full text-xs border border-[var(--border-subtle)] kv-hover">Créer Fiche</button>
+          <button data-console-mode="pdf" onclick="setConsoleMode('pdf')" class="console-mode-btn px-3 py-2 rounded-full text-xs border border-[var(--border-subtle)] kv-hover">Exporter PDF direct</button>
+          <button data-console-mode="webhook" onclick="setConsoleMode('webhook')" class="console-mode-btn px-3 py-2 rounded-full text-xs border border-[var(--border-subtle)] kv-hover">Webhook / Outil externe</button>
+          <button data-console-mode="mcp" onclick="setConsoleMode('mcp')" class="console-mode-btn px-3 py-2 rounded-full text-xs border border-[var(--border-subtle)] kv-hover">Outil MCP</button>
+        </div>
+
+        <div id="consoleMcpControls" class="hidden kv-card p-3 space-y-2 shrink-0">
+          <div id="consoleMcpStatus" class="text-xs text-[var(--text-muted)]"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <select id="consoleMcpToolSelect" class="kv-input px-3 py-2 text-xs"></select>
+            <textarea id="consoleMcpArgs" rows="2" class="kv-input px-3 py-2 text-xs font-mono" placeholder='Arguments JSON du serveur MCP'></textarea>
+          </div>
+        </div>
+
+        <div id="consoleMessages" class="kv-console-thread flex-1 min-h-0 overflow-y-auto space-y-3 px-1 py-2" role="log" aria-live="polite">
+          <div class="kv-card p-4 text-sm text-[var(--text-muted)]">Posez une question, joignez un document ou choisissez un outil. La Console ne change jamais de modèle sans votre action.</div>
+        </div>
+        <div id="consoleStatus" class="hidden text-xs text-[var(--text-muted)] px-1" role="status"></div>
+        <div class="kv-card p-3 space-y-2 shrink-0 kv-console-composer">
+          <div id="consoleAttachmentList" class="hidden flex flex-wrap gap-2"></div>
+          <div class="flex items-end gap-2">
+            <button onclick="document.getElementById('consoleFileInput').click()" class="shrink-0 w-10 h-10 rounded-full kv-hover border border-[var(--border-subtle)] text-lg" aria-label="Joindre un fichier">+</button>
+            <input id="consoleFileInput" type="file" class="hidden" accept=".txt,.md,.json,.csv,.html,.pdf" onchange="handleConsoleFile(event)" />
+            <textarea id="consolePromptInput" rows="2" class="kv-input flex-1 min-w-0 resize-y px-4 py-3 text-sm rounded-2xl" placeholder="Écrivez votre demande..." aria-label="Votre demande" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendConsoleMessage()}"></textarea>
+            <button id="consoleSendButton" onclick="sendConsoleMessage()" class="shrink-0 px-4 h-10 rounded-full bg-[var(--accent)] text-white text-xs font-semibold">Envoyer</button>
+          </div>
+        </div>
+      </section>
 
       <!-- ===================================================================
            VUE 1 : ACCUEIL
@@ -632,7 +745,7 @@
         <div id="stab-brain" class="hidden kv-card p-5 space-y-4 max-w-2xl">
           <div>
             <h3 class="text-sm font-semibold">Moteur d'Intelligence Hybride</h3>
-            <p class="text-xs text-[var(--text-muted)]">Bascule automatique garantie vers les 4 Algos JS Locaux si l'API ou Ollama ne répond pas.</p>
+            <p class="text-xs text-[var(--text-muted)]">Les fonctions historiques conservent leur bascule locale. Dans la Console IA, une erreur externe est affichée sans bascule automatique.</p>
           </div>
           <div class="space-y-3">
             <div>
@@ -654,6 +767,43 @@
             <div>
               <label class="block text-xs text-[var(--text-muted)] mb-1">Modèle Gemini (modifiable)</label>
               <input id="geminiModelInput" type="text" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="gemini-2.5-flash" onchange="saveBrainSettings()" />
+            </div>
+            <div class="pt-3 border-t border-[var(--border-subtle)] space-y-3">
+              <div>
+                <h4 class="text-xs font-semibold">OpenAI / OpenRouter / Groq</h4>
+                <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Configuration conservée dans le stockage local du navigateur.</p>
+              </div>
+              <div>
+                <label class="block text-xs text-[var(--text-muted)] mb-1">Base URL compatible OpenAI</label>
+                <input id="consoleApiBaseUrl" type="url" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="https://api.openai.com/v1" autocomplete="url" onchange="saveBrainSettings()" />
+              </div>
+              <div>
+                <label class="block text-xs text-[var(--text-muted)] mb-1">Modèle</label>
+                <input id="consoleApiModel" type="text" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="gpt-4o-mini" autocomplete="off" onchange="saveBrainSettings()" />
+              </div>
+              <div>
+                <label class="block text-xs text-[var(--text-muted)] mb-1">Clé API (localStorage uniquement)</label>
+                <input id="consoleApiKey" type="password" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="Clé API du fournisseur" autocomplete="new-password" onchange="saveBrainSettings()" />
+              </div>
+              <div>
+                <label class="block text-xs text-[var(--text-muted)] mb-1">URL Webhook (facultative)</label>
+                <input id="consoleWebhookUrl" type="url" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="https://exemple.net/webhook" autocomplete="url" onchange="saveBrainSettings()" />
+              </div>
+            </div>
+            <div class="pt-3 border-t border-[var(--border-subtle)] space-y-3">
+              <div>
+                <h4 class="text-xs font-semibold">Serveurs MCP</h4>
+                <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Les adresses et clés MCP sont conservées dans le navigateur par le pont MCP.</p>
+              </div>
+              <input id="mcpServerNameInput" type="text" class="kv-input w-full px-3 py-2 text-xs" placeholder="Nom du serveur" autocomplete="off" />
+              <input id="mcpServerUrlInput" type="url" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="https://serveur.example/mcp" autocomplete="url" />
+              <input id="mcpServerKeyInput" type="password" class="kv-input w-full px-3 py-2 text-xs font-mono" placeholder="Clé MCP facultative" autocomplete="new-password" />
+              <button onclick="addConsoleMcpServer()" class="px-3.5 py-2 rounded-full text-xs kv-hover border border-[var(--border-subtle)]">Ajouter le serveur</button>
+              <div class="flex flex-wrap gap-2">
+                <select id="mcpConfiguredServerSelect" class="kv-input flex-1 min-w-[180px] px-3 py-2 text-xs"></select>
+                <button onclick="connectConsoleMcpServer()" class="px-3.5 py-2 rounded-full text-xs kv-hover border border-[var(--border-subtle)]">Connecter / Actualiser</button>
+              </div>
+              <div id="mcpSettingsStatus" class="text-xs text-[var(--text-muted)]" role="status"></div>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2 pt-2">
@@ -755,15 +905,12 @@
 
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 kv-card px-4 py-2.5 text-xs font-medium shadow-2xl border-[#3B82F6]/50"></div>
+  <div id="consolePrintArea" class="kv-print-area"></div>
 
   <script>
     /* =========================================================================
        CONSTANTES, ÉTAT & INITIALISATION
        ========================================================================= */
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-
     const STORAGE_KEY = 'kivinos_studio_v3_state';
     const IDB_NAME = 'KIVINOS_DB';
     const IDB_STORE = 'vault';
@@ -1182,6 +1329,24 @@
       return String(obj);
     }
 
+    async function ensurePdfJs() {
+      if (window.pdfjsLib) return window.pdfjsLib;
+      if (!window.kivinosPdfJsPromise) {
+        window.kivinosPdfJsPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+          script.onload = () => {
+            if (!window.pdfjsLib) return reject(new Error('PDF.js chargé, mais la bibliothèque est indisponible.'));
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            resolve(window.pdfjsLib);
+          };
+          script.onerror = () => reject(new Error('Impossible de charger PDF.js. Vérifiez la connexion Internet puis réessayez.'));
+          document.head.appendChild(script);
+        });
+      }
+      return window.kivinosPdfJsPromise;
+    }
+
     async function handleDistillFile(event) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -1203,17 +1368,16 @@
             note = `Flux %PDF- détecté dans .${ext} → routage pdf.js automatique.`;
             addAuditLog('RECTIFICATION', 'Agent 1', 'magicBytesDetect', 'N/A', file.name, 'RECTIFIÉ', note);
           }
-          if (window.pdfjsLib) {
-            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-            const pages = [];
-            for (let i = 1; i <= Math.min(pdf.numPages, 40); i++) {
-              const p = await pdf.getPage(i);
-              const tc = await p.getTextContent();
-              const txt = tc.items.map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
-              if (txt) pages.push(`[Page ${i}] ${txt}`);
-            }
-            extracted = pages.join('\n');
+          const pdfjs = await ensurePdfJs();
+          const pdf = await pdfjs.getDocument({ data: buf }).promise;
+          const pages = [];
+          for (let i = 1; i <= Math.min(pdf.numPages, 40); i++) {
+            const p = await pdf.getPage(i);
+            const tc = await p.getTextContent();
+            const txt = tc.items.map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
+            if (txt) pages.push(`[Page ${i}] ${txt}`);
           }
+          extracted = pages.join('\n');
           if (!extracted.trim()) {
             throw new Error('PDF scanné sans couche texte détecté (garde anti-PDF vide activée).');
           }
@@ -2014,6 +2178,7 @@
       });
 
       const titles = {
+        console: 'Console IA',
         home: 'Accueil',
         distill: 'Distiller un savoir',
         library: 'Bibliothèque',
@@ -2026,6 +2191,7 @@
       if (view === 'canvas') setTimeout(initStudioCanvas, 40);
       if (view === 'dispatch') renderDispatch();
       if (view === 'settings') switchSettingsSubtab(db.activeSettingsTab || 'verify');
+      if (view === 'console') renderConsoleHistory();
       saveDb();
     }
 
@@ -2225,6 +2391,12 @@
       document.getElementById('ollamaEndpointInput').value = db.settings.ollamaEndpoint;
       document.getElementById('geminiKeyInput').value = (db.settings.geminiApiKey || '').trim();
       document.getElementById('geminiModelInput').value = (db.settings.geminiModel || 'gemini-2.5-flash').trim();
+      const config = getConsoleApiConfig();
+      document.getElementById('consoleApiBaseUrl').value = config.openaiBaseUrl || 'https://api.openai.com/v1';
+      document.getElementById('consoleApiModel').value = config.openaiModel || 'gpt-4o-mini';
+      document.getElementById('consoleApiKey').value = config.openaiKey || '';
+      document.getElementById('consoleWebhookUrl').value = config.webhookUrl || '';
+      renderConsoleMcpSettings();
     }
 
     async function saveBrainSettings(notify = false) {
@@ -2232,15 +2404,28 @@
       db.settings.ollamaEndpoint = document.getElementById('ollamaEndpointInput').value.trim();
       db.settings.geminiApiKey = document.getElementById('geminiKeyInput').value.trim();
       db.settings.geminiModel = document.getElementById('geminiModelInput').value.trim() || 'gemini-2.5-flash';
+      const localConfig = {
+        openaiBaseUrl: document.getElementById('consoleApiBaseUrl').value.trim() || 'https://api.openai.com/v1',
+        openaiModel: document.getElementById('consoleApiModel').value.trim() || 'gpt-4o-mini',
+        openaiKey: document.getElementById('consoleApiKey').value.trim(),
+        webhookUrl: document.getElementById('consoleWebhookUrl').value.trim()
+      };
       if (window.KivinosAPI?.saveConfig) {
         window.KivinosAPI.saveConfig({
           provider: db.settings.brainMode === 'gemini' ? 'gemini' : db.settings.brainMode,
           geminiKey: db.settings.geminiApiKey,
-          geminiModel: db.settings.geminiModel
+          geminiModel: db.settings.geminiModel,
+          ...localConfig
         });
+      } else {
+        localStorage.setItem('kivinos_api_config_v1', JSON.stringify({
+          ...getConsoleApiConfig(),
+          ...localConfig
+        }));
       }
       await saveDb();
       renderKPIs();
+      renderConsoleMcpSettings();
       if (notify) showToast('Paramètres Cerveau IA enregistrés.');
     }
 
@@ -2534,6 +2719,891 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    const CONSOLE_HISTORY_KEY = 'kivinos_console_history_v1';
+    const CONSOLE_HISTORY_LIMIT = 80;
+    const CONSOLE_COMPAT_DEFAULTS = {
+      openai: 'https://api.openai.com/v1',
+      openrouter: 'https://openrouter.ai/api/v1',
+      groq: 'https://api.groq.com/openai/v1'
+    };
+    const consoleState = {
+      messages: [],
+      mode: 'free',
+      attachment: null,
+      busy: false,
+      historyLoaded: false
+    };
+
+    function consoleEscapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[ch]);
+    }
+
+    function consoleRedactApiKeys(value) {
+      return String(value ?? '')
+        .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[CLÉ API MASQUÉE]')
+        .replace(/\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b/g, '[CLÉ API MASQUÉE]')
+        .replace(/\bsk-or-v1-[A-Fa-f0-9]{20,}\b/g, '[CLÉ API MASQUÉE]')
+        .replace(/\bgsk_[A-Za-z0-9_-]{20,}\b/g, '[CLÉ API MASQUÉE]')
+        .replace(/\bBearer\s+[A-Za-z0-9._~+/-]{20,}/gi, 'Bearer [CLÉ API MASQUÉE]');
+    }
+
+    function renderConsoleMarkdown(value) {
+      const lines = consoleEscapeHtml(value).split('\n');
+      const html = [];
+      let inCode = false;
+      let codeLines = [];
+      let inList = false;
+      const closeList = () => {
+        if (inList) html.push('</ul>');
+        inList = false;
+      };
+      const inline = line => line
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+      for (const line of lines) {
+        if (/^\s*```/.test(line)) {
+          closeList();
+          if (inCode) {
+            html.push(`<pre><code>${codeLines.join('\n')}</code></pre>`);
+            codeLines = [];
+            inCode = false;
+          } else {
+            inCode = true;
+          }
+          continue;
+        }
+        if (inCode) {
+          codeLines.push(line);
+          continue;
+        }
+        const heading = line.match(/^(#{1,3})\s+(.+)$/);
+        const item = line.match(/^\s*[-*]\s+(.+)$/);
+        if (item) {
+          if (!inList) html.push('<ul>');
+          inList = true;
+          html.push(`<li>${inline(item[1])}</li>`);
+        } else {
+          closeList();
+          if (heading) {
+            const level = heading[1].length;
+            html.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+          } else if (line.trim()) {
+            html.push(`<p>${inline(line)}</p>`);
+          }
+        }
+      }
+      closeList();
+      if (inCode) html.push(`<pre><code>${codeLines.join('\n')}</code></pre>`);
+      return html.join('');
+    }
+
+    function getConsoleApiConfig() {
+      if (window.KivinosAPI?.getConfig) return window.KivinosAPI.getConfig();
+      try {
+        return JSON.parse(localStorage.getItem('kivinos_api_config_v1') || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveConsoleApiConfig(config) {
+      if (window.KivinosAPI?.saveConfig) return window.KivinosAPI.saveConfig(config);
+      const next = { ...getConsoleApiConfig(), ...config };
+      localStorage.setItem('kivinos_api_config_v1', JSON.stringify(next));
+      return next;
+    }
+
+    function saveConsoleModelSelection() {
+      const provider = document.getElementById('consoleModelSelect').value;
+      localStorage.setItem('kivinos_console_model_v1', provider);
+      if (CONSOLE_COMPAT_DEFAULTS[provider]) {
+        const config = getConsoleApiConfig();
+        const currentBase = (config.openaiBaseUrl || '').replace(/\/+$/, '');
+        const knownBase = Object.values(CONSOLE_COMPAT_DEFAULTS).some(url => url === currentBase);
+        const baseUrl = !currentBase || knownBase ? CONSOLE_COMPAT_DEFAULTS[provider] : config.openaiBaseUrl;
+        saveConsoleApiConfig({ consoleProvider: provider, openaiBaseUrl: baseUrl });
+        const field = document.getElementById('consoleApiBaseUrl');
+        if (field) field.value = baseUrl;
+      } else {
+        saveConsoleApiConfig({ consoleProvider: provider });
+      }
+    }
+
+    function consoleSetStatus(text, isError = false) {
+      const status = document.getElementById('consoleStatus');
+      status.textContent = text || '';
+      status.classList.toggle('hidden', !text);
+      status.classList.toggle('text-rose-400', isError);
+    }
+
+    function consolePersistHistory() {
+      const history = consoleState.messages.slice(-CONSOLE_HISTORY_LIMIT).map(message => ({
+        role: message.role,
+        text: consoleRedactApiKeys(message.text || ''),
+        attachmentName: consoleRedactApiKeys(message.attachmentName || ''),
+        model: consoleRedactApiKeys(message.model || ''),
+        tool: consoleRedactApiKeys(message.tool || ''),
+        latencyMs: Number.isFinite(message.latencyMs) ? message.latencyMs : null,
+        mode: message.mode || '',
+        error: Boolean(message.error),
+        httpStatus: Number.isFinite(message.httpStatus) ? message.httpStatus : null,
+        timestamp: message.timestamp || ''
+      }));
+      try {
+        localStorage.setItem(CONSOLE_HISTORY_KEY, JSON.stringify(history));
+      } catch (error) {
+        consoleSetStatus(`Historique non sauvegardé : ${error.message}`, true);
+      }
+    }
+
+    function consoleLoadHistory() {
+      if (consoleState.historyLoaded) return;
+      consoleState.historyLoaded = true;
+      try {
+        const saved = JSON.parse(localStorage.getItem(CONSOLE_HISTORY_KEY) || '[]');
+        if (Array.isArray(saved)) {
+          consoleState.messages = saved
+            .filter(message => message && (message.role === 'user' || message.role === 'assistant') && typeof message.text === 'string')
+            .slice(-CONSOLE_HISTORY_LIMIT);
+        }
+      } catch (error) {
+        consoleSetStatus(`Historique illisible : ${error.message}`, true);
+      }
+    }
+
+    function renderConsoleGroups() {
+      const select = document.getElementById('consoleSaveGroupSelect');
+      if (!select) return;
+      const selected = select.value || 'AUTO';
+      select.innerHTML = `<option value="AUTO">Routage automatique</option>` +
+        db.groups.map(group => `<option value="${consoleEscapeHtml(group.id)}">${consoleEscapeHtml(group.name)}</option>`).join('');
+      if ([...select.options].some(option => option.value === selected)) select.value = selected;
+    }
+
+    function renderConsoleHistory() {
+      consoleLoadHistory();
+      const provider = document.getElementById('consoleModelSelect');
+      if (provider) {
+        try {
+          const savedProvider = localStorage.getItem('kivinos_console_model_v1');
+          if (savedProvider && [...provider.options].some(option => option.value === savedProvider)) provider.value = savedProvider;
+        } catch (error) {
+          consoleSetStatus(`Préférence modèle non lue : ${error.message}`, true);
+        }
+      }
+      renderConsoleGroups();
+      setConsoleMode(consoleState.mode, false);
+      renderConsoleMessages();
+      renderConsoleAttachment();
+      renderConsoleMcpControls();
+    }
+
+    function consoleModeLabel(mode) {
+      return ({
+        free: 'Libre',
+        summary: 'Résumé structuré',
+        card: 'Créer Fiche',
+        pdf: 'Exporter PDF direct',
+        webhook: 'Webhook / Outil externe',
+        mcp: 'Outil MCP'
+      })[mode] || 'Libre';
+    }
+
+    function setConsoleMode(mode, refresh = true) {
+      consoleState.mode = mode;
+      document.querySelectorAll('.console-mode-btn').forEach(button => {
+        button.classList.toggle('kv-nav-active', button.dataset.consoleMode === mode);
+      });
+      const mcpControls = document.getElementById('consoleMcpControls');
+      if (mcpControls) mcpControls.classList.toggle('hidden', mode !== 'mcp');
+      if (refresh && mode === 'mcp') renderConsoleMcpControls();
+    }
+
+    function newConsoleConversation() {
+      document.getElementById('consolePromptInput').value = '';
+      consoleState.attachment = null;
+      document.getElementById('consoleFileInput').value = '';
+      renderConsoleAttachment();
+      document.getElementById('consolePromptInput').focus();
+      consoleSetStatus('Prêt pour une nouvelle demande.');
+    }
+
+    function clearConsoleHistory() {
+      consoleState.messages = [];
+      try {
+        localStorage.removeItem(CONSOLE_HISTORY_KEY);
+      } catch (error) {
+        consoleSetStatus(`Impossible d'effacer l'historique : ${error.message}`, true);
+        return;
+      }
+      consoleSetStatus('');
+      renderConsoleMessages();
+    }
+
+    function renderConsoleMessages() {
+      const thread = document.getElementById('consoleMessages');
+      if (!thread) return;
+      if (!consoleState.messages.length) {
+        thread.innerHTML = '<div class="kv-card p-4 text-sm text-[var(--text-muted)]">Posez une question, joignez un document ou choisissez un outil. La Console ne change jamais de modèle sans votre action.</div>';
+        return;
+      }
+      thread.innerHTML = consoleState.messages.map((message, index) => {
+        if (message.role === 'user') {
+          return `<div class="flex justify-end"><div class="max-w-[92%] rounded-2xl bg-[var(--accent-soft)] border border-[var(--border-subtle)] px-4 py-3 text-sm whitespace-pre-wrap break-words">${consoleEscapeHtml(message.text)}${message.attachmentName ? `<div class="mt-2 text-[11px] text-[var(--text-muted)]">📎 ${consoleEscapeHtml(message.attachmentName)}</div>` : ''}</div></div>`;
+        }
+        const meta = [
+          message.model,
+          message.tool,
+          Number.isFinite(message.latencyMs) ? `${message.latencyMs} ms` : ''
+        ].filter(Boolean).join(' • ');
+        const previousUser = [...consoleState.messages.slice(0, index)].reverse().find(item => item.role === 'user');
+        const canRetry = Boolean(message.error && message.mode !== 'mcp' && (message.retryText || previousUser?.text));
+        return `<article class="kv-card p-4 space-y-3">
+          <div class="kv-console-markdown text-sm leading-relaxed break-words">${renderConsoleMarkdown(message.text)}</div>
+          ${meta ? `<div class="text-[10px] text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-2">${consoleEscapeHtml(meta)}</div>` : ''}
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${canRetry ? `<button onclick="retryConsoleLocally(${index})" class="px-2.5 py-1.5 rounded-lg text-[11px] text-amber-400 border border-amber-500/30">Relancer avec 4 Algos JS Locaux</button>` : ''}
+            ${message.error ? '' : `<button onclick="consoleAction('copy', ${index})" class="px-2.5 py-1.5 rounded-lg text-[11px] kv-hover border border-[var(--border-subtle)]">Copier</button>
+            <button onclick="consoleAction('save', ${index})" class="px-2.5 py-1.5 rounded-lg text-[11px] kv-hover border border-[var(--border-subtle)]">Sauver en Fiche</button>
+            <button onclick="consoleAction('pdf', ${index})" class="px-2.5 py-1.5 rounded-lg text-[11px] kv-hover border border-[var(--border-subtle)]">PDF</button>
+            <button onclick="consoleAction('print', ${index})" class="px-2.5 py-1.5 rounded-lg text-[11px] kv-hover border border-[var(--border-subtle)]">Imprimer</button>
+            <button onclick="consoleAction('md', ${index})" class="px-2.5 py-1.5 rounded-lg text-[11px] kv-hover border border-[var(--border-subtle)]">MD</button>
+            <button onclick="consoleAction('json', ${index})" class="px-2.5 py-1.5 rounded-lg text-[11px] kv-hover border border-[var(--border-subtle)]">JSON</button>`}
+          </div>
+        </article>`;
+      }).join('');
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    function renderConsoleAttachment() {
+      const wrap = document.getElementById('consoleAttachmentList');
+      const file = consoleState.attachment;
+      if (!file) {
+        wrap.classList.add('hidden');
+        wrap.innerHTML = '';
+        return;
+      }
+      wrap.classList.remove('hidden');
+      wrap.innerHTML = `<span class="inline-flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-xs text-[var(--text-main)]">
+        <span class="max-w-[220px] truncate">${consoleEscapeHtml(file.name)}</span><span class="text-[var(--text-muted)]">${consoleEscapeHtml(formatBytes(file.size))}</span>
+        <button onclick="removeConsoleAttachment()" class="min-h-0 text-[var(--text-muted)]" aria-label="Supprimer la pièce jointe">×</button></span>`;
+    }
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, bytes || 0)} o`;
+      const units = ['Ko', 'Mo', 'Go'];
+      let value = bytes / 1024;
+      let unit = 0;
+      while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit++;
+      }
+      return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unit]}`;
+    }
+
+    function removeConsoleAttachment() {
+      consoleState.attachment = null;
+      document.getElementById('consoleFileInput').value = '';
+      renderConsoleAttachment();
+      consoleSetStatus('');
+    }
+
+    function chunkConsoleText(text, chunkSize = 6000, maxChunks = 3) {
+      const chunks = [];
+      for (let offset = 0; offset < text.length && chunks.length < maxChunks; offset += chunkSize) {
+        chunks.push(text.slice(offset, offset + chunkSize));
+      }
+      return {
+        text: chunks.map((chunk, index) => `[Extrait ${index + 1}/${chunks.length}]\n${chunk}`).join('\n\n'),
+        truncated: text.length > chunkSize * maxChunks
+      };
+    }
+
+    async function handleConsoleFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      consoleSetStatus(`Lecture de ${file.name}...`);
+      try {
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (!['txt', 'md', 'json', 'csv', 'html', 'pdf'].includes(ext)) {
+          throw new Error('Format non pris en charge. Choisissez .txt, .md, .json, .csv, .html ou .pdf.');
+        }
+        if (file.size > 20 * 1024 * 1024) throw new Error('Fichier trop volumineux (limite de lecture : 20 Mo).');
+        let text = '';
+        if (ext === 'pdf') {
+          const pdfjs = await ensurePdfJs();
+          const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+          const pages = [];
+          for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+            const page = await pdf.getPage(pageNumber);
+            const content = await page.getTextContent();
+            const pageText = content.items.map(item => item.str || '').join(' ').replace(/\s+/g, ' ').trim();
+            if (pageText) pages.push(`[Page ${pageNumber}]\n${pageText}`);
+          }
+          text = pages.join('\n\n');
+          if (!text.trim()) throw new Error('Ce PDF ne contient pas de texte sélectionnable (PDF scanné).');
+        } else {
+          text = await file.text();
+          if (ext === 'html') {
+            const parsed = new DOMParser().parseFromString(text, 'text/html');
+            parsed.querySelectorAll('script, style').forEach(node => node.remove());
+            text = parsed.body?.textContent || '';
+          }
+        }
+        consoleState.attachment = { name: file.name, size: file.size, text, type: ext };
+        renderConsoleAttachment();
+        consoleSetStatus(`Fichier lu (${text.length.toLocaleString()} caractères).`);
+      } catch (error) {
+        consoleState.attachment = null;
+        renderConsoleAttachment();
+        consoleSetStatus(error.message || 'Échec de lecture du fichier.', true);
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function consoleSystemPrompt(mode) {
+      const instructions = {
+        free: 'Réponds clairement en français, en structurant la réponse si cela améliore la lisibilité.',
+        summary: 'Produis un résumé structuré en français avec les sections Idée centrale, Points clés et Actions.',
+        card: 'Crée une fiche KIVINOS en français, prête à enregistrer, avec titre, résumé, concepts clés, contenu structuré et une suggestion de groupe. Donne aussi un bloc JSON valide de la fiche.',
+        pdf: 'Produis une réponse structurée en français, avec titre, sections claires et listes si utile, prête à être exportée en PDF.',
+        webhook: 'Réponds clairement en français. La demande et la réponse seront transmises au Webhook configuré par l’utilisateur.'
+      };
+      return instructions[mode] || instructions.free;
+    }
+
+    function consoleLocalAnswer(input, mode = 'free') {
+      const summary = textRankSummarize(input, 5) || input.slice(0, 1000);
+      const tags = extractTopTags(input, 6);
+      const related = bm25Rank(input, db.fiches).slice(0, 3);
+      const relatedLines = related.map(fiche => {
+        const similarity = jaccardSimilarity(tags, fiche.tags || []);
+        return `- **${fiche.title}** — ${Math.round(similarity * 100)} % de similarité de tags`;
+      });
+      if (mode === 'summary') {
+        return [
+          '## Idée centrale',
+          summary,
+          '',
+          '## Points clés',
+          ...(tags.length ? tags.map(tag => `- ${tag}`) : ['- Aucun concept dominant extrait.']),
+          '',
+          '## Actions',
+          ...(related.length
+            ? related.map(fiche => `- Consulter la fiche « ${fiche.title} » dans la Bibliothèque.`)
+            : ['- Ajouter une source ou un contexte complémentaire pour approfondir cette synthèse.'])
+        ].join('\n');
+      }
+      if (mode === 'card') {
+        const title = input.split(/[.!?\n]/).find(Boolean)?.trim().slice(0, 90) || 'Fiche KIVINOS';
+        const group = db.groups.find(item => item.id === autoRouteGroup(input));
+        const card = {
+          title,
+          group: group?.name || 'Général',
+          summary,
+          keyPoints: tags,
+          content: input
+        };
+        return [
+          `# ${title}`,
+          `**Groupe suggéré :** ${card.group}`,
+          '',
+          '## Résumé',
+          summary,
+          '',
+          '## Concepts clés',
+          ...(tags.length ? tags.map(tag => `- ${tag}`) : ['- Aucun concept dominant extrait.']),
+          '',
+          '```json',
+          JSON.stringify(card, null, 2),
+          '```'
+        ].join('\n');
+      }
+      return [
+        '## Synthèse locale',
+        summary,
+        '',
+        `**Concepts clés :** ${tags.map(tag => `#${tag}`).join(' ') || 'aucun concept extrait'}`,
+        '',
+        '## Fiches proches (BM25)',
+        ...(relatedLines.length ? relatedLines : ['Aucune fiche correspondante dans la Bibliothèque.']),
+        '',
+        '_Analyse hors ligne : TextRank, extraction de tags, classement BM25 et similarité de Jaccard._'
+      ].join('\n');
+    }
+
+    function createConsoleHttpError(response, bodyText, data) {
+      const message = typeof data?.error?.message === 'string'
+        ? data.error.message
+        : (bodyText || response.statusText || `HTTP ${response.status}`);
+      const error = new Error(message);
+      error.httpStatus = response.status;
+      return error;
+    }
+
+    async function consoleRequestJson(url, options) {
+      const response = await fetch(url, options);
+      const bodyText = await response.text();
+      let data = null;
+      try { data = bodyText ? JSON.parse(bodyText) : null; } catch (_) {}
+      if (!response.ok) throw createConsoleHttpError(response, bodyText, data);
+      if (!data || typeof data !== 'object') throw new Error('Réponse JSON invalide reçue du fournisseur.');
+      return data;
+    }
+
+    async function requestConsoleModel(provider, prompt, mode) {
+      const config = getConsoleApiConfig();
+      const systemPrompt = consoleSystemPrompt(mode);
+      if (provider === 'local') {
+        return { model: '4 Algos JS Locaux', text: consoleLocalAnswer(prompt, mode), latencyMs: 0 };
+      }
+      if (provider === 'gemini') {
+        const key = (db.settings.geminiApiKey || '').trim();
+        const model = (db.settings.geminiModel || 'gemini-2.5-flash').trim();
+        if (!key) throw new Error('Clé API Gemini manquante dans Paramètres → Cerveau IA.');
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+        const data = await consoleRequestJson(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: prompt }] }]
+          })
+        });
+        const text = data?.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('\n') || '';
+        if (!text) throw new Error('Réponse Gemini reçue, mais aucun texte généré.');
+        return { model: data.modelVersion || model, text };
+      }
+      if (provider === 'ollama') {
+        const endpoint = (db.settings.ollamaEndpoint || '').trim();
+        if (!endpoint) throw new Error('Endpoint Ollama manquant dans Paramètres → Cerveau IA.');
+        const requestedModel = 'qwen2.5:4b';
+        const data = await consoleRequestJson(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: requestedModel, system: systemPrompt, prompt, stream: false })
+        });
+        if (!data.response) throw new Error('Réponse Ollama reçue, mais aucun texte généré.');
+        return { model: data.model || requestedModel, text: data.response };
+      }
+      if (CONSOLE_COMPAT_DEFAULTS[provider]) {
+        const apiKey = (config.openaiKey || '').trim();
+        const model = (config.openaiModel || '').trim();
+        const baseUrl = (config.openaiBaseUrl || CONSOLE_COMPAT_DEFAULTS[provider]).replace(/\/+$/, '');
+        if (!apiKey) throw new Error('Clé API OpenAI-compatible manquante dans Paramètres → Cerveau IA.');
+        if (!model) throw new Error('Modèle OpenAI-compatible manquant dans Paramètres → Cerveau IA.');
+        const headers = {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        };
+        if (provider === 'openrouter') {
+          headers['HTTP-Referer'] = location.origin;
+          headers['X-Title'] = 'KIVINOS';
+        }
+        const data = await consoleRequestJson(`${baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: prompt }
+            ]
+          })
+        });
+        const text = data?.choices?.[0]?.message?.content || '';
+        if (!text) throw new Error(`Réponse ${provider} reçue, mais aucun texte généré.`);
+        return { model: data.model || model, text };
+      }
+      throw new Error('Fournisseur de modèle inconnu.');
+    }
+
+    function renderConsoleMcpSettings() {
+      const select = document.getElementById('mcpConfiguredServerSelect');
+      const status = document.getElementById('mcpSettingsStatus');
+      if (!select || !status) return;
+      if (!window.KivinosMCP?.listServers) {
+        select.innerHTML = '<option value="">Pont MCP indisponible</option>';
+        status.textContent = 'Le fichier mcp-bridge.js n’est pas chargé.';
+        return;
+      }
+      const servers = window.KivinosMCP.listServers();
+      select.innerHTML = servers.length
+        ? servers.map(server => `<option value="${consoleEscapeHtml(server.id)}">${consoleEscapeHtml(server.name)} — ${consoleEscapeHtml(server.status || 'NON CONNECTÉ')}</option>`).join('')
+        : '<option value="">Aucun serveur configuré</option>';
+      const connected = servers.filter(server => server.status === 'CONNECTÉ').length;
+      status.textContent = `${servers.length} serveur(s) configuré(s), ${connected} connecté(s).`;
+    }
+
+    function addConsoleMcpServer() {
+      const name = document.getElementById('mcpServerNameInput').value.trim();
+      const url = document.getElementById('mcpServerUrlInput').value.trim();
+      const apiKey = document.getElementById('mcpServerKeyInput').value.trim();
+      try {
+        if (!window.KivinosMCP?.addServer) throw new Error('Pont MCP indisponible.');
+        if (!name || !url) throw new Error('Le nom et l’URL du serveur MCP sont obligatoires.');
+        const server = window.KivinosMCP.addServer({ name, url, apiKey });
+        document.getElementById('mcpServerNameInput').value = '';
+        document.getElementById('mcpServerUrlInput').value = '';
+        document.getElementById('mcpServerKeyInput').value = '';
+        renderConsoleMcpSettings();
+        document.getElementById('mcpConfiguredServerSelect').value = server.id;
+        document.getElementById('mcpSettingsStatus').textContent = `Serveur "${server.name}" enregistré localement.`;
+      } catch (error) {
+        document.getElementById('mcpSettingsStatus').textContent = error.message;
+      }
+    }
+
+    async function connectConsoleMcpServer() {
+      const status = document.getElementById('mcpSettingsStatus');
+      const id = document.getElementById('mcpConfiguredServerSelect').value;
+      if (!id) {
+        status.textContent = 'Ajoutez ou sélectionnez un serveur MCP.';
+        return;
+      }
+      status.textContent = 'Connexion au serveur MCP...';
+      const result = await window.KivinosMCP.connectServer(id);
+      renderConsoleMcpSettings();
+      renderConsoleMcpControls();
+      status.textContent = result.ok
+        ? `Connecté : ${result.server.name} (${result.server.tools.length} outil(s)).`
+        : `Échec de connexion : ${result.error}`;
+    }
+
+    function renderConsoleMcpControls() {
+      const status = document.getElementById('consoleMcpStatus');
+      const select = document.getElementById('consoleMcpToolSelect');
+      if (!status || !select) return;
+      if (!window.KivinosMCP?.listServers) {
+        status.textContent = 'Aucun serveur MCP connecté — configurer dans Paramètres.';
+        select.innerHTML = '';
+        return;
+      }
+      const servers = window.KivinosMCP.listServers().filter(server =>
+        server.status === 'CONNECTÉ' && Array.isArray(server.tools) && server.tools.length
+      );
+      const tools = servers.flatMap(server => server.tools.map(tool => ({ server, tool })));
+      if (!tools.length) {
+        status.textContent = 'Aucun serveur MCP connecté — configurer dans Paramètres.';
+        select.innerHTML = '';
+        return;
+      }
+      status.textContent = `${servers.length} serveur(s) connecté(s). Sélectionnez un outil et ses arguments JSON.`;
+      select.innerHTML = tools.map(({ server, tool }) => {
+        const value = consoleEscapeHtml(JSON.stringify([server.id, tool.name]));
+        return `<option value="${value}">${consoleEscapeHtml(server.name)} / ${consoleEscapeHtml(tool.name)}</option>`;
+      }).join('');
+    }
+
+    async function runConsoleMcpTool(requestText) {
+      renderConsoleMcpControls();
+      const selection = document.getElementById('consoleMcpToolSelect').value;
+      if (!selection) return {
+        model: 'Aucun outil MCP',
+        tool: 'MCP',
+        text: 'Aucun serveur MCP connecté — configurer dans Paramètres.',
+        latencyMs: null
+      };
+      let pair;
+      try { pair = JSON.parse(selection); } catch { throw new Error('Sélection d’outil MCP invalide.'); }
+      let args;
+      try { args = JSON.parse(document.getElementById('consoleMcpArgs').value || '{}'); } catch {
+        throw new Error('Les arguments de l’outil MCP doivent être un objet JSON valide.');
+      }
+      if (!args || typeof args !== 'object' || Array.isArray(args)) {
+        throw new Error('Les arguments MCP doivent être un objet JSON.');
+      }
+      const selectedServer = window.KivinosMCP.listServers().find(server => server.id === pair[0]);
+      const selectedTool = selectedServer?.tools?.find(tool => tool.name === pair[1]);
+      const properties = selectedTool?.inputSchema?.properties || {};
+      const requestField = ['prompt', 'query', 'text', 'input', 'request'].find(name => properties[name] && args[name] == null);
+      if (requestField && requestText) args[requestField] = requestText;
+      const response = await window.KivinosMCP.callTool(pair[0], pair[1], args);
+      if (!response.ok) throw new Error(response.error || 'Échec de l’appel à l’outil MCP.');
+      const result = response.result;
+      const text = Array.isArray(result?.content)
+        ? result.content.map(item => item.text || JSON.stringify(item)).join('\n')
+        : JSON.stringify(result, null, 2);
+      return {
+        model: 'Outil MCP',
+        tool: pair[1],
+        text: text || 'Outil MCP exécuté sans contenu texte.',
+        latencyMs: response.latencyMs
+      };
+    }
+
+    async function consolePostWebhook(payload, url) {
+      if (window.KivinosAPI?.callToolWebhook) return window.KivinosAPI.callToolWebhook(payload, url);
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: 'KIVINOS', timestamp: new Date().toISOString(), payload })
+      });
+      const body = await response.text();
+      return {
+        ok: response.ok,
+        status: response.status,
+        data: body,
+        error: response.ok ? '' : (body || response.statusText)
+      };
+    }
+
+    async function sendConsoleMessage() {
+      if (consoleState.busy) return;
+      const input = document.getElementById('consolePromptInput');
+      const prompt = input.value.trim();
+      const attachment = consoleState.attachment;
+      if (!prompt && !attachment) {
+        consoleSetStatus('Écrivez une demande ou joignez un fichier.', true);
+        return;
+      }
+      const userText = prompt || `Analyse le fichier ${attachment.name}.`;
+      let fullPrompt = userText;
+      if (attachment) {
+        const chunks = chunkConsoleText(attachment.text);
+        fullPrompt += `\n\n[Contenu du fichier ${attachment.name}]\n${chunks.text}`;
+        if (chunks.truncated) fullPrompt += '\n\n[Le document est tronqué à 18 000 caractères pour respecter les limites de contexte.]';
+      }
+      const mode = consoleState.mode;
+      const provider = document.getElementById('consoleModelSelect').value;
+      consoleState.messages.push({
+        role: 'user',
+        text: userText,
+        attachmentName: attachment?.name || '',
+        mode,
+        timestamp: new Date().toISOString()
+      });
+      const retryText = fullPrompt;
+      input.value = '';
+      consoleState.attachment = null;
+      renderConsoleAttachment();
+      consoleState.busy = true;
+      document.getElementById('consoleSendButton').disabled = true;
+      document.getElementById('consoleSendButton').textContent = '…';
+      consoleSetStatus('Réponse en cours...');
+      consolePersistHistory();
+      renderConsoleMessages();
+
+      const started = performance.now();
+      try {
+        let result;
+        if (mode === 'mcp') {
+          result = await runConsoleMcpTool(fullPrompt);
+        } else {
+          result = await requestConsoleModel(provider, fullPrompt, mode);
+          if (mode === 'webhook') {
+            const config = getConsoleApiConfig();
+            if (!config.webhookUrl) {
+              result.tool = 'Webhook non configuré';
+              result.toolNotice = 'URL Webhook absente — configurez-la dans Paramètres → Cerveau IA.';
+            } else {
+              try {
+                const webhook = await consolePostWebhook({
+                  request: userText,
+                  response: result.text,
+                  model: result.model
+                }, config.webhookUrl);
+                result.tool = webhook.ok ? `Webhook HTTP ${webhook.status}` : `Webhook échec HTTP ${webhook.status || 'réseau'}`;
+                if (!webhook.ok) result.toolNotice = webhook.error || `HTTP ${webhook.status}`;
+              } catch (error) {
+                result.tool = 'Webhook échec réseau';
+                result.toolNotice = error.message || 'Erreur réseau lors de l’appel au Webhook.';
+              }
+            }
+          }
+        }
+        result.latencyMs = Number.isFinite(result.latencyMs) ? result.latencyMs : Math.round(performance.now() - started);
+        const responseMessage = {
+          role: 'assistant',
+          text: result.toolNotice ? `${result.text}\n\n> ${result.toolNotice}` : result.text,
+          model: result.model,
+          tool: result.tool || consoleModeLabel(mode),
+          latencyMs: result.latencyMs,
+          mode,
+          timestamp: new Date().toISOString()
+        };
+        consoleState.messages.push(responseMessage);
+        if (mode === 'pdf') {
+          const index = consoleState.messages.length - 1;
+          setTimeout(() => consoleDownloadPdf(index), 0);
+        }
+      } catch (error) {
+        const latencyMs = Math.round(performance.now() - started);
+        const display = Number.isFinite(error.httpStatus)
+          ? `HTTP ${error.httpStatus} — ${error.message}`
+          : error.message || 'Erreur réseau inconnue.';
+        consoleState.messages.push({
+          role: 'assistant',
+          text: display,
+          model: provider === 'local' ? '4 Algos JS Locaux' : provider,
+          tool: mode === 'mcp' ? 'Outil MCP' : consoleModeLabel(mode),
+          latencyMs,
+          mode,
+          error: true,
+          httpStatus: error.httpStatus || null,
+          retryText: mode === 'mcp' ? '' : retryText,
+          timestamp: new Date().toISOString()
+        });
+      } finally {
+        consoleState.busy = false;
+        document.getElementById('consoleSendButton').disabled = false;
+        document.getElementById('consoleSendButton').textContent = 'Envoyer';
+        consolePersistHistory();
+        renderConsoleMessages();
+        consoleSetStatus('');
+      }
+    }
+
+    async function retryConsoleLocally(messageIndex) {
+      const failed = consoleState.messages[messageIndex];
+      if (!failed || !failed.error || consoleState.busy) return;
+      const priorUser = [...consoleState.messages.slice(0, messageIndex)].reverse().find(message => message.role === 'user');
+      const prompt = failed.retryText || priorUser?.text;
+      if (!prompt) {
+        consoleSetStatus('La demande originale n’est plus disponible pour une nouvelle tentative locale.', true);
+        return;
+      }
+      consoleState.busy = true;
+      consoleSetStatus('Relance explicite avec 4 Algos JS Locaux...');
+      try {
+        consoleState.messages.push({
+          role: 'assistant',
+          text: consoleLocalAnswer(prompt, failed.mode || 'free'),
+          model: '4 Algos JS Locaux',
+          tool: 'Relance locale demandée',
+          latencyMs: 0,
+          mode: failed.mode || 'free',
+          timestamp: new Date().toISOString()
+        });
+      } finally {
+        consoleState.busy = false;
+        consolePersistHistory();
+        renderConsoleMessages();
+        consoleSetStatus('');
+      }
+    }
+
+    async function saveConsoleCard(messageIndex) {
+      const message = consoleState.messages[messageIndex];
+      if (!message || message.role !== 'assistant' || message.error) return;
+      const selectedGroup = document.getElementById('consoleSaveGroupSelect').value;
+      const groupId = selectedGroup === 'AUTO' ? autoRouteGroup(message.text) : selectedGroup;
+      const group = db.groups.find(item => item.id === groupId) || db.groups[0];
+      if (!group) {
+        consoleSetStatus('Aucun groupe KIVINOS disponible pour sauvegarder cette fiche.', true);
+        return;
+      }
+      const title = message.text.match(/^#\s+(.+)$/m)?.[1]?.trim() || `Réponse IA — ${new Date().toLocaleDateString()}`;
+      const fiche = buildFicheObject({
+        title,
+        groupId: group.id,
+        rawContent: message.text,
+        format: 'CONSOLE_IA'
+      });
+      db.fiches.unshift(fiche);
+      group.agents.forEach(agent => agent.runs++);
+      addAuditLog('ENTRÉE', 'Console IA', 'saveConsoleCard', message.model, fiche.title, 'SUCCÈS', `Fiche enregistrée dans ${group.name}.`);
+      await saveDb();
+      renderAll();
+      consoleSetStatus(`Fiche enregistrée dans « ${group.name} ».`);
+    }
+
+    function consoleExportData(messageIndex) {
+      const message = consoleState.messages[messageIndex];
+      const previousUser = [...consoleState.messages.slice(0, messageIndex)].reverse().find(item => item.role === 'user');
+      return {
+        app: 'KIVINOS Console IA',
+        exportedAt: new Date().toISOString(),
+        request: consoleRedactApiKeys(previousUser?.text || ''),
+        response: consoleRedactApiKeys(message?.text || ''),
+        model: consoleRedactApiKeys(message?.model || ''),
+        tool: consoleRedactApiKeys(message?.tool || ''),
+        latencyMs: message?.latencyMs ?? null,
+        mode: message?.mode || ''
+      };
+    }
+
+    function consolePrintPreview(text) {
+      const area = document.getElementById('consolePrintArea');
+      area.textContent = text;
+      document.body.classList.add('kv-printing');
+      const cleanup = () => {
+        document.body.classList.remove('kv-printing');
+        area.textContent = '';
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      window.print();
+      setTimeout(cleanup, 30000);
+    }
+
+    let consoleJsPdfPromise = null;
+    async function ensureJsPdf() {
+      if (window.jspdf?.jsPDF || window.jsPDF) return window.jspdf?.jsPDF || window.jsPDF;
+      if (!consoleJsPdfPromise) {
+        consoleJsPdfPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+          script.onload = () => {
+            const JsPdf = window.jspdf?.jsPDF || window.jsPDF;
+            if (JsPdf) resolve(JsPdf);
+            else reject(new Error('jsPDF chargé, mais la bibliothèque est indisponible.'));
+          };
+          script.onerror = () => reject(new Error('Impossible de charger jsPDF depuis cdnjs.'));
+          document.head.appendChild(script);
+        });
+      }
+      return consoleJsPdfPromise;
+    }
+
+    async function consoleDownloadPdf(messageIndex) {
+      const data = consoleExportData(messageIndex);
+      if (!data.response) return;
+      const plain = `${data.response}\n\n— ${data.model} • ${data.tool} • ${data.latencyMs ?? '—'} ms`;
+      try {
+        const JsPdf = await ensureJsPdf();
+        const pdf = new JsPdf({ unit: 'mm', format: 'a4' });
+        const lines = pdf.splitTextToSize(plain, 180);
+        let y = 18;
+        lines.forEach(line => {
+          if (y > 280) {
+            pdf.addPage();
+            y = 18;
+          }
+          pdf.text(line, 15, y);
+          y += 6;
+        });
+        pdf.save('kivinos-console-ia.pdf');
+      } catch (error) {
+        consoleSetStatus(`${error.message} Aperçu imprimable ouvert en secours.`, true);
+        consolePrintPreview(plain);
+      }
+    }
+
+    async function consoleAction(action, messageIndex) {
+      const message = consoleState.messages[messageIndex];
+      if (!message || message.role !== 'assistant' || message.error) return;
+      if (action === 'copy') {
+        copyToClipboard(message.text);
+        showToast('Réponse copiée.');
+      } else if (action === 'save') {
+        await saveConsoleCard(messageIndex);
+      } else if (action === 'pdf') {
+        await consoleDownloadPdf(messageIndex);
+      } else if (action === 'print') {
+        const data = consoleExportData(messageIndex);
+        consolePrintPreview(`${data.response}\n\n— ${data.model} • ${data.tool} • ${data.latencyMs ?? '—'} ms`);
+      } else if (action === 'md') {
+        triggerDownload(consoleRedactApiKeys(message.text), 'kivinos-console-ia.md', 'text/markdown;charset=utf-8');
+      } else if (action === 'json') {
+        triggerDownload(JSON.stringify(consoleExportData(messageIndex), null, 2), 'kivinos-console-ia.json', 'application/json');
+      }
+    }
+
     function escapeHtml(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -2565,5 +3635,6 @@
     };
   </script>
   <script src="./api-bridge.js"></script>
+  <script src="./mcp-bridge.js"></script>
 </body>
 </html>
