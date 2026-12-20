@@ -646,6 +646,18 @@
     .tools-toggle:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
     /* Trace des outils utilisés sous une réponse */
+    .ollama-models { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .ollama-model {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; text-align: left;
+      padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: var(--bg); color: var(--text); cursor: pointer; font: inherit;
+    }
+    .ollama-model:hover { border-color: var(--border-strong); }
+    .ollama-model.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .copy-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+    .copy-line code { font-family: var(--kv-mono); font-size: 0.92em; padding: 6px 10px; border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border); word-break: break-all; }
+    .check-line { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; margin-top: 12px; line-height: 1.45; }
+    .check-line input { width: 20px; height: 20px; flex: 0 0 auto; margin: 2px 0 0; }
     .tool-trace { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
     .tool-trace summary { cursor: pointer; padding: 10px 14px; font-size: 0.86em; font-weight: 600; color: var(--text-2); }
     .tool-trace ol { margin: 0; padding: 0 14px 12px 34px; font-size: 0.84em; }
@@ -1074,14 +1086,19 @@
             </div>
 
             <div class="card">
-              <h2 class="card-title">Gmail, Agenda et autres apps Google avec n8n</h2>
-              <ol class="card-desc" style="margin:8px 0 0;padding-left:20px;">
-                <li>Dans n8n, créez un workflow avec le nœud <strong>MCP Server Trigger</strong> (transport « HTTP Streamable »).</li>
-                <li>Branchez-y les outils voulus, par exemple Gmail (rechercher, lire, créer un brouillon) et Google Agenda (lister, créer un événement).</li>
-                <li>Activez le workflow, copiez son <strong>URL de production</strong>, puis ajoutez ici un « Serveur MCP » avec cette URL.</li>
-                <li>Cliquez sur « Tester réellement » : la liste des outils apparaît.</li>
+              <h2 class="card-title">Gmail et Google Agenda avec n8n, gratuit et sans limite de durée</h2>
+              <p class="card-desc" style="margin:6px 0 0;">L'essai de n8n Cloud s'arrête au bout de 14 jours. Installé sur votre ordinateur, n8n (édition Community) est gratuit et sans limite de durée. Depuis n8n 3.0, il s'installe avec Docker.</p>
+              <ol class="card-desc" style="margin:10px 0 0;padding-left:20px;">
+                <li>Installez <strong>Docker Desktop</strong>. Puis, dans un terminal (sous Windows : dans <strong>WSL</strong>, avec l'intégration WSL 2 de Docker activée) :
+                  <div class="copy-line"><code>curl -fsSL https://get.n8n.io | sh</code><button type="button" class="btn btn-sm" data-copy="curl -fsSL https://get.n8n.io | sh">Copier</button></div>
+                  n8n s'ouvre ensuite sur <code>http://localhost:5678</code>.</li>
+                <li>Dans n8n, créez un workflow avec le nœud <strong>MCP Server Trigger</strong>. Authentification : <strong>Bearer auth</strong>, avec un jeton que vous inventez.</li>
+                <li>Branchez-y les outils voulus : <strong>Gmail Tool</strong> (chercher, lire, créer un brouillon), <strong>Google Calendar Tool</strong> (lister, créer un événement)…</li>
+                <li><strong>Publiez</strong> le workflow et copiez son <strong>URL de production</strong> (<code>http://localhost:5678/mcp/…</code>).</li>
+                <li>Ici : « + Ajouter une application » → <strong>Serveur MCP</strong>, collez l'URL et le jeton, transport <strong>Automatique</strong>, puis « Tester réellement ». KIVINOS passe tout seul en SSE, le seul transport de n8n lisible par un navigateur.</li>
               </ol>
-              <p class="field-hint" style="margin-top:10px;">n8n doit être joignable en HTTPS (ou en http://localhost sur le même ordinateur) et accepter les requêtes venant de KIVINOS (CORS). Les serveurs MCP officiels de Google exigent une connexion OAuth, que KIVINOS ne gère pas encore : passez par n8n.</p>
+              <p class="field-hint" style="margin-top:10px;"><strong>Compte Google :</strong> n8n installé chez vous a besoin de son propre identifiant OAuth, gratuit, créé dans Google Cloud Console, avec l'adresse de retour <code>http://localhost:5678/rest/oauth2-credential/callback</code>. Tant que l'application Google reste en mode « Test », Google coupe l'accès tous les 7 jours : il faut alors reconnecter le compte dans n8n.</p>
+              <p class="field-hint" style="margin-top:6px;">Autre possibilité : un nœud <strong>Webhook</strong> par action, avec l'option « Allowed Origins (CORS) » réglée sur l'adresse de KIVINOS, à ajouter ici comme application « Webhook ». Les serveurs MCP officiels de Google exigent une connexion OAuth, que KIVINOS ne gère pas encore.</p>
             </div>
 
             <div id="appsList" style="margin-top:16px;"></div>
