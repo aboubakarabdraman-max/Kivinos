@@ -970,6 +970,33 @@
     }
     const t0 = performance.now();
 
+    if (conn.type === "folder") {
+      if (!folderSupported()) {
+        return { ok: false, status: 0, error: "Ce navigateur ne sait pas ouvrir un dossier de l'ordinateur : utilisez Chrome ou Edge sur ordinateur." };
+      }
+      try {
+        const root = await folderHandleFor(conn, !!conn.allowWrite, true);
+        let files = 0;
+        let dirs = 0;
+        for await (const [, h] of root.entries()) {
+          if (h.kind === "directory") dirs++; else files++;
+          if (files + dirs >= 5000) break;
+        }
+        const ms = Math.round(performance.now() - t0);
+        Connectors.setStatus(conn.id, "verified", {
+          lastError: "", lastMs: ms, folderName: root.name,
+          tools: folderOpsFor(conn).map(op => ({ name: op }))
+        });
+        await logAudit("CONNECTEUR", `Dossier vérifié (${conn.name})`, `${root.name} | ${files} fichier(s), ${dirs} dossier(s)`);
+        return { ok: true, status: 200, ms, model: `Dossier « ${root.name} »`, text: `${files} fichier(s) et ${dirs} dossier(s) à la racine de « ${root.name} ».` };
+      } catch (e) {
+        const ms = Math.round(performance.now() - t0);
+        Connectors.setStatus(conn.id, "error", { lastError: e.message, lastMs: ms });
+        await logAudit("ERREUR", `Dossier ${conn.name}`, e.message);
+        return { ok: false, status: 0, ms, error: e.message };
+      }
+    }
+
     try {
       if (conn.type === "gemini") {
         const base = (conn.baseUrl || "https://generativelanguage.googleapis.com/v1beta").trim().replace(/\/+$/, "");
@@ -1123,6 +1150,244 @@
   }
 
   /* =====================================================================
+     4 bis. DOSSIER DE L'ORDINATEUR (File System Access API, Chrome et Edge)
+     L'utilisateur choisit UN dossier ; KIVINOS n'a accès qu'à ce dossier et à
+     ses sous-dossiers. La poignée du dossier est gardée dans une petite base
+     IndexedDB à part (kivinos_dossiers_v1) : la bibliothèque n'est pas touchée.
+     ===================================================================== */
+  const FOLDER_TEXT_EXT = ["txt", "md", "markdown", "csv", "tsv", "json", "html", "htm", "xml", "yml", "yaml", "log", "ini", "js", "ts", "py", "css", "sql", "rtf"];
+  const FOLDER_WRITE_EXT = ["txt", "md", "csv", "json", "html"];
+  const FOLDER_READ_MAX_BYTES = 2000000;
+  const FOLDER_WRITE_MAX_CHARS = 1000000;
+  const FOLDER_SCAN_MAX = 3000;
+  const FOLDER_LIST_MAX = 300;
+
+  const FolderHandles = {
+    _db: null,
+    async db() {
+      if (this._db) return this._db;
+      this._db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open("kivinos_dossiers_v1", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("handles");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return this._db;
+    },
+    async run(mode, fn) {
+      const db = await this.db();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("handles", mode);
+        const req = fn(tx.objectStore("handles"));
+        tx.oncomplete = () => resolve(req ? req.result : undefined);
+        tx.onerror = () => reject(tx.error);
+      });
+    },
+    get(id) { return this.run("readonly", st => st.get(id)).then(h => h || null); },
+    set(id, handle) { return this.run("readwrite", st => st.put(handle, id)); },
+    remove(id) { return this.run("readwrite", st => st.delete(id)); }
+  };
+
+  function folderSupported() {
+    return typeof window.showDirectoryPicker === "function";
+  }
+
+  async function folderPermission(handle, write, interactive) {
+    const opts = { mode: write ? "readwrite" : "read" };
+    if (typeof handle.queryPermission !== "function") return true;
+    if (await handle.queryPermission(opts) === "granted") return true;
+    if (!interactive) return false;
+    try { return (await handle.requestPermission(opts)) === "granted"; } catch { return false; }
+  }
+
+  async function folderHandleFor(conn, write, interactive) {
+    const handle = await FolderHandles.get(conn.id);
+    if (!handle) throw new Error("Aucun dossier choisi pour cette application : Applications → Modifier → « Choisir le dossier ».");
+    if (!(await folderPermission(handle, write, interactive))) {
+      throw new Error(`Accès au dossier « ${handle.name} » non accordé. Dans Applications, cliquez sur « Tester réellement » sur cette application pour l'autoriser ; Chrome peut proposer « Autoriser à chaque visite ».`);
+    }
+    return handle;
+  }
+
+  function folderPathParts(path) {
+    const raw = String(path ?? "").trim().replace(/\\/g, "/");
+    if (/^[a-zA-Z]:\//.test(raw) || raw.startsWith("//") || /^~/.test(raw)) {
+      throw new Error("Donnez un chemin relatif au dossier partagé (par exemple « notes/idee.md »), pas un chemin complet du disque.");
+    }
+    const parts = raw.split("/").filter(p => p && p !== ".");
+    if (parts.some(p => p === "..")) throw new Error("Chemin refusé : « .. » ne permet pas de sortir du dossier partagé.");
+    if (parts.some(p => /[\u0000-\u001f<>:"|?*]/.test(p))) throw new Error("Chemin refusé : caractère interdit dans un nom de fichier ou de dossier.");
+    return parts;
+  }
+
+  async function folderDir(root, parts, create = false) {
+    let dir = root;
+    for (const p of parts) {
+      try { dir = await dir.getDirectoryHandle(p, { create }); }
+      catch (e) { throw new Error(e?.name === "TypeMismatchError" ? `« ${p} » est un fichier, pas un dossier.` : `Dossier introuvable : « ${parts.join("/")} ».`); }
+    }
+    return dir;
+  }
+
+  function fileExt(name) {
+    const i = String(name).lastIndexOf(".");
+    return i > 0 ? String(name).slice(i + 1).toLowerCase() : "";
+  }
+
+  function formatBytes(n) {
+    if (n < 1024) return `${n} o`;
+    if (n < 1048576) return `${(n / 1024).toFixed(1)} Ko`;
+    return `${(n / 1048576).toFixed(1)} Mo`;
+  }
+
+  const FOLDER_OPS = {
+    lister: {
+      readOnly: true,
+      describe: (d) => `Liste les fichiers et sous-dossiers du dossier « ${d} » de l'ordinateur, ou d'un de ses sous-dossiers.`,
+      parameters: { type: "object", properties: { chemin: { type: "string", description: "Sous-dossier à lister, relatif au dossier partagé ; vide pour la racine" } } }
+    },
+    chercher: {
+      readOnly: true,
+      describe: (d) => `Cherche des fichiers par leur nom dans le dossier « ${d} » de l'ordinateur et tous ses sous-dossiers. Renvoie leurs chemins.`,
+      parameters: { type: "object", properties: { texte: { type: "string", description: "Partie du nom de fichier à chercher, par exemple « devis » ou « .pdf »" } }, required: ["texte"] }
+    },
+    lire: {
+      readOnly: true,
+      describe: (d) => `Lit le contenu d'un fichier texte (txt, md, csv, json, html…) ou PDF du dossier « ${d} » de l'ordinateur.`,
+      parameters: { type: "object", properties: { chemin: { type: "string", description: "Chemin du fichier relatif au dossier partagé, par exemple « notes/idee.md »" } }, required: ["chemin"] }
+    },
+    ecrire: {
+      readOnly: false,
+      describe: (d) => `Crée ou remplace un fichier texte (${FOLDER_WRITE_EXT.join(", ")}) dans le dossier « ${d} » de l'ordinateur. Remplace le fichier s'il existe déjà.`,
+      parameters: { type: "object", properties: {
+        chemin: { type: "string", description: "Chemin du fichier à écrire, relatif au dossier partagé, par exemple « rapports/synthese.md »" },
+        contenu: { type: "string", description: "Texte complet du fichier" }
+      }, required: ["chemin", "contenu"] }
+    }
+  };
+
+  function folderOpsFor(conn) {
+    return ["lister", "chercher", "lire"].concat(conn.allowWrite ? ["ecrire"] : []);
+  }
+
+  async function runFolderTool(conn, op, args, interactive) {
+    const write = op === "ecrire";
+    if (write && !conn.allowWrite) throw new Error("L'écriture n'est pas autorisée pour ce dossier (Applications → Modifier).");
+    const root = await folderHandleFor(conn, write, interactive);
+
+    if (op === "lister") {
+      const parts = folderPathParts(args?.chemin);
+      const dir = await folderDir(root, parts);
+      const dirs = [];
+      const files = [];
+      let more = false;
+      for await (const [name, h] of dir.entries()) {
+        if (dirs.length + files.length >= FOLDER_LIST_MAX) { more = true; break; }
+        if (h.kind === "directory") dirs.push(`[dossier] ${name}/`);
+        else {
+          try {
+            const f = await h.getFile();
+            files.push(`[fichier] ${name} — ${formatBytes(f.size)}, modifié le ${new Date(f.lastModified).toLocaleDateString("fr-FR")}`);
+          } catch { files.push(`[fichier] ${name}`); }
+        }
+      }
+      dirs.sort((a, b) => a.localeCompare(b, "fr"));
+      files.sort((a, b) => a.localeCompare(b, "fr"));
+      const where = parts.length ? parts.join("/") : `${root.name} (racine)`;
+      if (!dirs.length && !files.length) return `Le dossier « ${where} » est vide.`;
+      return `Contenu de « ${where} » : ${dirs.length} dossier(s), ${files.length} fichier(s)${more ? ` (liste coupée à ${FOLDER_LIST_MAX})` : ""}.\n${dirs.concat(files).join("\n")}`;
+    }
+
+    if (op === "chercher") {
+      const q = String(args?.texte || "").trim().toLowerCase();
+      if (!q) throw new Error("Indiquez une partie du nom de fichier à chercher.");
+      const found = [];
+      let scanned = 0;
+      const queue = [{ dir: root, path: "" }];
+      while (queue.length && scanned < FOLDER_SCAN_MAX && found.length < 50) {
+        const { dir, path } = queue.shift();
+        for await (const [name, h] of dir.entries()) {
+          if (++scanned > FOLDER_SCAN_MAX) break;
+          const rel = path ? `${path}/${name}` : name;
+          if (h.kind === "directory") {
+            if (!name.startsWith(".") && name !== "node_modules" && rel.split("/").length <= 8) queue.push({ dir: h, path: rel });
+          } else if (name.toLowerCase().includes(q)) {
+            found.push(rel);
+            if (found.length >= 50) break;
+          }
+        }
+      }
+      if (!found.length) return `Aucun fichier dont le nom contient « ${q} » (${Math.min(scanned, FOLDER_SCAN_MAX)} éléments parcourus).`;
+      return `${found.length} fichier(s) trouvé(s)${found.length >= 50 ? " (50 au plus)" : ""} :\n${found.join("\n")}`;
+    }
+
+    if (op === "lire") {
+      const parts = folderPathParts(args?.chemin);
+      if (!parts.length) throw new Error("Indiquez le chemin du fichier à lire.");
+      const dir = await folderDir(root, parts.slice(0, -1));
+      let fh;
+      try { fh = await dir.getFileHandle(parts[parts.length - 1]); }
+      catch { throw new Error(`Fichier introuvable : « ${parts.join("/")} ». Utilisez l'outil de recherche ou de liste pour trouver le bon chemin.`); }
+      const file = await fh.getFile();
+      const ext = fileExt(file.name);
+      if (ext === "pdf") {
+        const pdf = await extractPdfText(file);
+        return `Fichier « ${parts.join("/")} » — PDF de ${pdf.pages} page(s)${pdf.truncated ? ", texte coupé" : ""} :\n${pdf.text}`;
+      }
+      if (!FOLDER_TEXT_EXT.includes(ext) && !String(file.type).startsWith("text/")) {
+        throw new Error(`Type de fichier non lisible ici (« .${ext || "?"} ») : seulement les fichiers texte et PDF.`);
+      }
+      if (file.size > FOLDER_READ_MAX_BYTES) throw new Error(`Fichier trop gros (${formatBytes(file.size)}, ${formatBytes(FOLDER_READ_MAX_BYTES)} au plus).`);
+      return `Fichier « ${parts.join("/")} » (${formatBytes(file.size)}) :\n${await file.text()}`;
+    }
+
+    if (op === "ecrire") {
+      const parts = folderPathParts(args?.chemin);
+      if (!parts.length) throw new Error("Indiquez le chemin du fichier à écrire.");
+      const name = parts[parts.length - 1];
+      if (!FOLDER_WRITE_EXT.includes(fileExt(name))) {
+        throw new Error(`Écriture refusée : seuls les fichiers ${FOLDER_WRITE_EXT.map(e => "." + e).join(", ")} peuvent être créés.`);
+      }
+      const content = String(args?.contenu ?? "");
+      if (content.length > FOLDER_WRITE_MAX_CHARS) throw new Error("Contenu trop long pour un seul fichier.");
+      const dir = await folderDir(root, parts.slice(0, -1), true);
+      let existed = true;
+      try { await dir.getFileHandle(name); } catch { existed = false; }
+      const fh = await dir.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(content);
+      await w.close();
+      return `Fichier « ${parts.join("/")} » ${existed ? "remplacé" : "créé"} dans « ${root.name} » (${content.length} caractères).`;
+    }
+
+    throw new Error(`Opération inconnue : ${op}`);
+  }
+
+  /* Sauvegarde de KIVINOS dans le dossier : même contenu que l'export sans clés. */
+  async function backupToFolder(conn) {
+    try {
+      const root = await folderHandleFor(conn, true, true);
+      const conns = Connectors.list().map(c => {
+        const copy = { ...c };
+        delete copy.sealed;
+        SECRET_FIELDS.forEach(f => { delete copy[f]; });
+        return copy;
+      });
+      const payload = { app: "KIVINOS", exportedAt: nowMs(), keysIncluded: false, connectors: conns, data: DataStore.data };
+      const name = `kivinos-sauvegarde-${todayIso()}.json`;
+      const fh = await root.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(JSON.stringify(payload, null, 2));
+      await w.close();
+      localStorage.setItem(LS_LAST_BACKUP, new Date().toISOString());
+      await logAudit("EXPORT", `Sauvegarde écrite dans le dossier « ${root.name} »`, name);
+      toast(`Sauvegarde enregistrée : ${root.name}/${name}`);
+    } catch (e) {
+      toast(`Sauvegarde impossible : ${e.message}`, 6000);
+    }
+  }
+
+  /* =====================================================================
      4 ter. LES MAINS DE L'IA : BOUCLE D'OUTILS (MCP & WEBHOOKS)
      Le modèle (Ollama, Gemini ou compatible OpenAI) voit les outils des
      applications connectées et propose de les appeler. KIVINOS demande
@@ -1249,6 +1514,21 @@
             readOnly: !!(t.annotations && t.annotations.readOnlyHint === true)
           });
         });
+      } else if (c.type === "folder") {
+        if (!folderSupported() || !(await FolderHandles.get(c.id).catch(() => null))) continue;
+        const where = c.folderName || "partagé";
+        folderOpsFor(c).forEach(op => {
+          tools.push({
+            fname: uniqueToolName(`${toolSlug(c.name)}__${op}`, used),
+            description: `[${c.name}] ${FOLDER_OPS[op].describe(where)}`,
+            parameters: FOLDER_OPS[op].parameters,
+            kind: "folder",
+            op,
+            connId: c.id,
+            connName: c.name,
+            readOnly: FOLDER_OPS[op].readOnly
+          });
+        });
       } else if (c.type === "webhook") {
         const desc = (c.aiDescription || "").trim();
         tools.push({
@@ -1279,7 +1559,7 @@
           <p class="card-desc" style="margin:0 0 10px;"><strong>${escapeHtml(label)}</strong></p>
           <div class="row" style="margin-bottom:10px;">
             ${readOnly
-              ? `<span class="badge ok">Lecture seule (${kind === "webhook" ? "déclaré par vous" : "déclaré par le serveur"})</span>`
+              ? `<span class="badge ok">Lecture seule (${kind === "webhook" ? "déclaré par vous" : kind === "folder" ? "rien n'est modifié" : "déclaré par le serveur"})</span>`
               : `<span class="badge warn">Peut lire, modifier ou envoyer des données</span>`}
           </div>
           <label class="card-desc" style="display:block;margin-bottom:6px;">Paramètres envoyés :</label>
@@ -1306,7 +1586,9 @@
       trace.push({ tool: String(fname), args, status: "inconnu" });
       return `Erreur : l'outil « ${fname} » n'existe pas. Utilise uniquement les outils fournis.`;
     }
-    const label = t.kind === "mcp" ? `${t.connName} · ${t.toolName}` : `${t.connName} (webhook)`;
+    const label = t.kind === "mcp" ? `${t.connName} · ${t.toolName}`
+      : t.kind === "folder" ? `${t.connName} · ${t.op}`
+      : `${t.connName} (webhook)`;
     let decision = "auto";
     if (!(approval.all || (t.readOnly && getToolsCfg().autoReadOnly))) {
       decision = await requestToolApproval({ label, args, readOnly: t.readOnly, kind: t.kind });
@@ -1321,6 +1603,21 @@
     if (!conn) {
       trace.push({ tool: label, args, status: "erreur", detail: "Application supprimée" });
       return "Erreur : cette application n'est plus configurée.";
+    }
+    if (t.kind === "folder") {
+      const t1 = performance.now();
+      try {
+        // Après un clic sur « Autoriser », le navigateur peut demander l'accès au dossier.
+        const text = await runFolderTool(conn, t.op, args && typeof args === "object" ? args : {}, decision !== "auto");
+        const ms = Math.round(performance.now() - t1);
+        trace.push({ tool: label, args, status: decision === "auto" ? "auto" : "autorise", detail: `${ms} ms` });
+        await logAudit("OUTIL", `${decision === "auto" ? "Exécuté automatiquement (lecture seule)" : "Exécuté avec accord"} : ${label}`, `${ms} ms`);
+        return text.length > TOOL_RESULT_MAX_CHARS ? `${text.slice(0, TOOL_RESULT_MAX_CHARS)}\n[… résultat tronqué]` : text;
+      } catch (e) {
+        trace.push({ tool: label, args, status: "erreur", detail: e.message });
+        await logAudit("ERREUR", `Outil ${label}`, e.message);
+        return `Erreur de l'outil : ${e.message}`;
+      }
     }
     const r = t.kind === "mcp"
       ? await executeConnector(conn, { mcpTool: t.toolName, mcpArgs: args && typeof args === "object" ? args : {} })
@@ -1570,13 +1867,14 @@
      7. VUES « MODÈLES IA » (CERVEAU 1) ET « APPLICATIONS & OUTILS »
      ===================================================================== */
   const MODEL_TYPES = ["ollama", "gemini", "openai"];
-  const APP_TYPES = ["mcp", "webhook"];
+  const APP_TYPES = ["mcp", "webhook", "folder"];
   const TYPE_LABELS = {
     ollama: "Ollama (local)",
     gemini: "Gemini REST",
     openai: "OpenAI compatible",
     webhook: "Webhook REST",
-    mcp: "Serveur MCP"
+    mcp: "Serveur MCP",
+    folder: "Dossier de l'ordinateur"
   };
   const OLLAMA_DEFAULT_BASE = "http://localhost:11434";
   const OLLAMA_DEFAULT_CTX = 8192;
@@ -1607,7 +1905,7 @@
     const list = Connectors.list().filter(c => connKind(c) === kind);
     if (!list.length) {
       box.innerHTML = kind === "apps"
-        ? `<div class="empty-state"><h3>Aucune application connectée</h3><p class="card-desc" style="margin-bottom:16px;">Ajoutez un serveur MCP (n8n, Gmail, Agenda, Drive…) ou un webhook REST (n8n, Make, API métier).</p><button class="btn btn-primary" id="btnEmptyAddConn">+ Ajouter une application</button></div>`
+        ? `<div class="empty-state"><h3>Aucune application connectée</h3><p class="card-desc" style="margin-bottom:16px;">Ajoutez un serveur MCP (n8n, Gmail, Agenda, Drive…), un webhook REST (n8n, Make, API métier) ou un dossier de votre ordinateur.</p><button class="btn btn-primary" id="btnEmptyAddConn">+ Ajouter une application</button></div>`
         : `<div class="empty-state"><h3>Aucun modèle configuré</h3><p class="card-desc" style="margin-bottom:16px;">Ajoutez un modèle qui tourne sur votre ordinateur avec Ollama, ou un modèle par API : Gemini, OpenAI, OpenRouter, Groq, Mistral, DeepSeek…</p><button class="btn btn-primary" id="btnEmptyAddConn">+ Ajouter un modèle</button></div>`;
       box.querySelector("#btnEmptyAddConn").onclick = () => openConnectorModal(null, kind);
       return;
@@ -1625,6 +1923,8 @@
             : `${c.model || "(modèle non défini)"} • ${c.baseUrl || ""}`)
           : c.type === "webhook"
             ? `${c.method || "POST"} • ${c.url || ""}`
+          : c.type === "folder"
+            ? `Dossier « ${c.folderName || "?"} » • ${c.allowWrite ? "lecture et écriture (avec accord)" : "lecture seule"}`
             : `${c.url || ""} • ${(c.tools || []).length} outil(s)${c.mcpTransportUsed ? ` • ${c.mcpTransportUsed === "sse" ? "SSE" : "HTTP"}` : ""}`;
 
       el.innerHTML = `
@@ -1639,11 +1939,12 @@
           </div>
         </div>
         ${c.status === "error" && c.lastError ? `<div class="alert-box err" style="margin-bottom:12px;">${escapeHtml(c.lastError)}</div>` : ""}
-        ${c.type === "mcp" && (c.tools || []).length ? `<div class="chip-list">${c.tools.map(t => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>` : ""}
+        ${(c.type === "mcp" || c.type === "folder") && (c.tools || []).length ? `<div class="chip-list">${c.tools.map(t => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>` : ""}
         <div class="row">
           <button class="btn btn-primary btn-sm" data-act="test">Tester réellement</button>
           <button class="btn btn-sm" data-act="edit">Modifier</button>
           ${c.type === "mcp" && (c.tools || []).length ? `<button class="btn btn-sm" data-act="call">Exécuter un outil</button>` : ""}
+          ${c.type === "folder" ? `<button class="btn btn-sm" data-act="backup">Sauvegarder KIVINOS ici</button>` : ""}
           <button class="btn btn-sm btn-danger" data-act="del">Supprimer</button>
         </div>
       `;
@@ -1659,6 +1960,7 @@
               className: "btn btn-danger",
               onClick: async () => {
                 Connectors.remove(c.id);
+                if (c.type === "folder") await FolderHandles.remove(c.id).catch(() => {});
                 await logAudit("CONNECTEUR", `Connecteur supprimé : ${c.name}`);
                 closeModal();
                 rerenderConnectorViews();
@@ -1676,6 +1978,8 @@
       };
       const callBtn = el.querySelector('[data-act="call"]');
       if (callBtn) callBtn.onclick = () => openMcpToolRunner(c);
+      const backupBtn = el.querySelector('[data-act="backup"]');
+      if (backupBtn) backupBtn.onclick = () => backupToFolder(c);
       box.appendChild(el);
     });
   }
@@ -1712,7 +2016,8 @@
         <select id="mConnType" class="select">
           ${modalKind === "apps" ? `
           <option value="mcp">Serveur MCP (Gmail, Agenda, Drive, n8n… — JSON-RPC 2.0 Streamable HTTP)</option>
-          <option value="webhook">Application externe (HTTP REST / Webhook : n8n, Make, API métier)</option>` : `
+          <option value="webhook">Application externe (HTTP REST / Webhook : n8n, Make, API métier)</option>
+          <option value="folder">Dossier de l'ordinateur (lire, chercher, écrire des fichiers)</option>` : `
           <option value="ollama">Ollama — modèle sur votre ordinateur (gratuit, privé)</option>
           <option value="gemini">Google Gemini REST natif</option>
           <option value="openai">API compatible OpenAI (OpenAI, OpenRouter, Groq, Mistral, DeepSeek…)</option>`}
@@ -1964,9 +2269,43 @@
           </div>
         `;
         dyn.querySelector("#fMcpTransport").value = ["http", "sse"].includes(c.mcpTransport) ? c.mcpTransport : "auto";
+      } else if (t === "folder") {
+        if (!folderSupported()) {
+          dyn.innerHTML = `<div class="alert-box warn">Ce navigateur ne permet pas à un site d'ouvrir un dossier de l'ordinateur. Utilisez <strong>Chrome</strong> ou <strong>Edge</strong> sur ordinateur (pas sur téléphone).</div>`;
+          return;
+        }
+        dyn.innerHTML = `
+          <div class="alert-box" style="margin-top:0;">
+            KIVINOS n'aura accès qu'au dossier choisi et à ses sous-dossiers. Choisissez un dossier dédié, par exemple <strong>Documents\\KIVINOS</strong>, plutôt que tout un disque : Chrome refuse d'ailleurs les dossiers système.
+          </div>
+          <div class="field">
+            <label>Dossier</label>
+            <div class="row" style="align-items:center;">
+              <button id="btnPickFolder" type="button" class="btn btn-sm btn-primary">Choisir le dossier</button>
+              <span id="fFolderName" class="card-desc">${c.folderName ? `Dossier actuel : <strong>${escapeHtml(c.folderName)}</strong>` : "Aucun dossier choisi"}</span>
+            </div>
+          </div>
+          <label class="check-line">
+            <input id="fAllowWrite" type="checkbox" ${c.allowWrite === true ? "checked" : ""} />
+            <span><strong>Permettre à l'IA de créer ou remplacer des fichiers</strong> (${FOLDER_WRITE_EXT.map(e => "." + e).join(", ")} seulement), toujours avec votre accord. Sans cette case, l'IA peut seulement lister, chercher et lire.</span>
+          </label>
+          <p class="field-hint" style="margin-top:10px;">Fichiers lisibles par l'IA : texte (${FOLDER_TEXT_EXT.slice(0, 8).join(", ")}…) et PDF. Le bouton « Sauvegarder KIVINOS ici » de la carte écrit aussi une copie de vos fiches dans ce dossier.</p>
+        `;
+        dyn.querySelector("#btnPickFolder").onclick = async () => {
+          try {
+            const handle = await window.showDirectoryPicker({ id: "kivinos-dossier", mode: dyn.querySelector("#fAllowWrite").checked ? "readwrite" : "read" });
+            pickedFolder = handle;
+            fb.innerHTML = "";
+            dyn.querySelector("#fFolderName").innerHTML = `Dossier choisi : <strong>${escapeHtml(handle.name)}</strong>`;
+            if (!wrap.querySelector("#mConnName").value.trim()) wrap.querySelector("#mConnName").value = `Dossier ${handle.name}`;
+          } catch (e) {
+            if (e?.name !== "AbortError") fb.innerHTML = `<div class="alert-box err">${escapeHtml(e.message || String(e))}</div>`;
+          }
+        };
       }
     }
 
+    let pickedFolder = null;
     typeSel.onchange = renderFields;
     renderFields();
 
@@ -2013,6 +2352,15 @@
               next.token = dyn.querySelector("#fToken").value.trim();
               next.headersJson = dyn.querySelector("#fHeaders").value.trim();
               next.mcpTransport = dyn.querySelector("#fMcpTransport").value;
+            } else if (type === "folder") {
+              if (!folderSupported()) { toast("Utilisez Chrome ou Edge sur ordinateur pour relier un dossier."); return; }
+              const known = pickedFolder || (isEdit ? await FolderHandles.get(c.id).catch(() => null) : null);
+              if (!known) { fb.innerHTML = `<div class="alert-box warn">Choisissez d'abord le dossier.</div>`; return; }
+              next.allowWrite = dyn.querySelector("#fAllowWrite").checked;
+              next.folderName = known.name;
+              next.tools = folderOpsFor(next).map(op => ({ name: op }));
+              if (pickedFolder) await FolderHandles.set(next.id, pickedFolder);
+              ["url", "token", "headersJson", "apiKey", "baseUrl", "model"].forEach(f => { next[f] = ""; });
             }
             Connectors.upsert(next);
             await logAudit("CONNECTEUR", `${isEdit ? "Modifié" : "Ajouté"} : ${name} (${type})`);

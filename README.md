@@ -46,6 +46,14 @@ Dans **Applications**, ajoutez un serveur MCP ou un webhook. Dans la **Console**
 
 **Transports MCP.** KIVINOS essaie d’abord le transport HTTP diffusable. Si le serveur exige une session mais cache au navigateur l’en-tête `Mcp-Session-Id` (pas d’`Access-Control-Expose-Headers`), comme le nœud n8n « MCP Server Trigger », KIVINOS passe automatiquement au transport SSE, où l’identifiant de session voyage dans l’adresse. L’adresse d’envoi annoncée par un serveur SSE doit être sur le même serveur : sinon, KIVINOS refuse, pour ne pas envoyer votre jeton ailleurs.
 
+### Dossier de l’ordinateur
+
+Dans **Applications → Ajouter une application → Dossier de l’ordinateur**, choisissez un dossier (Chrome ou Edge sur ordinateur). L’IA reçoit alors des outils pour **lister**, **chercher** (par nom, dans les sous-dossiers) et **lire** les fichiers texte et PDF de ce dossier, et, si vous cochez la case, pour **créer ou remplacer** des fichiers `.txt`, `.md`, `.csv`, `.json` ou `.html`, toujours avec votre accord.
+
+- KIVINOS n’a accès qu’au dossier choisi : les chemins avec `..` ou un chemin complet du disque sont refusés.
+- L’accès au dossier est conservé dans une petite base du navigateur à part (`kivinos_dossiers_v1`) ; la bibliothèque n’est pas modifiée. Chrome peut redemander l’autorisation à la visite suivante : cliquez sur « Tester réellement » sur la carte, puis « Autoriser à chaque visite ».
+- Le bouton **Sauvegarder KIVINOS ici** écrit dans ce dossier la même sauvegarde que l’export sans clés.
+
 ### Gmail et Google Agenda avec n8n installé chez vous
 
 L’essai de n8n Cloud dure 14 jours. L’édition Community, installée sur votre ordinateur, est gratuite et sans limite de durée. Depuis n8n 3.0, elle s’installe avec Docker :
