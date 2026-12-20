@@ -626,6 +626,32 @@
       font-weight: 700;
     }
 
+    /* Interrupteur « Outils » de la Console */
+    .tools-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      font-size: 0.88em;
+      font-weight: 600;
+      color: var(--text-2);
+      cursor: pointer;
+      user-select: none;
+    }
+    .tools-toggle input { width: 18px; height: 18px; margin: 0; }
+    .tools-toggle:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    /* Trace des outils utilisés sous une réponse */
+    .tool-trace { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
+    .tool-trace summary { cursor: pointer; padding: 10px 14px; font-size: 0.86em; font-weight: 600; color: var(--text-2); }
+    .tool-trace ol { margin: 0; padding: 0 14px 12px 34px; font-size: 0.84em; }
+    .tool-trace li { margin: 6px 0; }
+    .tool-trace code { font-family: var(--kv-mono); font-size: 0.92em; word-break: break-word; }
+
     /* Groupes & Agents */
     .stepper {
       display: inline-flex;
@@ -732,6 +758,8 @@
 
     /* Coffre à clés : fenêtre au-dessus de la modale principale */
     .modal-overlay.vault-overlay { z-index: 70; }
+    /* L'accord pour un outil passe au-dessus de tout, messages compris : rien ne doit masquer les paramètres. */
+    .modal-overlay.approval-overlay { z-index: 90; }
 
     /* Barre de mise à jour (service worker) */
     .update-bar {
@@ -871,9 +899,13 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>Groupes &amp; Agents</span>
         </button>
-        <button class="nav-item" data-view="connectors">
+        <button class="nav-item" data-view="models">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+          <span>Modèles IA</span>
+        </button>
+        <button class="nav-item" data-view="apps">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          <span>Connecteurs</span>
+          <span>Applications</span>
         </button>
         <button class="nav-item" data-view="settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -914,6 +946,10 @@
             <option value="fiche">Mode : Structurer en fiche</option>
             <option value="outil">Mode : Transférer vers outil</option>
           </select>
+          <label class="tools-toggle" title="Laisser le modèle utiliser vos applications (Gmail, Agenda, n8n…). Chaque action demande votre accord.">
+            <input id="conUseTools" type="checkbox" />
+            <span>Outils</span>
+          </label>
           <button id="btnConNew" class="btn btn-sm">Nouvelle demande</button>
           <button id="btnConClear" class="btn btn-sm btn-danger">Effacer</button>
         </div>
@@ -985,16 +1021,16 @@
         </div>
       </section>
 
-      <!-- ================= VUE 4 : CONNECTEURS ================= -->
-      <section id="view-connectors" class="view">
+      <!-- ================= VUE 4 : CERVEAU 1 — MODÈLES IA ================= -->
+      <section id="view-models" class="view">
         <div class="scroll-area">
           <div class="container">
             <div class="row" style="justify-content:space-between;margin-bottom:10px;">
               <div>
-                <h1 class="page-title">Connecteurs universels</h1>
-                <p class="page-sub" style="margin-bottom:0;">Connectez réellement n'importe quel modèle IA, webhook REST ou serveur MCP.</p>
+                <h1 class="page-title">Modèles IA</h1>
+                <p class="page-sub" style="margin-bottom:0;">Le cerveau qui raisonne : sur votre ordinateur avec Ollama, ou par API (Gemini, OpenAI, OpenRouter, Groq, Mistral, DeepSeek…).</p>
               </div>
-              <button id="btnAddConnector" class="btn btn-primary">+ Ajouter un connecteur</button>
+              <button id="btnAddModel" class="btn btn-primary">+ Ajouter un modèle</button>
             </div>
 
             <div class="alert-box warn" style="margin-bottom:16px;">
@@ -1002,7 +1038,53 @@
               <div style="margin-top:10px;"><button id="btnGoSecurity" class="btn btn-sm" type="button">Ouvrir le coffre à clés</button></div>
             </div>
 
-            <div id="connectorsList"></div>
+            <div id="modelsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VUE 5 : APPLICATIONS & OUTILS ================= -->
+      <section id="view-apps" class="view">
+        <div class="scroll-area">
+          <div class="container">
+            <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+              <div>
+                <h1 class="page-title">Applications &amp; outils</h1>
+                <p class="page-sub" style="margin-bottom:0;">Les mains de l'IA : Gmail, Agenda, Drive, n8n ou n'importe quelle application, via un serveur MCP ou un webhook.</p>
+              </div>
+              <button id="btnAddApp" class="btn btn-primary">+ Ajouter une application</button>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">Comment l'IA utilise vos applications</h2>
+                  <p class="card-desc">Dans la Console, choisissez un modèle (Ollama, Gemini ou compatible OpenAI) et cochez <strong>Outils</strong>. Le modèle voit alors les outils de vos applications et peut proposer de les utiliser.</p>
+                </div>
+              </div>
+              <ul class="card-desc" style="margin:0 0 12px;padding-left:20px;">
+                <li>Chaque action demande votre accord, avec l'outil et les paramètres exacts.</li>
+                <li>Le contenu renvoyé par un outil (un email, une page) est traité comme une donnée, jamais comme une consigne.</li>
+                <li>Conseil : n'exposez pas l'envoi d'emails. Donnez plutôt « rechercher », « lire » et « créer un brouillon », et envoyez vous-même depuis Gmail.</li>
+              </ul>
+              <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;flex-wrap:nowrap;">
+                <input id="chkAutoReadOnly" type="checkbox" style="width:20px;height:20px;flex:0 0 auto;margin:2px 0 0;" />
+                <span>Autoriser sans demander les outils que leur serveur déclare « lecture seule »</span>
+              </label>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">Gmail, Agenda et autres apps Google avec n8n</h2>
+              <ol class="card-desc" style="margin:8px 0 0;padding-left:20px;">
+                <li>Dans n8n, créez un workflow avec le nœud <strong>MCP Server Trigger</strong> (transport « HTTP Streamable »).</li>
+                <li>Branchez-y les outils voulus, par exemple Gmail (rechercher, lire, créer un brouillon) et Google Agenda (lister, créer un événement).</li>
+                <li>Activez le workflow, copiez son <strong>URL de production</strong>, puis ajoutez ici un « Serveur MCP » avec cette URL.</li>
+                <li>Cliquez sur « Tester réellement » : la liste des outils apparaît.</li>
+              </ol>
+              <p class="field-hint" style="margin-top:10px;">n8n doit être joignable en HTTPS (ou en http://localhost sur le même ordinateur) et accepter les requêtes venant de KIVINOS (CORS). Les serveurs MCP officiels de Google exigent une connexion OAuth, que KIVINOS ne gère pas encore : passez par n8n.</p>
+            </div>
+
+            <div id="appsList" style="margin-top:16px;"></div>
           </div>
         </div>
       </section>
