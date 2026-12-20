@@ -1,0 +1,2800 @@
+(function () {
+  "use strict";
+
+  /* =====================================================================
+     1. CONSTANTES & UTILITAIRES SÉCURITÉ
+     ===================================================================== */
+  const LS_THEME = "kivinos_theme_v1";
+  const LS_FONT = "kivinos_font_size_v1";
+  const LS_LOGO = "kivinos_custom_logo_v1";
+  const LS_CONNECTORS = "kivinos_connectors_v1";
+  const LS_FALLBACK_DB = "kivinos_db_v2_fallback";
+  const LS_VAULT = "kivinos_key_vault_v1";          // Coffre à clés chiffré (AES-GCM)
+  const LS_LAST_BACKUP = "kivinos_last_backup_v1";  // Date du dernier export JSON
+  const LS_PERSIST_ASKED = "kivinos_persist_asked_v1";
+  const SECRET_FIELDS = ["apiKey", "token", "headersJson"];
+  const BACKUP_REMINDER_DAYS = 7;
+
+  function nowMs() {
+    const d = new Date();
+    const p = (n, l = 2) => String(n).padStart(l, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
+  }
+
+  function todayIso() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function uid(prefix) {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function toast(msg, ms = 3000) {
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    document.getElementById("toastWrap").appendChild(el);
+    setTimeout(() => el.remove(), ms);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Copié dans le presse-papiers");
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      toast("Copié dans le presse-papiers");
+    }
+  }
+
+  function downloadFile(name, content, mime = "text/plain;charset=utf-8") {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function openModal({ title, bodyEl, bodyHtml = "", buttons = [] }) {
+    document.getElementById("modalTitle").textContent = title;
+    const body = document.getElementById("modalBody");
+    body.innerHTML = "";
+    if (bodyEl) body.appendChild(bodyEl);
+    else body.innerHTML = bodyHtml;
+    const foot = document.getElementById("modalFoot");
+    foot.innerHTML = "";
+    buttons.forEach(b => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = b.className || "btn";
+      btn.textContent = b.label;
+      btn.onclick = () => { if (b.onClick) b.onClick(); };
+      foot.appendChild(btn);
+    });
+    document.getElementById("modalOverlay").classList.add("open");
+  }
+
+  function closeModal() {
+    document.getElementById("modalOverlay").classList.remove("open");
+  }
+
+  /* Rendu Markdown sécurisé (anti-XSS strict : échappement AVANT mise en forme) */
+  function renderMarkdownSafe(raw) {
+    const safe = escapeHtml(raw || "");
+    const blocks = [];
+    const s = safe.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+      const idx = blocks.length;
+      blocks.push(`<pre><code>${code}</code></pre>`);
+      return `@@BLK_${idx}@@`;
+    });
+    const inline = (t) => t
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+    const lines = s.split("\n");
+    const out = [];
+    let inUl = false;
+    lines.forEach(line => {
+      const bm = line.trim().match(/^@@BLK_(\d+)@@$/);
+      if (bm) {
+        if (inUl) { out.push("</ul>"); inUl = false; }
+        out.push(blocks[Number(bm[1])]);
+      } else if (/^###\s+/.test(line)) {
+        if (inUl) { out.push("</ul>"); inUl = false; }
+        out.push(`<h3>${inline(line.slice(4))}</h3>`);
+      } else if (/^##\s+/.test(line)) {
+        if (inUl) { out.push("</ul>"); inUl = false; }
+        out.push(`<h2>${inline(line.slice(3))}</h2>`);
+      } else if (/^#\s+/.test(line)) {
+        if (inUl) { out.push("</ul>"); inUl = false; }
+        out.push(`<h1>${inline(line.slice(2))}</h1>`);
+      } else if (/^[-*•]\s+/.test(line)) {
+        if (!inUl) { out.push("<ul>"); inUl = true; }
+        out.push(`<li>${inline(line.replace(/^[-*•]\s+/, ""))}</li>`);
+      } else if (line.trim() === "") {
+        if (inUl) { out.push("</ul>"); inUl = false; }
+      } else {
+        if (inUl) { out.push("</ul>"); inUl = false; }
+        out.push(`<p>${inline(line)}</p>`);
+      }
+    });
+    if (inUl) out.push("</ul>");
+    return out.join("");
+  }
+
+  /* Diagnostic humain pour les erreurs réseau / CORS / HTTP */
+  function explainFetchError(err, url) {
+    const msg = String(err?.message || err || "Erreur réseau");
+    const target = String(url || "").trim().toLowerCase();
+    const isLocalHttp = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(target);
+    if (target.startsWith("http://") && !isLocalHttp) {
+      return `${msg} — URL http:// refusée : la politique de sécurité de KIVINOS (et le blocage « mixed content » des navigateurs en HTTPS) n'autorise que les URL https://, plus http://localhost pour un modèle local comme Ollama. Utilisez une URL https:// ou un relais HTTPS (n8n, Make, Cloudflare Worker).`;
+    }
+    if (isLocalHttp && /failed to fetch|networkerror|load failed/i.test(msg)) {
+      return `${msg} — Serveur local injoignable : vérifiez qu'il est lancé et qu'il autorise l'origine de KIVINOS (pour Ollama : variable OLLAMA_ORIGINS). Le navigateur peut aussi demander l'autorisation d'accéder au réseau local.`;
+    }
+    if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+      return `${msg} — Erreur Réseau ou CORS : vérifiez votre connexion ou si le serveur autorise les appels directs depuis un navigateur. Sinon, passez par un relais HTTPS (n8n, Make, Cloudflare Worker).`;
+    }
+    return msg;
+  }
+
+  /* =====================================================================
+     2. APPARENCE, LOGO (./icon.svg), THÈME & TAILLE DU TEXTE
+     ===================================================================== */
+  function renderAllLogos() {
+    const customLogo = localStorage.getItem(LS_LOGO);
+    const src = customLogo || "./icon.svg";
+    document.querySelectorAll("[data-logo-slot]").forEach(slot => {
+      slot.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "KIVINOS";
+      img.onerror = () => {
+        slot.innerHTML = `<span class="logo-fallback">K</span>`;
+      };
+      slot.appendChild(img);
+    });
+  }
+
+  function applyTheme(theme) {
+    const allowed = ["charcoal", "albatre", "oled", "ardoise"];
+    const t = allowed.includes(theme) ? theme : "charcoal";
+    document.documentElement.setAttribute("data-theme", t);
+    localStorage.setItem(LS_THEME, t);
+    document.querySelectorAll("[data-theme-pick]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.themePick === t);
+    });
+  }
+
+  function applyFontSize(size) {
+    const allowed = ["15px", "17px", "19px", "21px"];
+    const s = allowed.includes(size) ? size : "17px";
+    document.documentElement.style.setProperty("--kv-font-size", s);
+    localStorage.setItem(LS_FONT, s);
+    const sel = document.getElementById("fontSizeSelect");
+    if (sel) sel.value = s;
+  }
+
+  /* =====================================================================
+     3. BASE DE DONNÉES INDEXEDDB (kivinos_db_v2) + FALLBACK LOCALSTORAGE
+     ===================================================================== */
+  const DB_NAME = "kivinos_db_v2";
+  const STORES = ["cards", "audit", "chats", "groups"];
+
+  const DataStore = {
+    db: null,
+    usingFallback: false,
+    data: { cards: [], audit: [], chats: [], groups: [] },
+
+    async init() {
+      try {
+        this.db = await new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            STORES.forEach(s => {
+              if (!db.objectStoreNames.contains(s)) {
+                db.createObjectStore(s, { keyPath: "id" });
+              }
+            });
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        for (const s of STORES) {
+          this.data[s] = await this._idbGetAll(s);
+        }
+      } catch {
+        this.usingFallback = true;
+        try {
+          const raw = JSON.parse(localStorage.getItem(LS_FALLBACK_DB) || "{}");
+          STORES.forEach(s => { this.data[s] = Array.isArray(raw[s]) ? raw[s] : []; });
+        } catch {
+          this.data = { cards: [], audit: [], chats: [], groups: [] };
+        }
+      }
+
+      if (!this.data.groups.length && !this.data.cards.length) {
+        await this.seedExamples();
+      }
+    },
+
+    _idbGetAll(store) {
+      return new Promise((resolve) => {
+        const tx = this.db.transaction(store, "readonly");
+        const req = tx.objectStore(store).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    },
+
+    _saveFallback() {
+      try {
+        localStorage.setItem(LS_FALLBACK_DB, JSON.stringify(this.data));
+      } catch {}
+    },
+
+    async put(store, item) {
+      const idx = this.data[store].findIndex(x => x.id === item.id);
+      if (idx >= 0) this.data[store][idx] = item;
+      else this.data[store].unshift(item);
+
+      if (this.db && !this.usingFallback) {
+        try {
+          await new Promise((resolve, reject) => {
+            const tx = this.db.transaction(store, "readwrite");
+            tx.objectStore(store).put(item);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } catch {
+          this.usingFallback = true;
+          this._saveFallback();
+        }
+      } else {
+        this._saveFallback();
+      }
+    },
+
+    async remove(store, id) {
+      this.data[store] = this.data[store].filter(x => x.id !== id);
+      if (this.db && !this.usingFallback) {
+        try {
+          await new Promise((resolve) => {
+            const tx = this.db.transaction(store, "readwrite");
+            tx.objectStore(store).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          });
+        } catch {}
+      } else {
+        this._saveFallback();
+      }
+    },
+
+    async clearStore(store) {
+      this.data[store] = [];
+      if (this.db && !this.usingFallback) {
+        try {
+          await new Promise((resolve) => {
+            const tx = this.db.transaction(store, "readwrite");
+            tx.objectStore(store).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          });
+        } catch {}
+      } else {
+        this._saveFallback();
+      }
+    },
+
+    async seedExamples() {
+      const grpId = "grp_exemple";
+      const cardId = "card_exemple";
+      const ts = nowMs();
+      await this.put("groups", {
+        id: grpId,
+        name: "Exemple — Tâche du jour",
+        date: todayIso(),
+        objective: "Analyser et améliorer une fiche de connaissances. (Modifiable ou supprimable.)",
+        agents: [
+          {
+            id: "ag_ex_1",
+            name: "Agent 1 — Synthèse",
+            role: "Résume le contenu fourni en 5 points clairs et actionnables.",
+            connectorId: "",
+            mcpTool: "",
+            mcpArgs: "{}",
+            action: "propose",
+            targetCardId: cardId,
+            lastStatus: "non_execute",
+            lastOutput: "",
+            lastError: "",
+            lastMeta: ""
+          },
+          {
+            id: "ag_ex_2",
+            name: "Agent 2 — Vérification",
+            role: "Identifie les manques, risques ou questions ouvertes dans la synthèse précédente.",
+            connectorId: "",
+            mcpTool: "",
+            mcpArgs: "{}",
+            action: "propose",
+            targetCardId: cardId,
+            lastStatus: "non_execute",
+            lastOutput: "",
+            lastError: "",
+            lastMeta: ""
+          }
+        ],
+        updatedAt: ts
+      });
+      await this.put("cards", {
+        id: cardId,
+        title: "Exemple — Guide de démarrage KIVINOS",
+        groupId: grpId,
+        tags: ["exemple", "démarrage"],
+        sources: "Créé localement au premier lancement",
+        content: "Cette fiche est un **exemple modifiable ou supprimable**.\n\n- Ajoutez vos vrais connecteurs dans **Connecteurs** (Gemini, OpenAI compatible, Webhook REST ou serveur MCP).\n- Configurez librement le nombre d'agents dans **Groupes & Agents**.\n- Chaque modification automatique par un agent crée une révision restaurable.",
+        createdAt: ts,
+        updatedAt: ts,
+        revisions: []
+      });
+    }
+  };
+
+  async function logAudit(category, detail, meta = "") {
+    const entry = {
+      id: uid("aud"),
+      ts: nowMs(),
+      category,
+      detail: meta ? `${detail} | ${meta}` : String(detail || "")
+    };
+    await DataStore.put("audit", entry);
+    if (DataStore.data.audit.length > 300) {
+      const toDrop = DataStore.data.audit.slice(300);
+      for (const d of toDrop) await DataStore.remove("audit", d.id);
+    }
+    if (currentView === "settings" && currentTab === "audit") renderAudit();
+  }
+
+  /* =====================================================================
+     4. COFFRE À CLÉS CHIFFRÉ (AES-GCM 256 + PBKDF2-SHA256)
+     Quand le coffre est activé, les clés API, jetons et en-têtes HTTP ne sont
+     plus écrits en clair dans localStorage. Ils sont chiffrés avec une phrase
+     secrète que KIVINOS n'enregistre nulle part, puis déchiffrés en mémoire,
+     pour la session uniquement.
+     ===================================================================== */
+  function b64(bytes) {
+    let s = "";
+    bytes.forEach(b => { s += String.fromCharCode(b); });
+    return btoa(s);
+  }
+
+  function unb64(str) {
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function readConnectorsRaw() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(LS_CONNECTORS) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  }
+
+  function writeConnectorsRaw(arr) {
+    localStorage.setItem(LS_CONNECTORS, JSON.stringify(arr));
+  }
+
+  function pickSecrets(c) {
+    const s = {};
+    SECRET_FIELDS.forEach(f => { s[f] = String(c?.[f] || ""); });
+    return s;
+  }
+
+  function hasAnySecret(s) {
+    return SECRET_FIELDS.some(f => String(s?.[f] || "").trim() !== "");
+  }
+
+  /* Retire les secrets d'un connecteur avant écriture. « sealed » indique qu'un
+     secret existe dans le coffre pour ce connecteur. */
+  function stripSecrets(c, keepSealedFlag) {
+    const copy = { ...c };
+    const had = hasAnySecret(pickSecrets(c));
+    SECRET_FIELDS.forEach(f => { copy[f] = ""; });
+    copy.sealed = had || (keepSealedFlag && !!c.sealed);
+    return copy;
+  }
+
+  const Vault = {
+    ITERATIONS: 600000, // recommandation OWASP pour PBKDF2-HMAC-SHA256
+    secrets: {},        // { [idConnecteur]: { apiKey, token, headersJson } } — mémoire uniquement
+    key: null,          // CryptoKey non exportable — mémoire uniquement
+    salt: null,
+    iter: 600000,
+    unlocked: false,
+    _chain: Promise.resolve(),
+
+    isSupported() {
+      return !!(window.isSecureContext && window.crypto && window.crypto.subtle);
+    },
+
+    record() {
+      try {
+        const r = JSON.parse(localStorage.getItem(LS_VAULT) || "null");
+        return r && r.ct && r.iv && r.salt ? r : null;
+      } catch { return null; }
+    },
+
+    isEnabled() { return !!this.record(); },
+    isUnlocked() { return this.unlocked && !!this.key; },
+
+    async deriveKey(passphrase, salt, iterations) {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+        base,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    },
+
+    /* Écritures chiffrées sérialisées : la dernière demandée gagne toujours. */
+    persist() {
+      this._chain = this._chain.then(() => this._encryptNow());
+      return this._chain;
+    },
+
+    async _encryptNow() {
+      if (!this.key) throw new Error("Coffre verrouillé.");
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const plain = new TextEncoder().encode(JSON.stringify(this.secrets));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, this.key, plain));
+      localStorage.setItem(LS_VAULT, JSON.stringify({
+        v: 1,
+        alg: "AES-GCM-256",
+        kdf: "PBKDF2-SHA256",
+        iter: this.iter,
+        salt: b64(this.salt),
+        iv: b64(iv),
+        ct: b64(ct),
+        updatedAt: nowMs()
+      }));
+    },
+
+    async enable(passphrase) {
+      if (!this.isSupported()) throw new Error("Chiffrement indisponible : ouvrez KIVINOS en HTTPS.");
+      if (this.isEnabled()) throw new Error("Le coffre à clés est déjà activé.");
+      this.salt = crypto.getRandomValues(new Uint8Array(16));
+      this.iter = this.ITERATIONS;
+      this.key = await this.deriveKey(passphrase, this.salt, this.iter);
+      const raw = readConnectorsRaw();
+      this.secrets = {};
+      raw.forEach(c => {
+        const s = pickSecrets(c);
+        if (hasAnySecret(s)) this.secrets[c.id] = s;
+      });
+      await this.persist();                                   // 1. coffre chiffré écrit
+      this.unlocked = true;
+      writeConnectorsRaw(raw.map(c => stripSecrets(c, false))); // 2. clair effacé ensuite
+    },
+
+    async unlock(passphrase) {
+      const rec = this.record();
+      if (!rec) throw new Error("Aucun coffre à clés n'est activé.");
+      const salt = unb64(rec.salt);
+      const iter = Number(rec.iter) || this.ITERATIONS;
+      const key = await this.deriveKey(passphrase, salt, iter);
+      let plain;
+      try {
+        plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(rec.iv) }, key, unb64(rec.ct));
+      } catch {
+        throw new Error("Phrase secrète incorrecte.");
+      }
+      const parsed = JSON.parse(new TextDecoder().decode(plain));
+      this.secrets = parsed && typeof parsed === "object" ? parsed : {};
+      this.key = key;
+      this.salt = salt;
+      this.iter = iter;
+      this.unlocked = true;
+      // Nettoyage des secrets de connecteurs supprimés pendant que le coffre était verrouillé
+      const ids = new Set(readConnectorsRaw().map(c => c.id));
+      let pruned = false;
+      Object.keys(this.secrets).forEach(id => {
+        if (!ids.has(id)) { delete this.secrets[id]; pruned = true; }
+      });
+      if (pruned) await this.persist();
+    },
+
+    lock() {
+      this.secrets = {};
+      this.key = null;
+      this.unlocked = false;
+    },
+
+    async changePassphrase(passphrase) {
+      if (!this.isUnlocked()) throw new Error("Déverrouillez d'abord le coffre.");
+      this.salt = crypto.getRandomValues(new Uint8Array(16));
+      this.iter = this.ITERATIONS;
+      this.key = await this.deriveKey(passphrase, this.salt, this.iter);
+      await this.persist();
+    },
+
+    disable() {
+      if (!this.isUnlocked()) throw new Error("Déverrouillez d'abord le coffre.");
+      const restored = readConnectorsRaw().map(c => {
+        const merged = { ...c, ...(this.secrets[c.id] || {}) };
+        delete merged.sealed;
+        return merged;
+      });
+      writeConnectorsRaw(restored);         // 1. clés remises en clair
+      localStorage.removeItem(LS_VAULT);    // 2. coffre supprimé ensuite
+      this.lock();
+    }
+  };
+
+  /* Fenêtre de déverrouillage indépendante de la modale principale :
+     elle peut s'ouvrir par-dessus une autre fenêtre (outil MCP, import...). */
+  let vaultPromptPending = null;
+  function requestVaultUnlock(reason = "") {
+    if (!Vault.isEnabled() || Vault.isUnlocked()) return Promise.resolve(true);
+    if (vaultPromptPending) return vaultPromptPending;
+    vaultPromptPending = new Promise((resolve) => {
+      const overlay = document.createElement("div");
+      overlay.className = "modal-overlay open vault-overlay";
+      overlay.innerHTML = `
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="vaultTitle" style="max-width:480px;">
+          <div class="modal-head"><h3 id="vaultTitle" style="margin:0;">Déverrouiller le coffre à clés</h3></div>
+          <p class="card-desc" style="margin-bottom:14px;">${escapeHtml(reason || "Vos clés API sont chiffrées. Saisissez votre phrase secrète pour les utiliser pendant cette session.")}</p>
+          <div class="field">
+            <label for="vaultPass">Phrase secrète</label>
+            <input id="vaultPass" class="input" type="password" autocomplete="current-password" />
+          </div>
+          <div id="vaultErr"></div>
+          <div class="modal-foot">
+            <button type="button" class="btn" data-v="cancel">Annuler</button>
+            <button type="button" class="btn btn-primary" data-v="ok">Déverrouiller</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      const input = overlay.querySelector("#vaultPass");
+      const err = overlay.querySelector("#vaultErr");
+      const okBtn = overlay.querySelector('[data-v="ok"]');
+      const finish = (val) => {
+        overlay.remove();
+        vaultPromptPending = null;
+        resolve(val);
+      };
+      const submit = async () => {
+        if (!input.value) {
+          err.innerHTML = `<div class="alert-box err">Saisissez votre phrase secrète.</div>`;
+          return;
+        }
+        okBtn.disabled = true;
+        okBtn.textContent = "Vérification...";
+        try {
+          await Vault.unlock(input.value);
+          input.value = "";
+          await logAudit("SECURITE", "Coffre à clés déverrouillé pour la session");
+          finish(true);
+          renderSecurityPanel();
+        } catch (e) {
+          err.innerHTML = `<div class="alert-box err">${escapeHtml(e.message)}</div>`;
+          okBtn.disabled = false;
+          okBtn.textContent = "Déverrouiller";
+          input.select();
+        }
+      };
+      okBtn.onclick = submit;
+      input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } };
+      overlay.querySelector('[data-v="cancel"]').onclick = () => finish(false);
+      setTimeout(() => input.focus(), 30);
+    });
+    return vaultPromptPending;
+  }
+
+  /* =====================================================================
+     4 bis. REGISTRE DYNAMIQUE DES CONNECTEURS (kivinos_connectors_v1)
+     ===================================================================== */
+  const Connectors = {
+    list() {
+      const raw = readConnectorsRaw();
+      if (Vault.isEnabled() && Vault.isUnlocked()) {
+        return raw.map(c => ({ ...c, ...(Vault.secrets[c.id] || {}) }));
+      }
+      return raw;
+    },
+    saveAll(arr) {
+      if (Vault.isEnabled()) {
+        if (Vault.isUnlocked()) {
+          const next = {};
+          arr.forEach(c => {
+            const s = pickSecrets(c);
+            if (hasAnySecret(s)) next[c.id] = s;
+          });
+          const changed = JSON.stringify(next) !== JSON.stringify(Vault.secrets);
+          Vault.secrets = next;
+          writeConnectorsRaw(arr.map(c => stripSecrets(c, false)));
+          if (changed) {
+            Vault.persist().catch(err => toast(`Échec du chiffrement des clés : ${err.message}`, 5000));
+          }
+        } else {
+          // Coffre verrouillé : aucun secret n'est écrit en clair, ceux du coffre sont conservés.
+          writeConnectorsRaw(arr.map(c => stripSecrets(c, true)));
+        }
+      } else {
+        writeConnectorsRaw(arr);
+      }
+      updateSidebarSummary();
+      refreshConsoleSelectors();
+    },
+    get(id) {
+      return this.list().find(c => c.id === id) || null;
+    },
+    upsert(item) {
+      const all = this.list();
+      const idx = all.findIndex(x => x.id === item.id);
+      if (idx >= 0) all[idx] = item;
+      else all.push(item);
+      this.saveAll(all);
+    },
+    remove(id) {
+      this.saveAll(this.list().filter(x => x.id !== id));
+    },
+    setStatus(id, status, patch = {}) {
+      const c = this.get(id);
+      if (!c) return;
+      Object.assign(c, { status, ...patch, lastTestedAt: nowMs() });
+      this.upsert(c);
+    }
+  };
+
+  /* Parse JSON headers safely */
+  function parseHeadersJson(raw) {
+    const txt = String(raw || "").trim();
+    if (!txt) return {};
+    const obj = JSON.parse(txt);
+    if (typeof obj !== "object" || obj === null || Array.isArray(obj)) {
+      throw new Error("Les en-têtes HTTP doivent être un objet JSON.");
+    }
+    return obj;
+  }
+
+  /* Appel réel JSON-RPC 2.0 MCP (support JSON & SSE) */
+  let mcpRpcSeq = 1;
+  async function mcpRpcCall(conn, method, params = {}, isNotif = false, sessionId = null) {
+    const url = String(conn.url || "").trim();
+    if (!url) throw new Error("URL MCP manquante.");
+    const extra = parseHeadersJson(conn.headersJson);
+    const headers = {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream",
+      ...extra
+    };
+    if (conn.token && conn.token.trim()) headers["Authorization"] = `Bearer ${conn.token.trim()}`;
+    if (sessionId) headers["Mcp-Session-Id"] = sessionId;
+
+    const body = isNotif
+      ? { jsonrpc: "2.0", method, params }
+      : { jsonrpc: "2.0", id: mcpRpcSeq++, method, params };
+
+    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+    const newSession = res.headers.get("Mcp-Session-Id") || sessionId;
+    if (isNotif) return { status: res.status, sessionId: newSession, result: null };
+
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    let data;
+    if (ct.includes("text/event-stream")) {
+      const raw = await res.text();
+      const dataLines = raw.split("\n").filter(l => l.startsWith("data:")).map(l => l.slice(5).trim()).filter(Boolean);
+      data = dataLines.length ? JSON.parse(dataLines[dataLines.length - 1]) : {};
+    } else {
+      data = await res.json().catch(() => ({}));
+    }
+    if (!res.ok) {
+      const msg = data?.error?.message || `Erreur HTTP ${res.status}`;
+      const e = new Error(msg);
+      e.status = res.status;
+      throw e;
+    }
+    if (data.error) {
+      const e = new Error(data.error.message || JSON.stringify(data.error));
+      e.status = res.status;
+      throw e;
+    }
+    return { status: res.status, sessionId: newSession, result: data.result };
+  }
+
+  /* Exécution unifiée réelle vers n'importe quel connecteur */
+  async function executeConnector(conn, { systemPrompt = "", prompt = "", title = "", group = "", cards = [], mcpTool = "", mcpArgs = {} } = {}) {
+    if (!conn) return { ok: false, status: 0, error: "Aucun connecteur sélectionné." };
+    if (Vault.isEnabled() && !Vault.isUnlocked() && conn.sealed) {
+      const unlocked = await requestVaultUnlock();
+      if (!unlocked) return { ok: false, status: 0, error: "Coffre à clés verrouillé : déverrouillez-le pour utiliser ce connecteur." };
+      conn = Connectors.get(conn.id) || conn;
+    }
+    const t0 = performance.now();
+
+    try {
+      if (conn.type === "gemini") {
+        const base = (conn.baseUrl || "https://generativelanguage.googleapis.com/v1beta").trim().replace(/\/+$/, "");
+        const key = (conn.apiKey || "").trim();
+        const model = (conn.model || "").trim();
+        if (!key) return { ok: false, status: 0, error: "Clé API Gemini manquante." };
+        if (!model) return { ok: false, status: 0, error: "Nom du modèle Gemini manquant." };
+        const body = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+        if (systemPrompt) body.systemInstruction = { parts: [{ text: systemPrompt }] };
+        // La clé voyage dans l'en-tête x-goog-api-key, jamais dans l'URL (journaux, historique).
+        const res = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        const ms = Math.round(performance.now() - t0);
+        if (!res.ok) {
+          const msg = data?.error?.message || `Erreur HTTP ${res.status}`;
+          Connectors.setStatus(conn.id, "error", { lastError: `HTTP ${res.status}: ${msg}`, lastMs: ms });
+          await logAudit("ERREUR", `Gemini ${conn.name}`, `HTTP ${res.status} — ${msg}`);
+          return { ok: false, status: res.status, ms, error: msg };
+        }
+        const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n") || "";
+        const usedModel = data?.modelVersion || model;
+        Connectors.setStatus(conn.id, "verified", { lastError: "", lastMs: ms, lastModel: usedModel });
+        await logAudit("CONNECTEUR", `Appel réussi (${conn.name})`, `HTTP ${res.status} | ${usedModel} | ${ms} ms`);
+        return { ok: true, status: res.status, ms, model: usedModel, text };
+      }
+
+      if (conn.type === "openai") {
+        const base = (conn.baseUrl || "").trim().replace(/\/+$/, "");
+        const model = (conn.model || "").trim();
+        if (!base) return { ok: false, status: 0, error: "Base URL manquante." };
+        if (!model) return { ok: false, status: 0, error: "ID du modèle manquant." };
+        const extra = parseHeadersJson(conn.headersJson);
+        const headers = { "Content-Type": "application/json", ...extra };
+        if (conn.apiKey && conn.apiKey.trim()) headers["Authorization"] = `Bearer ${conn.apiKey.trim()}`;
+        const messages = [];
+        if (systemPrompt) messages.push({ role: "system", content: systemPrompt });
+        messages.push({ role: "user", content: prompt });
+        const res = await fetch(`${base}/chat/completions`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ model, messages })
+        });
+        const data = await res.json().catch(() => ({}));
+        const ms = Math.round(performance.now() - t0);
+        if (!res.ok) {
+          const msg = data?.error?.message || data?.message || `Erreur HTTP ${res.status}`;
+          Connectors.setStatus(conn.id, "error", { lastError: `HTTP ${res.status}: ${msg}`, lastMs: ms });
+          await logAudit("ERREUR", `OpenAI ${conn.name}`, `HTTP ${res.status} — ${msg}`);
+          return { ok: false, status: res.status, ms, error: msg };
+        }
+        const text = data?.choices?.[0]?.message?.content || "";
+        const usedModel = data?.model || model;
+        Connectors.setStatus(conn.id, "verified", { lastError: "", lastMs: ms, lastModel: usedModel });
+        await logAudit("CONNECTEUR", `Appel réussi (${conn.name})`, `HTTP ${res.status} | ${usedModel} | ${ms} ms`);
+        return { ok: true, status: res.status, ms, model: usedModel, text };
+      }
+
+      if (conn.type === "webhook") {
+        const url = (conn.url || "").trim();
+        const method = (conn.method || "POST").toUpperCase();
+        if (!url) return { ok: false, status: 0, error: "URL Webhook manquante." };
+        const extra = parseHeadersJson(conn.headersJson);
+        const headers = { ...extra };
+        const opts = { method, headers };
+
+        if (method !== "GET") {
+          headers["Content-Type"] = headers["Content-Type"] || "application/json";
+          const tpl = (conn.bodyTemplate || '{"prompt":"{{prompt}}","text":"{{text}}","title":"{{title}}","group":"{{group}}","timestamp":"{{timestamp}}"}').trim();
+          const replaceVar = (str, val) => JSON.stringify(val ?? "").slice(1, -1);
+          const rendered = tpl
+            .replace(/\{\{prompt\}\}/g, replaceVar(tpl, prompt))
+            .replace(/\{\{text\}\}/g, replaceVar(tpl, prompt))
+            .replace(/\{\{title\}\}/g, replaceVar(tpl, title))
+            .replace(/\{\{group\}\}/g, replaceVar(tpl, group))
+            .replace(/\{\{timestamp\}\}/g, replaceVar(tpl, nowMs()))
+            .replace(/\{\{cards\}\}/g, JSON.stringify(cards || []));
+          opts.body = rendered;
+        }
+        const res = await fetch(url, opts);
+        const raw = await res.text();
+        const ms = Math.round(performance.now() - t0);
+        let pretty = raw;
+        try { pretty = JSON.stringify(JSON.parse(raw), null, 2); } catch {}
+        if (!res.ok) {
+          Connectors.setStatus(conn.id, "error", { lastError: `HTTP ${res.status}: ${raw.slice(0, 200)}`, lastMs: ms });
+          await logAudit("ERREUR", `Webhook ${conn.name}`, `HTTP ${res.status} — ${raw.slice(0, 140)}`);
+          return { ok: false, status: res.status, ms, error: raw.slice(0, 400) || `Erreur HTTP ${res.status}` };
+        }
+        Connectors.setStatus(conn.id, "verified", { lastError: "", lastMs: ms, lastModel: `${method} ${res.status}` });
+        await logAudit("CONNECTEUR", `Webhook réussi (${conn.name})`, `HTTP ${res.status} | ${ms} ms`);
+        return { ok: true, status: res.status, ms, model: `Webhook ${method} ${res.status}`, text: pretty || `(HTTP ${res.status} OK)` };
+      }
+
+      if (conn.type === "mcp") {
+        let sid = conn.sessionId || null;
+        const init = await mcpRpcCall(conn, "initialize", {
+          protocolVersion: "2024-11-05",
+          capabilities: {},
+          clientInfo: { name: "KIVINOS", version: "2.0.0" }
+        }, false, sid);
+        sid = init.sessionId;
+        await mcpRpcCall(conn, "notifications/initialized", {}, true, sid).catch(() => {});
+
+        if (!mcpTool) {
+          const toolsRes = await mcpRpcCall(conn, "tools/list", {}, false, sid);
+          const resRes = await mcpRpcCall(conn, "resources/list", {}, false, sid).catch(() => ({ result: { resources: [] } }));
+          const ms = Math.round(performance.now() - t0);
+          const tools = toolsRes.result?.tools || [];
+          const resources = resRes.result?.resources || [];
+          Connectors.setStatus(conn.id, "verified", { sessionId: sid, tools, resources, lastError: "", lastMs: ms });
+          await logAudit("CONNECTEUR", `MCP vérifié (${conn.name})`, `${tools.length} outil(s) | ${ms} ms`);
+          return { ok: true, status: 200, ms, model: `MCP (${tools.length} outils)`, tools, resources, text: JSON.stringify({ tools, resources }, null, 2) };
+        } else {
+          const callRes = await mcpRpcCall(conn, "tools/call", { name: mcpTool, arguments: mcpArgs || {} }, false, sid);
+          const ms = Math.round(performance.now() - t0);
+          Connectors.setStatus(conn.id, "verified", { sessionId: sid, lastError: "", lastMs: ms });
+          await logAudit("CONNECTEUR", `MCP tools/call ${mcpTool} (${conn.name})`, `HTTP 200 | ${ms} ms`);
+          return { ok: true, status: 200, ms, model: `MCP:${mcpTool}`, text: JSON.stringify(callRes.result, null, 2) };
+        }
+      }
+
+      return { ok: false, status: 0, error: `Type inconnu: ${conn.type}` };
+    } catch (err) {
+      const ms = Math.round(performance.now() - t0);
+      const status = err.status || 0;
+      const targetUrl = conn.type === "openai" ? conn.baseUrl : conn.url || conn.baseUrl;
+      const explained = status ? err.message : explainFetchError(err, targetUrl);
+      Connectors.setStatus(conn.id, "error", { lastError: status ? `HTTP ${status}: ${explained}` : explained, lastMs: ms });
+      await logAudit("ERREUR", `Connecteur ${conn.name}`, `${status ? "HTTP " + status : "Réseau/CORS"} — ${explained}`);
+      return { ok: false, status, ms, error: explained };
+    }
+  }
+
+  /* =====================================================================
+     5. CHARGEMENT PARESSEUX DE PDF.JS (UN QUAND L'UTILISATEUR CHOISIT UN PDF)
+     ===================================================================== */
+  /* pdf.js 3.11.174 est hébergé dans ./vendor/pdfjs : aucun CDN tiers,
+     compatible avec la politique de sécurité (CSP) et disponible hors ligne. */
+  const PDFJS_SRC = "./vendor/pdfjs/pdf.min.js";
+  const PDFJS_WORKER_SRC = "./vendor/pdfjs/pdf.worker.min.js";
+
+  async function extractPdfText(file) {
+    if (!window.pdfjsLib) {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = PDFJS_SRC;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error("Impossible de charger pdf.js (fichier ./vendor/pdfjs/pdf.min.js introuvable)."));
+        document.head.appendChild(s);
+      });
+    }
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
+    const buf = await file.arrayBuffer();
+    // isEvalSupported:false — la CSP interdit eval/new Function ; inutile pour extraire du texte.
+    const pdf = await window.pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      const line = tc.items.map(it => it.str).join(" ").trim();
+      if (line) pages.push(`[Page ${i}]\n${line}`);
+    }
+    const full = pages.join("\n\n");
+    if (!full.trim()) {
+      throw new Error(`PDF scanné ou sans couche texte détectée (${pdf.numPages} page(s)).`);
+    }
+    const truncated = full.length > 60000;
+    return { pages: pdf.numPages, text: full.slice(0, 60000), truncated };
+  }
+
+  /* =====================================================================
+     6. NAVIGATION & ÉTAT UI
+     ===================================================================== */
+  let currentView = "console";
+  let currentTab = "appearance";
+  let consoleAttachments = []; // { kind: 'file'|'card', id, name, text }
+  let isBusy = false;
+
+  const VIEW_TITLES = {
+    console: "Console",
+    library: "Bibliothèque",
+    groups: "Groupes & Agents",
+    connectors: "Connecteurs",
+    settings: "Paramètres"
+  };
+
+  function setView(view) {
+    currentView = view;
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${view}`));
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === view));
+    document.getElementById("topbarTitle").textContent = VIEW_TITLES[view] || "KIVINOS";
+    document.getElementById("btnTopNew").style.display = view === "console" ? "inline-flex" : "none";
+    closeMenu();
+    if (view === "console") { refreshConsoleSelectors(); renderConsole(); }
+    if (view === "library") renderLibrary();
+    if (view === "groups") renderGroups();
+    if (view === "connectors") renderConnectors();
+    if (view === "settings") {
+      renderAudit();
+      if (currentTab === "security") renderSecurityPanel();
+    }
+  }
+
+  function closeMenu() {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("backdrop").classList.remove("open");
+  }
+
+  function updateSidebarSummary() {
+    const list = Connectors.list();
+    const verified = list.filter(c => c.status === "verified").length;
+    const vaultNote = Vault.isEnabled() ? (Vault.isUnlocked() ? " • clés déverrouillées" : " • clés chiffrées") : "";
+    document.getElementById("sidebarSummary").textContent =
+      (list.length === 0
+        ? "0 connecteur configuré"
+        : `${list.length} connecteur(s) • ${verified} vérifié(s)`) + vaultNote;
+  }
+
+  /* =====================================================================
+     7. VUE CONNECTEURS
+     ===================================================================== */
+  function statusBadgeHtml(c) {
+    if (c.status === "verified") {
+      return `<span class="badge ok">Vérifié (${c.lastMs ?? 0} ms)</span>`;
+    }
+    if (c.status === "error") {
+      return `<span class="badge err">Erreur</span>`;
+    }
+    return `<span class="badge">Non testé</span>`;
+  }
+
+  function renderConnectors() {
+    const box = document.getElementById("connectorsList");
+    const list = Connectors.list();
+    if (!list.length) {
+      box.innerHTML = `<div class="empty-state"><h3>Aucun connecteur configuré</h3><p class="card-desc" style="margin-bottom:16px;">Ajoutez un modèle Gemini, une API compatible OpenAI (OpenRouter, Groq, Mistral, DeepSeek, Ollama HTTPS…), un Webhook REST (n8n, Make, API métier) ou un serveur MCP.</p><button class="btn btn-primary" id="btnEmptyAddConn">+ Ajouter un connecteur</button></div>`;
+      box.querySelector("#btnEmptyAddConn").onclick = () => openConnectorModal(null);
+      return;
+    }
+    box.innerHTML = "";
+    const typeLabels = { gemini: "Gemini REST", openai: "OpenAI compatible", webhook: "Webhook REST", mcp: "Serveur MCP" };
+    list.forEach(c => {
+      const el = document.createElement("div");
+      el.className = "card";
+      const subtitle = c.type === "gemini"
+        ? `${c.model || "(modèle non défini)"} • ${c.baseUrl || "https://generativelanguage.googleapis.com/v1beta"}`
+        : c.type === "openai"
+          ? `${c.model || "(modèle non défini)"} • ${c.baseUrl || ""}`
+          : c.type === "webhook"
+            ? `${c.method || "POST"} • ${c.url || ""}`
+            : `${c.url || ""} • ${(c.tools || []).length} outil(s)`;
+
+      el.innerHTML = `
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${escapeHtml(c.name)}</h2>
+            <p class="card-desc">${escapeHtml(subtitle)}</p>
+          </div>
+          <div class="row">
+            <span class="badge accent">${escapeHtml(typeLabels[c.type] || c.type)}</span>
+            ${statusBadgeHtml(c)}
+          </div>
+        </div>
+        ${c.status === "error" && c.lastError ? `<div class="alert-box err" style="margin-bottom:12px;">${escapeHtml(c.lastError)}</div>` : ""}
+        ${c.type === "mcp" && (c.tools || []).length ? `<div class="chip-list">${c.tools.map(t => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>` : ""}
+        <div class="row">
+          <button class="btn btn-primary btn-sm" data-act="test">Tester réellement</button>
+          <button class="btn btn-sm" data-act="edit">Modifier</button>
+          ${c.type === "mcp" && (c.tools || []).length ? `<button class="btn btn-sm" data-act="call">Exécuter un outil</button>` : ""}
+          <button class="btn btn-sm btn-danger" data-act="del">Supprimer</button>
+        </div>
+      `;
+      el.querySelector('[data-act="edit"]').onclick = () => openConnectorModal(c);
+      el.querySelector('[data-act="del"]').onclick = () => {
+        openModal({
+          title: "Supprimer ce connecteur ?",
+          bodyHtml: `<p class="card-desc">${escapeHtml(c.name)}</p>`,
+          buttons: [
+            { label: "Annuler", onClick: closeModal },
+            {
+              label: "Supprimer",
+              className: "btn btn-danger",
+              onClick: async () => {
+                Connectors.remove(c.id);
+                await logAudit("CONNECTEUR", `Connecteur supprimé : ${c.name}`);
+                closeModal();
+                renderConnectors();
+              }
+            }
+          ]
+        });
+      };
+      el.querySelector('[data-act="test"]').onclick = async () => {
+        toast(`Test réel en cours sur ${c.name}...`);
+        const res = await executeConnector(c, { prompt: "Réponds simplement : OK", title: "Test KIVINOS", group: "Test" });
+        renderConnectors();
+        if (res.ok) toast(`Vérifié : ${res.model} (${res.ms} ms)`);
+        else toast(`Échec : ${res.status ? "HTTP " + res.status : "Réseau/CORS"}`);
+      };
+      const callBtn = el.querySelector('[data-act="call"]');
+      if (callBtn) callBtn.onclick = () => openMcpToolRunner(c);
+      box.appendChild(el);
+    });
+  }
+
+  async function openConnectorModal(existing) {
+    if (Vault.isEnabled() && !Vault.isUnlocked()) {
+      const unlocked = await requestVaultUnlock("Le coffre à clés est verrouillé. Déverrouillez-le pour ajouter ou modifier un connecteur.");
+      if (!unlocked) return;
+      if (existing) existing = Connectors.get(existing.id) || existing;
+    }
+    const isEdit = !!existing;
+    const c = existing ? { ...existing } : {
+      id: uid("conn"),
+      type: "gemini",
+      name: "",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+      apiKey: "",
+      model: "",
+      headersJson: "",
+      url: "",
+      method: "POST",
+      bodyTemplate: '{"prompt":"{{prompt}}","text":"{{text}}","title":"{{title}}","group":"{{group}}","timestamp":"{{timestamp}}"}',
+      token: "",
+      status: "untested",
+      tools: [],
+      resources: []
+    };
+
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="field">
+        <label for="mConnType">Type de protocole</label>
+        <select id="mConnType" class="select">
+          <option value="gemini">Google Gemini REST natif</option>
+          <option value="openai">API compatible OpenAI (OpenAI, OpenRouter, Groq, Mistral, DeepSeek…)</option>
+          <option value="webhook">Outil / Application externe (HTTP REST / Webhook)</option>
+          <option value="mcp">Serveur MCP (JSON-RPC 2.0 Streamable HTTP)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="mConnName">Nom du connecteur</label>
+        <input id="mConnName" class="input" placeholder="Ex: Mon Gemini, OpenRouter, n8n..." value="${escapeHtml(c.name)}" />
+      </div>
+      <div id="mConnDynamic"></div>
+      <div id="mConnFeedback"></div>
+    `;
+
+    const typeSel = wrap.querySelector("#mConnType");
+    const dyn = wrap.querySelector("#mConnDynamic");
+    const fb = wrap.querySelector("#mConnFeedback");
+    typeSel.value = c.type;
+
+    function renderFields() {
+      const t = typeSel.value;
+      fb.innerHTML = "";
+      if (t === "gemini") {
+        dyn.innerHTML = `
+          <div class="field">
+            <label for="fBaseUrl">Base URL</label>
+            <input id="fBaseUrl" class="input" value="${escapeHtml(c.baseUrl || "https://generativelanguage.googleapis.com/v1beta")}" />
+          </div>
+          <div class="field">
+            <label for="fApiKey">Clé API Gemini</label>
+            <div class="row-nowrap">
+              <input id="fApiKey" class="input" type="password" value="${escapeHtml(c.apiKey || "")}" autocomplete="off" placeholder="AIza..." />
+              <button id="btnToggleKey" class="btn btn-sm" type="button">Voir</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="fModel">Nom du modèle (libre ou chargé ci-dessous)</label>
+            <input id="fModel" class="input" list="mGeminiList" value="${escapeHtml(c.model || "")}" placeholder="Ex: gemini-2.5-flash" />
+            <datalist id="mGeminiList"></datalist>
+          </div>
+          <button id="btnLoadGeminiModels" class="btn btn-sm" type="button">Vérifier clé &amp; charger les modèles</button>
+        `;
+        dyn.querySelector("#btnToggleKey").onclick = () => {
+          const i = dyn.querySelector("#fApiKey");
+          i.type = i.type === "password" ? "text" : "password";
+        };
+        dyn.querySelector("#btnLoadGeminiModels").onclick = async () => {
+          const base = dyn.querySelector("#fBaseUrl").value.trim().replace(/\/+$/, "");
+          const key = dyn.querySelector("#fApiKey").value.trim();
+          if (!key) { fb.innerHTML = `<div class="alert-box err">Saisissez une clé API d'abord.</div>`; return; }
+          fb.innerHTML = `<div class="alert-box">Chargement réel des modèles depuis Google...</div>`;
+          try {
+            const res = await fetch(`${base}/models`, { headers: { "x-goog-api-key": key } });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              fb.innerHTML = `<div class="alert-box err"><strong>HTTP ${res.status}</strong> : ${escapeHtml(data?.error?.message || "Clé refusée")}</div>`;
+              return;
+            }
+            const models = (data.models || [])
+              .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+              .map(m => m.name.replace(/^models\//, ""));
+            const dl = dyn.querySelector("#mGeminiList");
+            dl.innerHTML = models.map(m => `<option value="${escapeHtml(m)}"></option>`).join("");
+            if (models.length && !dyn.querySelector("#fModel").value.trim()) dyn.querySelector("#fModel").value = models[0];
+            fb.innerHTML = `<div class="alert-box ok">${models.length} modèle(s) réel(s) chargé(s).</div>`;
+          } catch (err) {
+            fb.innerHTML = `<div class="alert-box err">${escapeHtml(explainFetchError(err, base))}</div>`;
+          }
+        };
+      } else if (t === "openai") {
+        dyn.innerHTML = `
+          <div class="field">
+            <label for="fBaseUrl">Base URL</label>
+            <input id="fBaseUrl" class="input" value="${escapeHtml(c.baseUrl || "https://openrouter.ai/api/v1")}" placeholder="https://api.openai.com/v1" />
+          </div>
+          <div class="field">
+            <label for="fApiKey">Clé API (optionnelle si serveur sans auth)</label>
+            <input id="fApiKey" class="input" type="password" value="${escapeHtml(c.apiKey || "")}" autocomplete="off" placeholder="sk-..." />
+          </div>
+          <div class="field">
+            <label for="fModel">ID du modèle</label>
+            <input id="fModel" class="input" list="mOpenaiList" value="${escapeHtml(c.model || "")}" placeholder="Ex: gpt-4o-mini" />
+            <datalist id="mOpenaiList"></datalist>
+          </div>
+          <div class="field">
+            <label for="fHeaders">En-têtes HTTP supplémentaires (JSON optionnel)</label>
+            <textarea id="fHeaders" class="textarea" style="min-height:70px;" placeholder='{"HTTP-Referer":"https://aboubakarabdraman-max.github.io/Kivinos/"}'>${escapeHtml(c.headersJson || "")}</textarea>
+          </div>
+          <button id="btnLoadOaiModels" class="btn btn-sm" type="button">Charger les modèles</button>
+        `;
+        dyn.querySelector("#btnLoadOaiModels").onclick = async () => {
+          const base = dyn.querySelector("#fBaseUrl").value.trim().replace(/\/+$/, "");
+          const key = dyn.querySelector("#fApiKey").value.trim();
+          fb.innerHTML = `<div class="alert-box">Requête GET ${escapeHtml(base)}/models...</div>`;
+          try {
+            const extra = parseHeadersJson(dyn.querySelector("#fHeaders").value);
+            const headers = { ...extra };
+            if (key) headers["Authorization"] = `Bearer ${key}`;
+            const res = await fetch(`${base}/models`, { headers });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              fb.innerHTML = `<div class="alert-box err"><strong>HTTP ${res.status}</strong> : ${escapeHtml(data?.error?.message || "Refusé par le serveur")}</div>`;
+              return;
+            }
+            const models = (data.data || data.models || []).map(m => m.id || m.name).filter(Boolean);
+            dyn.querySelector("#mOpenaiList").innerHTML = models.map(m => `<option value="${escapeHtml(m)}"></option>`).join("");
+            if (models.length && !dyn.querySelector("#fModel").value.trim()) dyn.querySelector("#fModel").value = models[0];
+            fb.innerHTML = `<div class="alert-box ok">${models.length} modèle(s) chargé(s).</div>`;
+          } catch (err) {
+            fb.innerHTML = `<div class="alert-box err">${escapeHtml(explainFetchError(err, base))}</div>`;
+          }
+        };
+      } else if (t === "webhook") {
+        dyn.innerHTML = `
+          <div class="field">
+            <label for="fUrl">URL cible (HTTPS recommandé)</label>
+            <input id="fUrl" class="input" value="${escapeHtml(c.url || "")}" placeholder="https://n8n.votre-domaine.com/webhook/..." />
+          </div>
+          <div class="field">
+            <label for="fMethod">Méthode HTTP</label>
+            <select id="fMethod" class="select">
+              <option value="POST">POST</option>
+              <option value="PUT">PUT</option>
+              <option value="GET">GET</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fHeaders">En-têtes HTTP (JSON optionnel)</label>
+            <textarea id="fHeaders" class="textarea" style="min-height:70px;" placeholder='{"Authorization":"Bearer ..."}'>${escapeHtml(c.headersJson || "")}</textarea>
+          </div>
+          <div class="field">
+            <label for="fBody">Modèle de corps JSON</label>
+            <textarea id="fBody" class="textarea" style="min-height:90px;">${escapeHtml(c.bodyTemplate || "")}</textarea>
+            <div class="field-hint">Variables : <code>{{prompt}}</code>, <code>{{text}}</code>, <code>{{title}}</code>, <code>{{group}}</code>, <code>{{cards}}</code>, <code>{{timestamp}}</code></div>
+          </div>
+        `;
+        dyn.querySelector("#fMethod").value = c.method || "POST";
+      } else if (t === "mcp") {
+        dyn.innerHTML = `
+          <div class="field">
+            <label for="fUrl">URL du serveur MCP (Streamable HTTP)</label>
+            <input id="fUrl" class="input" value="${escapeHtml(c.url || "")}" placeholder="https://votre-serveur-mcp.com/mcp" />
+          </div>
+          <div class="field">
+            <label for="fToken">Token Bearer (optionnel)</label>
+            <input id="fToken" class="input" type="password" value="${escapeHtml(c.token || "")}" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="fHeaders">En-têtes supplémentaires (JSON optionnel)</label>
+            <textarea id="fHeaders" class="textarea" style="min-height:70px;">${escapeHtml(c.headersJson || "")}</textarea>
+          </div>
+        `;
+      }
+    }
+
+    typeSel.onchange = renderFields;
+    renderFields();
+
+    openModal({
+      title: isEdit ? "Modifier le connecteur" : "Ajouter un connecteur",
+      bodyEl: wrap,
+      buttons: [
+        { label: "Annuler", onClick: closeModal },
+        {
+          label: "Enregistrer",
+          className: "btn btn-primary",
+          onClick: async () => {
+            const name = wrap.querySelector("#mConnName").value.trim();
+            const type = typeSel.value;
+            if (!name) { toast("Veuillez donner un nom au connecteur."); return; }
+            const next = { ...c, name, type, status: isEdit ? c.status : "untested" };
+            if (type === "gemini") {
+              next.baseUrl = dyn.querySelector("#fBaseUrl").value.trim();
+              next.apiKey = dyn.querySelector("#fApiKey").value.trim();
+              next.model = dyn.querySelector("#fModel").value.trim();
+            } else if (type === "openai") {
+              next.baseUrl = dyn.querySelector("#fBaseUrl").value.trim();
+              next.apiKey = dyn.querySelector("#fApiKey").value.trim();
+              next.model = dyn.querySelector("#fModel").value.trim();
+              next.headersJson = dyn.querySelector("#fHeaders").value.trim();
+            } else if (type === "webhook") {
+              next.url = dyn.querySelector("#fUrl").value.trim();
+              next.method = dyn.querySelector("#fMethod").value;
+              next.headersJson = dyn.querySelector("#fHeaders").value.trim();
+              next.bodyTemplate = dyn.querySelector("#fBody").value.trim();
+            } else if (type === "mcp") {
+              next.url = dyn.querySelector("#fUrl").value.trim();
+              next.token = dyn.querySelector("#fToken").value.trim();
+              next.headersJson = dyn.querySelector("#fHeaders").value.trim();
+            }
+            Connectors.upsert(next);
+            await logAudit("CONNECTEUR", `${isEdit ? "Modifié" : "Ajouté"} : ${name} (${type})`);
+            closeModal();
+            renderConnectors();
+            toast(Vault.isEnabled()
+              ? "Connecteur enregistré, clés chiffrées dans le coffre (statut : Non testé)"
+              : "Connecteur enregistré (statut : Non testé jusqu'au test réel)");
+            StorageGuard.requestOnceAfterUserAction();
+          }
+        }
+      ]
+    });
+  }
+
+  function openMcpToolRunner(conn) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="field">
+        <label for="rMcpTool">Outil MCP</label>
+        <select id="rMcpTool" class="select">${(conn.tools || []).map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join("")}</select>
+      </div>
+      <div id="rMcpSchema" class="field-hint" style="margin-bottom:10px;"></div>
+      <div class="field">
+        <label for="rMcpArgs">Arguments JSON</label>
+        <textarea id="rMcpArgs" class="textarea" style="font-family:var(--kv-mono);">{}</textarea>
+      </div>
+      <div id="rMcpOut"></div>
+    `;
+    const sel = wrap.querySelector("#rMcpTool");
+    const sch = wrap.querySelector("#rMcpSchema");
+    const showSchema = () => {
+      const tool = (conn.tools || []).find(t => t.name === sel.value);
+      sch.textContent = tool?.description ? `${tool.description}` : "";
+    };
+    sel.onchange = showSchema;
+    showSchema();
+
+    openModal({
+      title: `Outil MCP — ${conn.name}`,
+      bodyEl: wrap,
+      buttons: [
+        { label: "Fermer", onClick: closeModal },
+        {
+          label: "Exécuter tools/call",
+          className: "btn btn-primary",
+          onClick: async () => {
+            const out = wrap.querySelector("#rMcpOut");
+            let args;
+            try { args = JSON.parse(wrap.querySelector("#rMcpArgs").value || "{}"); }
+            catch (e) { out.innerHTML = `<div class="alert-box err">JSON invalide : ${escapeHtml(e.message)}</div>`; return; }
+            out.innerHTML = `<div class="alert-box">Appel MCP en cours...</div>`;
+            const res = await executeConnector(conn, { mcpTool: sel.value, mcpArgs: args });
+            out.innerHTML = res.ok
+              ? `<div class="alert-box ok">HTTP 200 (${res.ms} ms)</div><pre class="code-out">${escapeHtml(res.text)}</pre>`
+              : `<div class="alert-box err">${escapeHtml(res.error)}</div>`;
+          }
+        }
+      ]
+    });
+  }
+
+  /* =====================================================================
+     8. VUE CONSOLE
+     ===================================================================== */
+  function refreshConsoleSelectors() {
+    const sel = document.getElementById("conConnector");
+    const prev = sel.value;
+    const list = Connectors.list();
+    if (!list.length) {
+      sel.innerHTML = `<option value="">Aucun connecteur (ajouter dans Connecteurs)</option>`;
+    } else {
+      sel.innerHTML = list.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.type)})</option>`).join("");
+      if (list.some(c => c.id === prev)) sel.value = prev;
+    }
+    updateConsoleMcpTools();
+  }
+
+  function updateConsoleMcpTools() {
+    const conn = Connectors.get(document.getElementById("conConnector").value);
+    const toolSel = document.getElementById("conMcpTool");
+    if (conn && conn.type === "mcp" && (conn.tools || []).length) {
+      toolSel.style.display = "block";
+      toolSel.innerHTML = conn.tools.map(t => `<option value="${escapeHtml(t.name)}">Outil : ${escapeHtml(t.name)}</option>`).join("");
+    } else {
+      toolSel.style.display = "none";
+      toolSel.innerHTML = "";
+    }
+  }
+
+  function renderConsoleAttachments() {
+    const box = document.getElementById("conAttachments");
+    if (!consoleAttachments.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+    box.style.display = "flex";
+    box.innerHTML = "";
+    consoleAttachments.forEach((a, i) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerHTML = `<span>${escapeHtml(a.name)}</span><button type="button" aria-label="Retirer">✕</button>`;
+      chip.querySelector("button").onclick = () => { consoleAttachments.splice(i, 1); renderConsoleAttachments(); };
+      box.appendChild(chip);
+    });
+  }
+
+  function renderConsole() {
+    const thread = document.getElementById("chatThread");
+    const chats = DataStore.data.chats.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    thread.innerHTML = "";
+
+    if (!chats.length) {
+      const list = Connectors.list();
+      thread.innerHTML = `
+        <div class="empty-state">
+          <h2 style="margin-bottom:8px;">Console prête</h2>
+          <p class="card-desc">${list.length
+            ? "Choisissez un connecteur ci-dessus, joignez vos fiches ou un PDF, puis envoyez votre demande."
+            : "Aucun connecteur n'est encore configuré. Ouvrez la vue Connecteurs pour ajouter votre premier modèle IA, Webhook ou serveur MCP."}</p>
+          ${list.length ? "" : `<button class="btn btn-primary" style="margin-top:14px;" id="btnGoConnectors">Ouvrir Connecteurs</button>`}
+        </div>
+      `;
+      const g = thread.querySelector("#btnGoConnectors");
+      if (g) g.onclick = () => setView("connectors");
+      return;
+    }
+
+    chats.forEach(m => {
+      if (m.role === "user") {
+        const el = document.createElement("div");
+        el.className = "msg-user";
+        el.textContent = m.text;
+        thread.appendChild(el);
+      } else {
+        const el = document.createElement("div");
+        el.className = "msg-ai";
+        if (m.isError) {
+          el.innerHTML = `<div class="alert-box err" style="margin-top:0;"><strong>Erreur (${escapeHtml(m.model || "Connecteur")}${m.status ? ` — HTTP ${m.status}` : ""})</strong><div style="margin-top:6px;">${escapeHtml(m.error)}</div></div>`;
+        } else {
+          el.innerHTML = `
+            <div class="msg-body">${renderMarkdownSafe(m.text)}</div>
+            <div class="row" style="margin-top:12px;">
+              <span class="badge ok">${escapeHtml(m.model || "Réponse")}</span>
+              <span class="badge">${m.ms ?? 0} ms</span>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <button class="btn btn-sm" data-a="copy">Copier</button>
+              <button class="btn btn-sm" data-a="newcard">Créer fiche</button>
+              <button class="btn btn-sm" data-a="updcard">Mettre à jour fiche</button>
+              <button class="btn btn-sm" data-a="forward">Envoyer vers autre app</button>
+              <button class="btn btn-sm" data-a="md">.md</button>
+              <button class="btn btn-sm" data-a="json">.json</button>
+              <button class="btn btn-sm" data-a="pdf">PDF (Imprimer)</button>
+            </div>
+          `;
+          el.querySelector('[data-a="copy"]').onclick = () => copyText(m.text);
+          el.querySelector('[data-a="newcard"]').onclick = () => openCardEditor(null, m.text);
+          el.querySelector('[data-a="updcard"]').onclick = () => openUpdateCardPicker(m.text, `Console (${m.model})`);
+          el.querySelector('[data-a="forward"]').onclick = () => openForwardModal(m.text);
+          el.querySelector('[data-a="md"]').onclick = () => downloadFile(`kivinos-reponse-${Date.now()}.md`, m.text, "text/markdown");
+          el.querySelector('[data-a="json"]').onclick = () => downloadFile(`kivinos-reponse-${Date.now()}.json`, JSON.stringify({ model: m.model, ms: m.ms, text: m.text }, null, 2), "application/json");
+          el.querySelector('[data-a="pdf"]').onclick = () => printToPdf("KIVINOS — Export Console", m.text);
+        }
+        thread.appendChild(el);
+      }
+    });
+
+    const sc = document.getElementById("chatScroll");
+    sc.scrollTop = sc.scrollHeight;
+  }
+
+  function printToPdf(title, content) {
+    const pa = document.getElementById("printArea");
+    pa.innerHTML = `<h1>${escapeHtml(title)}</h1><p style="font-size:10pt;color:#64748B;">${escapeHtml(nowMs())}</p>${renderMarkdownSafe(content)}`;
+    window.print();
+  }
+
+  async function handleConsoleSend() {
+    if (isBusy) return;
+    const conn = Connectors.get(document.getElementById("conConnector").value);
+    if (!conn) {
+      toast("Configurez d'abord un connecteur dans la vue Connecteurs.");
+      setView("connectors");
+      return;
+    }
+    const rawPrompt = document.getElementById("conInput").value.trim();
+    if (!rawPrompt && !consoleAttachments.length) return;
+
+    const mode = document.getElementById("conMode").value;
+    const sysMap = {
+      libre: "Réponds en français de façon claire, précise et structurée.",
+      resumer: "Résume le contenu fourni en français avec une idée centrale et les points essentiels.",
+      actions: "Extrais les points clés et un plan d'action concret numéroté.",
+      fiche: "Structure la réponse comme une fiche de connaissances Markdown prête à archiver (Titre, Résumé, Sections clés, Tags).",
+      outil: ""
+    };
+
+    const ctxText = consoleAttachments.map(a => `\n\n[CONTEXTE: ${a.name}]\n${a.text}`).join("");
+    const fullPrompt = `${rawPrompt}${ctxText}`.trim();
+
+    const orderBase = Date.now();
+    await DataStore.put("chats", { id: uid("msg"), role: "user", text: rawPrompt || "(Contexte joint)", order: orderBase });
+    document.getElementById("conInput").value = "";
+    consoleAttachments = [];
+    renderConsoleAttachments();
+    renderConsole();
+
+    isBusy = true;
+    const btn = document.getElementById("btnConSend");
+    btn.disabled = true;
+    btn.textContent = "Envoi...";
+
+    try {
+      const mcpTool = conn.type === "mcp" ? document.getElementById("conMcpTool").value : "";
+      const mcpArgs = mcpTool ? { query: fullPrompt, text: fullPrompt, prompt: fullPrompt } : {};
+      const res = await executeConnector(conn, {
+        systemPrompt: sysMap[mode] || "",
+        prompt: fullPrompt,
+        title: rawPrompt.slice(0, 60),
+        group: "Console",
+        mcpTool,
+        mcpArgs
+      });
+      await DataStore.put("chats", res.ok
+        ? { id: uid("msg"), role: "ai", text: res.text, model: res.model, ms: res.ms, order: orderBase + 1 }
+        : { id: uid("msg"), role: "ai", isError: true, model: conn.name, status: res.status, error: res.error, order: orderBase + 1 }
+      );
+      await logAudit("CONSOLE", res.ok ? `Réponse reçue de ${res.model}` : `Échec depuis ${conn.name}`);
+    } finally {
+      isBusy = false;
+      btn.disabled = false;
+      btn.textContent = "Envoyer";
+      renderConsole();
+    }
+  }
+
+  function openForwardModal(text) {
+    const list = Connectors.list();
+    if (!list.length) { toast("Aucun connecteur disponible."); return; }
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="field">
+        <label for="fwdConn">Choisir le connecteur cible (Webhook, MCP ou autre modèle)</label>
+        <select id="fwdConn" class="select">${list.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.type)})</option>`).join("")}</select>
+      </div>
+      <div id="fwdOut"></div>
+    `;
+    openModal({
+      title: "Envoyer vers une autre application",
+      bodyEl: wrap,
+      buttons: [
+        { label: "Fermer", onClick: closeModal },
+        {
+          label: "Envoyer maintenant",
+          className: "btn btn-primary",
+          onClick: async () => {
+            const c = Connectors.get(wrap.querySelector("#fwdConn").value);
+            const out = wrap.querySelector("#fwdOut");
+            out.innerHTML = `<div class="alert-box">Envoi en cours...</div>`;
+            const r = await executeConnector(c, { prompt: text, title: "Transfert KIVINOS", group: "Console" });
+            out.innerHTML = r.ok
+              ? `<div class="alert-box ok">Envoyé (${r.ms} ms) — ${escapeHtml(r.model)}</div><pre class="code-out">${escapeHtml(r.text)}</pre>`
+              : `<div class="alert-box err">${escapeHtml(r.error)}</div>`;
+          }
+        }
+      ]
+    });
+  }
+
+  /* =====================================================================
+     9. VUE BIBLIOTHÈQUE & RÉVISIONS
+     ===================================================================== */
+  function scoreCard(card, query) {
+    const q = query.toLowerCase().trim();
+    if (!q) return 0;
+    const terms = q.split(/\s+/).filter(Boolean);
+    let score = 0;
+    const title = (card.title || "").toLowerCase();
+    const tags = (card.tags || []).join(" ").toLowerCase();
+    const content = (card.content || "").toLowerCase();
+    terms.forEach(t => {
+      if (title.includes(t)) score += 10;
+      if (tags.includes(t)) score += 6;
+      if (content.includes(t)) score += 2;
+    });
+    return score;
+  }
+
+  function renderLibrary() {
+    const gSel = document.getElementById("libGroupFilter");
+    const curG = gSel.value || "all";
+    gSel.innerHTML = `<option value="all">Tous les groupes</option>` +
+      DataStore.data.groups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`).join("");
+    gSel.value = curG;
+
+    renderBackupBanner();
+    const q = document.getElementById("libSearch").value.trim();
+    let list = DataStore.data.cards.slice();
+    if (curG !== "all") list = list.filter(c => c.groupId === curG);
+    if (q) {
+      list = list.map(c => ({ c, s: scoreCard(c, q) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).map(x => x.c);
+    }
+
+    const box = document.getElementById("libList");
+    if (!list.length) {
+      box.innerHTML = `<div class="empty-state"><h3>Aucune fiche</h3><p class="card-desc">Créez votre première fiche ou ajustez la recherche.</p></div>`;
+      return;
+    }
+    box.innerHTML = "";
+    list.forEach(c => {
+      const g = DataStore.data.groups.find(x => x.id === c.groupId);
+      const el = document.createElement("div");
+      el.className = "card";
+      el.innerHTML = `
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${escapeHtml(c.title)}</h2>
+            <p class="card-desc">${escapeHtml(g?.name || "Sans groupe")} • Modifiée le ${escapeHtml(c.updatedAt || c.createdAt || "")}</p>
+          </div>
+          <span class="badge">${(c.revisions || []).length} révision(s)</span>
+        </div>
+        <div class="card-body-md msg-body" style="max-height:160px;overflow:hidden;margin-bottom:12px;">${renderMarkdownSafe(c.content)}</div>
+        <div class="chip-list">${(c.tags || []).map(t => `<span class="chip">${escapeHtml(t)}</span>`).join("")}</div>
+        <div class="row">
+          <button class="btn btn-sm btn-primary" data-a="edit">Ouvrir / Modifier</button>
+          <button class="btn btn-sm" data-a="rev">Révisions</button>
+          <button class="btn btn-sm" data-a="pdf">PDF</button>
+          <button class="btn btn-sm btn-danger" data-a="del">Supprimer</button>
+        </div>
+      `;
+      el.querySelector('[data-a="edit"]').onclick = () => openCardEditor(c);
+      el.querySelector('[data-a="rev"]').onclick = () => openCardRevisions(c);
+      el.querySelector('[data-a="pdf"]').onclick = () => printToPdf(c.title, c.content);
+      el.querySelector('[data-a="del"]').onclick = () => {
+        openModal({
+          title: "Supprimer cette fiche ?",
+          bodyHtml: `<p class="card-desc">${escapeHtml(c.title)}</p>`,
+          buttons: [
+            { label: "Annuler", onClick: closeModal },
+            {
+              label: "Supprimer", className: "btn btn-danger",
+              onClick: async () => {
+                await DataStore.remove("cards", c.id);
+                await logAudit("FICHE", `Supprimée : ${c.title}`);
+                closeModal();
+                renderLibrary();
+              }
+            }
+          ]
+        });
+      };
+      box.appendChild(el);
+    });
+  }
+
+  function openCardEditor(existing, prefillContent = "") {
+    const isEdit = !!existing;
+    const c = existing || { id: uid("card"), title: "", groupId: DataStore.data.groups[0]?.id || "", tags: [], sources: "", content: prefillContent, revisions: [] };
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="field"><label>Titre</label><input id="edTitle" class="input" value="${escapeHtml(c.title)}" /></div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Groupe</label>
+          <select id="edGroup" class="select">${DataStore.data.groups.map(g => `<option value="${escapeHtml(g.id)}" ${g.id === c.groupId ? "selected" : ""}>${escapeHtml(g.name)}</option>`).join("")}</select>
+        </div>
+        <div class="field"><label>Tags (séparés par virgule)</label><input id="edTags" class="input" value="${escapeHtml((c.tags || []).join(", "))}" /></div>
+      </div>
+      <div class="field"><label>Sources / références</label><input id="edSrc" class="input" value="${escapeHtml(c.sources || "")}" /></div>
+      <div class="field"><label>Contenu (Markdown)</label><textarea id="edContent" class="textarea" style="min-height:220px;">${escapeHtml(c.content)}</textarea></div>
+    `;
+    openModal({
+      title: isEdit ? "Modifier la fiche" : "Nouvelle fiche",
+      bodyEl: wrap,
+      buttons: [
+        { label: "Annuler", onClick: closeModal },
+        {
+          label: "Enregistrer", className: "btn btn-primary",
+          onClick: async () => {
+            const title = wrap.querySelector("#edTitle").value.trim() || "Fiche sans titre";
+            const content = wrap.querySelector("#edContent").value;
+            const revs = Array.isArray(c.revisions) ? c.revisions.slice() : [];
+            if (isEdit && c.content !== content) {
+              revs.unshift({ ts: nowMs(), author: "Utilisateur", prevContent: c.content });
+            }
+            const updated = {
+              ...c,
+              title,
+              groupId: wrap.querySelector("#edGroup").value,
+              tags: wrap.querySelector("#edTags").value.split(",").map(s => s.trim()).filter(Boolean),
+              sources: wrap.querySelector("#edSrc").value.trim(),
+              content,
+              revisions: revs.slice(0, 20),
+              createdAt: c.createdAt || nowMs(),
+              updatedAt: nowMs()
+            };
+            await DataStore.put("cards", updated);
+            await logAudit("FICHE", `${isEdit ? "Modifiée" : "Créée"} : ${title}`);
+            closeModal();
+            if (currentView === "library") renderLibrary();
+            toast("Fiche enregistrée");
+            StorageGuard.requestOnceAfterUserAction();
+          }
+        }
+      ]
+    });
+  }
+
+  async function applyContentToCard(cardId, newContent, author) {
+    const c = DataStore.data.cards.find(x => x.id === cardId);
+    if (!c) { toast("Fiche cible introuvable."); return; }
+    const revs = Array.isArray(c.revisions) ? c.revisions.slice() : [];
+    revs.unshift({ ts: nowMs(), author, prevContent: c.content });
+    c.content = `${c.content}\n\n---\n**Mise à jour (${author} — ${nowMs()})**\n\n${newContent}`;
+    c.revisions = revs.slice(0, 20);
+    c.updatedAt = nowMs();
+    await DataStore.put("cards", c);
+    await logAudit("FICHE", `Mise à jour par ${author} : ${c.title}`);
+    toast(`Fiche « ${c.title} » mise à jour (révision sauvegardée)`);
+  }
+
+  function openUpdateCardPicker(text, author) {
+    if (!DataStore.data.cards.length) { toast("Aucune fiche dans la Bibliothèque."); return; }
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `<div class="field"><label>Fiche à mettre à jour</label><select id="pkCard" class="select">${DataStore.data.cards.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join("")}</select></div>`;
+    openModal({
+      title: "Mettre à jour une fiche",
+      bodyEl: wrap,
+      buttons: [
+        { label: "Annuler", onClick: closeModal },
+        {
+          label: "Ajouter à la fiche", className: "btn btn-primary",
+          onClick: async () => {
+            await applyContentToCard(wrap.querySelector("#pkCard").value, text, author);
+            closeModal();
+          }
+        }
+      ]
+    });
+  }
+
+  function openCardRevisions(card) {
+    const revs = card.revisions || [];
+    const body = document.createElement("div");
+    if (!revs.length) {
+      body.innerHTML = `<p class="card-desc">Aucune révision antérieure enregistrée.</p>`;
+    } else {
+      revs.forEach((r, idx) => {
+        const d = document.createElement("div");
+        d.className = "agent-item";
+        d.innerHTML = `
+          <div class="agent-head">
+            <strong>${escapeHtml(r.ts)} — ${escapeHtml(r.author)}</strong>
+            <button class="btn btn-sm" data-restore="${idx}">Annuler cette modification</button>
+          </div>
+          <pre class="code-out" style="max-height:140px;">${escapeHtml((r.prevContent || "").slice(0, 400))}</pre>
+        `;
+        d.querySelector("[data-restore]").onclick = async () => {
+          card.content = r.prevContent;
+          card.updatedAt = nowMs();
+          await DataStore.put("cards", card);
+          await logAudit("FICHE", `Révision restaurée : ${card.title}`);
+          closeModal();
+          renderLibrary();
+          toast("Version antérieure restaurée");
+        };
+        body.appendChild(d);
+      });
+    }
+    openModal({
+      title: `Historique — ${card.title}`,
+      bodyEl: body,
+      buttons: [{ label: "Fermer", onClick: closeModal }]
+    });
+  }
+
+  /* =====================================================================
+     10. VUE GROUPES & AGENTS DYNAMIQUES (1 À 20 AGENTS CHOISIS PAR L'UTILISATEUR)
+     ===================================================================== */
+  function renderGroups() {
+    const box = document.getElementById("groupsList");
+    if (!DataStore.data.groups.length) {
+      box.innerHTML = `<div class="empty-state"><h3>Aucun groupe</h3><p class="card-desc">Créez un groupe ou une tâche du jour et choisissez librement le nombre d'agents.</p></div>`;
+      return;
+    }
+    box.innerHTML = "";
+    const conns = Connectors.list();
+    const cards = DataStore.data.cards;
+
+    DataStore.data.groups.forEach(g => {
+      const cardEl = document.createElement("div");
+      cardEl.className = "card";
+      const count = (g.agents || []).length;
+
+      cardEl.innerHTML = `
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">${escapeHtml(g.name)}</h2>
+            <p class="card-desc">${escapeHtml(g.date || "")} • ${escapeHtml(g.objective || "")}</p>
+          </div>
+          <div class="row">
+            <span class="badge accent">${count} agent(s)</span>
+            <button class="btn btn-sm btn-danger" data-g="del">Supprimer</button>
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:12px;">
+          <div class="row">
+            <span style="font-size:0.9em;color:var(--text-2);font-weight:600;">Nombre d'agents :</span>
+            <div class="stepper">
+              <button class="btn btn-sm" style="min-height:38px;padding:0 12px;" data-g="minus">−</button>
+              <input type="number" min="1" max="20" value="${count}" data-g="countInput" aria-label="Nombre d'agents" />
+              <button class="btn btn-sm" style="min-height:38px;padding:0 12px;" data-g="plus">+</button>
+            </div>
+            <button class="btn btn-sm" data-g="applyCount">Ajuster</button>
+          </div>
+          <div class="row">
+            <label class="row" style="font-size:0.85em;cursor:pointer;">
+              <input type="checkbox" checked data-g="chain" style="width:18px;height:18px;" />
+              <span>Chaîner les sorties</span>
+            </label>
+            <button class="btn btn-primary btn-sm" data-g="runAll">Lancer tout le groupe</button>
+          </div>
+        </div>
+
+        <div data-g="agentsWrap"></div>
+      `;
+
+      const inp = cardEl.querySelector('[data-g="countInput"]');
+      cardEl.querySelector('[data-g="minus"]').onclick = () => { inp.value = Math.max(1, Number(inp.value) - 1); };
+      cardEl.querySelector('[data-g="plus"]').onclick = () => { inp.value = Math.min(20, Number(inp.value) + 1); };
+      cardEl.querySelector('[data-g="applyCount"]').onclick = async () => {
+        const target = Math.max(1, Math.min(20, parseInt(inp.value, 10) || 1));
+        g.agents = g.agents || [];
+        while (g.agents.length < target) {
+          g.agents.push({
+            id: uid("ag"),
+            name: `Agent ${g.agents.length + 1}`,
+            role: "Définissez la consigne de cet agent.",
+            connectorId: "",
+            mcpTool: "",
+            mcpArgs: "{}",
+            action: "propose",
+            targetCardId: "",
+            lastStatus: "non_execute",
+            lastOutput: "",
+            lastError: "",
+            lastMeta: ""
+          });
+        }
+        if (g.agents.length > target) g.agents = g.agents.slice(0, target);
+        g.updatedAt = nowMs();
+        await DataStore.put("groups", g);
+        await logAudit("AGENT", `Groupe « ${g.name} » ajusté à ${target} agent(s)`);
+        renderGroups();
+      };
+
+      cardEl.querySelector('[data-g="del"]').onclick = () => {
+        openModal({
+          title: "Supprimer ce groupe ?",
+          bodyHtml: `<p class="card-desc">${escapeHtml(g.name)}</p>`,
+          buttons: [
+            { label: "Annuler", onClick: closeModal },
+            {
+              label: "Supprimer", className: "btn btn-danger",
+              onClick: async () => {
+                await DataStore.remove("groups", g.id);
+                closeModal();
+                renderGroups();
+              }
+            }
+          ]
+        });
+      };
+
+      cardEl.querySelector('[data-g="runAll"]').onclick = async () => {
+        const chain = cardEl.querySelector('[data-g="chain"]').checked;
+        let prevOutput = "";
+        for (const ag of g.agents) {
+          const res = await runSingleAgent(g, ag, prevOutput);
+          if (!res.ok) { toast(`Arrêt sur ${ag.name} : ${res.error}`); break; }
+          if (chain) prevOutput = res.text;
+        }
+        renderGroups();
+      };
+
+      const aWrap = cardEl.querySelector('[data-g="agentsWrap"]');
+      (g.agents || []).forEach((ag, idx) => {
+        const conn = Connectors.get(ag.connectorId);
+        const agEl = document.createElement("div");
+        agEl.className = "agent-item";
+        const statusHtml = ag.lastStatus === "ok"
+          ? `<span class="badge ok">${escapeHtml(ag.lastMeta || "Exécuté")}</span>`
+          : ag.lastStatus === "error"
+            ? `<span class="badge err">Erreur</span>`
+            : `<span class="badge">Non exécuté</span>`;
+
+        agEl.innerHTML = `
+          <div class="agent-head">
+            <div>
+              <strong>${escapeHtml(ag.name)}</strong>
+              ${statusHtml}
+            </div>
+            <div class="row">
+              <button class="btn btn-primary btn-sm" data-a="run">Exécuter cet agent</button>
+              <button class="btn btn-sm" data-a="edit">Configurer</button>
+              <button class="btn btn-sm" data-a="dup">Dupliquer</button>
+              <button class="btn btn-sm btn-danger" data-a="del">Retirer</button>
+            </div>
+          </div>
+          <div style="font-size:0.88em;color:var(--text-2);margin-bottom:8px;">
+            ${escapeHtml(ag.role)} • <strong>Connecteur :</strong> ${escapeHtml(conn ? conn.name : "Aucun assigné")}
+          </div>
+          ${ag.lastStatus === "error" && ag.lastError ? `<div class="alert-box err">${escapeHtml(ag.lastError)}</div>` : ""}
+          ${ag.lastOutput ? `
+            <pre class="code-out">${escapeHtml(ag.lastOutput)}</pre>
+            <div class="row" style="margin-top:8px;">
+              ${ag.targetCardId ? `<button class="btn btn-sm" data-out="apply">Appliquer à la fiche</button>` : ""}
+              <button class="btn btn-sm" data-out="newcard">Créer nouvelle fiche</button>
+              <button class="btn btn-sm" data-out="fwd">Transférer vers connecteur</button>
+              <button class="btn btn-sm" data-out="copy">Copier</button>
+              <button class="btn btn-sm" data-out="md">Télécharger MD</button>
+            </div>
+          ` : ""}
+        `;
+
+        agEl.querySelector('[data-a="run"]').onclick = async () => {
+          toast(`Exécution de ${ag.name}...`);
+          await runSingleAgent(g, ag, "");
+          renderGroups();
+        };
+        agEl.querySelector('[data-a="edit"]').onclick = () => openAgentEditor(g, ag);
+        agEl.querySelector('[data-a="dup"]').onclick = async () => {
+          g.agents.splice(idx + 1, 0, { ...ag, id: uid("ag"), name: `${ag.name} (copie)`, lastStatus: "non_execute", lastOutput: "", lastError: "" });
+          await DataStore.put("groups", g);
+          renderGroups();
+        };
+        agEl.querySelector('[data-a="del"]').onclick = async () => {
+          if (g.agents.length <= 1) { toast("Gardez au moins 1 agent dans le groupe."); return; }
+          g.agents = g.agents.filter(x => x.id !== ag.id);
+          await DataStore.put("groups", g);
+          renderGroups();
+        };
+
+        const applyBtn = agEl.querySelector('[data-out="apply"]');
+        if (applyBtn) applyBtn.onclick = () => applyContentToCard(ag.targetCardId, ag.lastOutput, ag.name);
+        const ncBtn = agEl.querySelector('[data-out="newcard"]');
+        if (ncBtn) ncBtn.onclick = () => openCardEditor(null, ag.lastOutput);
+        const fwBtn = agEl.querySelector('[data-out="fwd"]');
+        if (fwBtn) fwBtn.onclick = () => openForwardModal(ag.lastOutput);
+        const cpBtn = agEl.querySelector('[data-out="copy"]');
+        if (cpBtn) cpBtn.onclick = () => copyText(ag.lastOutput);
+        const mdBtn = agEl.querySelector('[data-out="md"]');
+        if (mdBtn) mdBtn.onclick = () => downloadFile(`${ag.name.replace(/[^a-z0-9]+/gi, "_")}.md`, ag.lastOutput, "text/markdown");
+
+        aWrap.appendChild(agEl);
+      });
+
+      box.appendChild(cardEl);
+    });
+  }
+
+  async function runSingleAgent(group, agent, previousOutput) {
+    const conn = Connectors.get(agent.connectorId);
+    if (!conn) {
+      agent.lastStatus = "error";
+      agent.lastError = "Aucun connecteur assigné à cet agent. Cliquez sur « Configurer ».";
+      await DataStore.put("groups", group);
+      return { ok: false, error: agent.lastError };
+    }
+    const targetCard = DataStore.data.cards.find(c => c.id === agent.targetCardId);
+    const promptParts = [`[GROUPE: ${group.name}]\nObjectif: ${group.objective || ""}`];
+    if (targetCard) promptParts.push(`[FICHE LIÉE: ${targetCard.title}]\n${targetCard.content}`);
+    if (previousOutput) promptParts.push(`[SORTIE DE L'AGENT PRÉCÉDENT]\n${previousOutput}`);
+    const prompt = promptParts.join("\n\n");
+
+    let mcpArgs = {};
+    if (conn.type === "mcp") {
+      try { mcpArgs = JSON.parse(agent.mcpArgs || "{}"); } catch {}
+      if (!Object.keys(mcpArgs).length) mcpArgs = { query: prompt, prompt };
+    }
+
+    const res = await executeConnector(conn, {
+      systemPrompt: agent.role || "",
+      prompt,
+      title: `${group.name} — ${agent.name}`,
+      group: group.name,
+      mcpTool: agent.mcpTool || "",
+      mcpArgs
+    });
+
+    if (!res.ok) {
+      agent.lastStatus = "error";
+      agent.lastError = res.status ? `HTTP ${res.status} : ${res.error}` : res.error;
+      await DataStore.put("groups", group);
+      await logAudit("AGENT", `Échec ${agent.name} (${group.name})`, agent.lastError);
+      return { ok: false, error: agent.lastError };
+    }
+
+    agent.lastStatus = "ok";
+    agent.lastError = "";
+    agent.lastOutput = res.text;
+    agent.lastMeta = `${res.model} • ${res.ms} ms`;
+    await DataStore.put("groups", group);
+    await logAudit("AGENT", `Exécuté ${agent.name} (${group.name})`, agent.lastMeta);
+
+    if (agent.action === "new_card") {
+      await DataStore.put("cards", {
+        id: uid("card"),
+        title: `${agent.name} — ${group.name}`,
+        groupId: group.id,
+        tags: ["agent", group.name],
+        sources: agent.lastMeta,
+        content: res.text,
+        createdAt: nowMs(),
+        updatedAt: nowMs(),
+        revisions: []
+      });
+    } else if (agent.action === "update_card" && agent.targetCardId) {
+      await applyContentToCard(agent.targetCardId, res.text, agent.name);
+    }
+    return { ok: true, text: res.text };
+  }
+
+  function openGroupModal() {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="field"><label>Nom du groupe / tâche</label><input id="ngName" class="input" placeholder="Ex: Veille du jour, Cours HEC..." /></div>
+      <div class="grid-2">
+        <div class="field"><label>Date</label><input id="ngDate" class="input" type="date" value="${todayIso()}" /></div>
+        <div class="field"><label>Nombre initial d'agents (1 à 20)</label><input id="ngCount" class="input" type="number" min="1" max="20" value="2" /></div>
+      </div>
+      <div class="field"><label>Consigne globale / objectif du jour</label><textarea id="ngObj" class="textarea"></textarea></div>
+    `;
+    openModal({
+      title: "Nouveau groupe / tâche du jour",
+      bodyEl: wrap,
+      buttons: [
+        { label: "Annuler", onClick: closeModal },
+        {
+          label: "Créer", className: "btn btn-primary",
+          onClick: async () => {
+            const name = wrap.querySelector("#ngName").value.trim() || "Nouveau groupe";
+            const count = Math.max(1, Math.min(20, parseInt(wrap.querySelector("#ngCount").value, 10) || 1));
+            const agents = [];
+            for (let i = 1; i <= count; i++) {
+              agents.push({
+                id: uid("ag"),
+                name: `Agent ${i}`,
+                role: "Consigne à définir.",
+                connectorId: "",
+                mcpTool: "",
+                mcpArgs: "{}",
+                action: "propose",
+                targetCardId: "",
+                lastStatus: "non_execute",
+                lastOutput: "",
+                lastError: "",
+                lastMeta: ""
+              });
+            }
+            await DataStore.put("groups", {
+              id: uid("grp"),
+              name,
+              date: wrap.querySelector("#ngDate").value,
+              objective: wrap.querySelector("#ngObj").value.trim(),
+              agents,
+              updatedAt: nowMs()
+            });
+            await logAudit("AGENT", `Groupe créé : ${name} (${count} agent(s))`);
+            closeModal();
+            renderGroups();
+          }
+        }
+      ]
+    });
+  }
+
+  function openAgentEditor(group, agent) {
+    const conns = Connectors.list();
+    const cards = DataStore.data.cards;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="field"><label>Nom de l'agent</label><input id="eaName" class="input" value="${escapeHtml(agent.name)}" /></div>
+      <div class="field"><label>Rôle / Consigne (prompt système)</label><textarea id="eaRole" class="textarea">${escapeHtml(agent.role || "")}</textarea></div>
+      <div class="field">
+        <label>Connecteur assigné</label>
+        <select id="eaConn" class="select">
+          <option value="">-- Aucun --</option>
+          ${conns.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === agent.connectorId ? "selected" : ""}>${escapeHtml(c.name)} (${escapeHtml(c.type)})</option>`).join("")}
+        </select>
+      </div>
+      <div class="field" id="eaMcpWrap" style="display:none;">
+        <label>Outil MCP &amp; arguments JSON</label>
+        <input id="eaMcpTool" class="input" value="${escapeHtml(agent.mcpTool || "")}" placeholder="Nom de l'outil MCP" style="margin-bottom:8px;" />
+        <textarea id="eaMcpArgs" class="textarea" style="min-height:70px;font-family:var(--kv-mono);">${escapeHtml(agent.mcpArgs || "{}")}</textarea>
+      </div>
+      <div class="field">
+        <label>Action sur le résultat</label>
+        <select id="eaAction" class="select">
+          <option value="propose">Proposer une modification (validation manuelle)</option>
+          <option value="new_card">Créer une nouvelle fiche automatiquement</option>
+          <option value="update_card">Mettre à jour la fiche liée (avec révision)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Fiche cible optionnelle</label>
+        <select id="eaCard" class="select">
+          <option value="">-- Aucune --</option>
+          ${cards.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === agent.targetCardId ? "selected" : ""}>${escapeHtml(c.title)}</option>`).join("")}
+        </select>
+      </div>
+    `;
+    wrap.querySelector("#eaAction").value = agent.action || "propose";
+    const toggleMcp = () => {
+      const c = Connectors.get(wrap.querySelector("#eaConn").value);
+      wrap.querySelector("#eaMcpWrap").style.display = (c && c.type === "mcp") ? "block" : "none";
+    };
+    wrap.querySelector("#eaConn").onchange = toggleMcp;
+    toggleMcp();
+
+    openModal({
+      title: `Configurer — ${agent.name}`,
+      bodyEl: wrap,
+      buttons: [
+        { label: "Annuler", onClick: closeModal },
+        {
+          label: "Enregistrer", className: "btn btn-primary",
+          onClick: async () => {
+            agent.name = wrap.querySelector("#eaName").value.trim() || agent.name;
+            agent.role = wrap.querySelector("#eaRole").value.trim();
+            agent.connectorId = wrap.querySelector("#eaConn").value;
+            agent.mcpTool = wrap.querySelector("#eaMcpTool").value.trim();
+            agent.mcpArgs = wrap.querySelector("#eaMcpArgs").value.trim() || "{}";
+            agent.action = wrap.querySelector("#eaAction").value;
+            agent.targetCardId = wrap.querySelector("#eaCard").value;
+            await DataStore.put("groups", group);
+            closeModal();
+            renderGroups();
+          }
+        }
+      ]
+    });
+  }
+
+  /* =====================================================================
+     11. PARAMÈTRES, AUDIT & DIAGNOSTIC RÉEL
+     ===================================================================== */
+  function renderAudit() {
+    const body = document.getElementById("auditBody");
+    const rows = DataStore.data.audit.slice().sort((a, b) => (b.ts || "").localeCompare(a.ts || ""));
+    if (!rows.length) {
+      body.innerHTML = `<tr><td colspan="3" style="color:var(--muted);">Aucun événement enregistré.</td></tr>`;
+      return;
+    }
+    body.innerHTML = rows.slice(0, 150).map(r => {
+      const cls = r.category === "ERREUR" ? "err" : r.category === "CONNECTEUR" ? "accent" : "";
+      return `<tr><td style="white-space:nowrap;font-family:var(--kv-mono);">${escapeHtml(r.ts)}</td><td><span class="badge ${cls}">${escapeHtml(r.category)}</span></td><td>${escapeHtml(r.detail)}</td></tr>`;
+    }).join("");
+  }
+
+  async function runRealDiagnostic() {
+    const out = document.getElementById("diagOut");
+    out.innerHTML = `<div class="alert-box">Vérification réelle en cours...</div>`;
+    const checks = [];
+
+    // 1. HTTPS
+    checks.push({
+      label: "Protocole HTTPS",
+      status: location.protocol === "https:" ? "OK" : "Attention",
+      detail: location.protocol === "https:" ? `Actif (${location.origin})` : `Protocole ${location.protocol} (certaines URL externes ou fonctions crypto requièrent HTTPS)`
+    });
+
+    // 2. localStorage
+    try {
+      localStorage.setItem("_kv_test", "1");
+      localStorage.removeItem("_kv_test");
+      checks.push({ label: "localStorage", status: "OK", detail: "Lecture et écriture fonctionnelles" });
+    } catch (e) {
+      checks.push({ label: "localStorage", status: "Erreur", detail: e.message });
+    }
+
+    // 3. IndexedDB
+    checks.push({
+      label: "IndexedDB (kivinos_db_v2)",
+      status: DataStore.db && !DataStore.usingFallback ? "OK" : "Attention",
+      detail: DataStore.db && !DataStore.usingFallback ? "Base active et opérationnelle" : "Repli automatique sur localStorage actif"
+    });
+
+    // 4. Chargement effectif de ./icon.svg
+    try {
+      const r = await fetch("./icon.svg", { cache: "no-store" });
+      checks.push({
+        label: "Logo ./icon.svg",
+        status: r.ok ? "OK" : "Attention",
+        detail: r.ok ? `Chargé (HTTP ${r.status})` : `Introuvable (HTTP ${r.status}) — le monogramme K s'affiche en secours`
+      });
+    } catch {
+      checks.push({ label: "Logo ./icon.svg", status: "Attention", detail: "Non accessible depuis cet aperçu local" });
+    }
+
+    // 5. Connecteurs & données
+    const conns = Connectors.list();
+    const verified = conns.filter(c => c.status === "verified").length;
+    checks.push({
+      label: "Connecteurs",
+      status: conns.length ? "OK" : "Attention",
+      detail: `${conns.length} configuré(s), ${verified} vérifié(s) par requête réelle`
+    });
+    const totalAgents = DataStore.data.groups.reduce((acc, g) => acc + (g.agents || []).length, 0);
+    checks.push({
+      label: "Données locales",
+      status: "OK",
+      detail: `${DataStore.data.cards.length} fiche(s), ${DataStore.data.groups.length} groupe(s), ${totalAgents} agent(s)`
+    });
+
+    // 6. Clés API : chiffrées ou en clair ?
+    const plainKeys = Vault.isEnabled() ? 0 : readConnectorsRaw().filter(c => hasAnySecret(pickSecrets(c))).length;
+    checks.push({
+      label: "Clés API",
+      status: Vault.isEnabled() || plainKeys === 0 ? "OK" : "Attention",
+      detail: Vault.isEnabled()
+        ? `Chiffrées dans le coffre AES-GCM 256 (${Vault.isUnlocked() ? "déverrouillé pour cette session" : "verrouillé"})`
+        : plainKeys
+          ? `${plainKeys} connecteur(s) avec une clé en clair — activez le coffre dans Paramètres → Sécurité & stockage`
+          : "Aucune clé enregistrée"
+    });
+
+    // 7. Politique de sécurité du contenu
+    const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+    checks.push({
+      label: "Politique de sécurité (CSP)",
+      status: cspMeta ? "OK" : "Attention",
+      detail: cspMeta ? "Active : scripts limités aux fichiers de KIVINOS, appels réseau limités à https:// et localhost" : "Absente"
+    });
+
+    // 8. Stockage persistant & sauvegarde
+    const st = await StorageGuard.status();
+    checks.push({
+      label: "Stockage persistant",
+      status: st.persisted ? "OK" : "Attention",
+      detail: !st.supported
+        ? "Non pris en charge par ce navigateur — exportez régulièrement vos données"
+        : st.persisted
+          ? "Accordé : le navigateur ne doit pas effacer vos données de lui-même"
+          : "Non accordé : le navigateur peut effacer les données (manque d'espace, ou Safari après 7 jours sans visite si l'app n'est pas installée)"
+    });
+    const days = StorageGuard.daysSinceBackup();
+    checks.push({
+      label: "Dernière sauvegarde",
+      status: days !== null && days < BACKUP_REMINDER_DAYS ? "OK" : "Attention",
+      detail: days === null ? "Aucune sauvegarde exportée sur ce navigateur" : `Il y a ${days} jour(s)`
+    });
+
+    // 9. Mode hors ligne
+    const swActive = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+    checks.push({
+      label: "Mode hors ligne (service worker)",
+      status: swActive ? "OK" : "Attention",
+      detail: swActive ? "Actif : l'interface et pdf.js restent disponibles sans connexion" : "Inactif (première visite, navigation privée ou page non HTTPS)"
+    });
+
+    out.innerHTML = checks.map(c => {
+      const cls = c.status === "OK" ? "ok" : c.status === "Attention" ? "warn" : "err";
+      return `<div class="alert-box ${cls}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><div><strong>${escapeHtml(c.label)}</strong><div style="font-size:0.88em;">${escapeHtml(c.detail)}</div></div><span class="badge ${cls}">${escapeHtml(c.status)}</span></div>`;
+    }).join("");
+    await logAudit("EXPORT", "Diagnostic réel exécuté", `${checks.filter(x => x.status === "OK").length}/${checks.length} OK`);
+  }
+
+  /* =====================================================================
+     11 bis. STOCKAGE PROTÉGÉ, SAUVEGARDES & PANNEAU SÉCURITÉ
+     ===================================================================== */
+  const StorageGuard = {
+    supported() {
+      return !!(navigator.storage && navigator.storage.persist && navigator.storage.persisted);
+    },
+    async status() {
+      const out = { supported: this.supported(), persisted: false, usage: null, quota: null };
+      if (!out.supported) return out;
+      try { out.persisted = await navigator.storage.persisted(); } catch {}
+      try {
+        if (navigator.storage.estimate) {
+          const e = await navigator.storage.estimate();
+          out.usage = e.usage ?? null;
+          out.quota = e.quota ?? null;
+        }
+      } catch {}
+      return out;
+    },
+    async request() {
+      if (!this.supported()) return false;
+      try {
+        localStorage.setItem(LS_PERSIST_ASKED, nowMs());
+        return await navigator.storage.persist();
+      } catch { return false; }
+    },
+    /* Demandé une seule fois, juste après une action de l'utilisateur
+       (enregistrer une fiche ou un connecteur), jamais au démarrage. */
+    async requestOnceAfterUserAction() {
+      if (!this.supported() || localStorage.getItem(LS_PERSIST_ASKED)) return;
+      if (await navigator.storage.persisted().catch(() => false)) return;
+      const granted = await this.request();
+      await logAudit("STOCKAGE", granted
+        ? "Stockage persistant accordé par le navigateur"
+        : "Stockage persistant non accordé : le navigateur peut effacer les données en cas de besoin");
+    },
+    daysSinceBackup() {
+      const t = Date.parse(localStorage.getItem(LS_LAST_BACKUP) || "");
+      return isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000);
+    },
+    isInstalled() {
+      return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    },
+    userCardCount() {
+      return DataStore.data.cards.filter(c => c.id !== "card_exemple").length;
+    },
+    backupDue() {
+      if (!this.userCardCount()) return false;
+      const d = this.daysSinceBackup();
+      return d === null || d >= BACKUP_REMINDER_DAYS;
+    }
+  };
+
+  function formatBytes(n) {
+    if (n === null || n === undefined) return "inconnu";
+    if (n < 1024) return `${n} o`;
+    if (n < 1048576) return `${(n / 1024).toFixed(1)} Ko`;
+    if (n < 1073741824) return `${(n / 1048576).toFixed(1)} Mo`;
+    return `${(n / 1073741824).toFixed(2)} Go`;
+  }
+
+  async function exportBackup(includeKeys) {
+    if (includeKeys && Vault.isEnabled() && !Vault.isUnlocked()) {
+      const unlocked = await requestVaultUnlock("Pour inclure vos clés dans l'export, déverrouillez le coffre.");
+      if (!unlocked) { toast("Export annulé."); return; }
+    }
+    const conns = Connectors.list().map(c => {
+      const copy = { ...c };
+      delete copy.sealed;
+      // Sans les clés : on retire aussi les en-têtes HTTP, qui contiennent souvent « Authorization ».
+      if (!includeKeys) SECRET_FIELDS.forEach(f => { delete copy[f]; });
+      return copy;
+    });
+    const payload = {
+      app: "KIVINOS",
+      exportedAt: nowMs(),
+      keysIncluded: includeKeys,
+      connectors: conns,
+      data: DataStore.data
+    };
+    downloadFile(`kivinos-sauvegarde-${todayIso()}.json`, JSON.stringify(payload, null, 2), "application/json");
+    localStorage.setItem(LS_LAST_BACKUP, new Date().toISOString());
+    await logAudit("EXPORT", `Sauvegarde JSON exportée (clés incluses : ${includeKeys ? "oui" : "non"})`);
+    toast(includeKeys ? "Sauvegarde téléchargée — attention, elle contient vos clés en clair" : "Sauvegarde téléchargée");
+    if (currentView === "library") renderBackupBanner();
+    if (currentView === "settings" && currentTab === "security") renderSecurityPanel();
+  }
+
+  function renderBackupBanner() {
+    const box = document.getElementById("libBackupBanner");
+    if (!box) return;
+    if (!StorageGuard.backupDue()) { box.innerHTML = ""; return; }
+    const d = StorageGuard.daysSinceBackup();
+    box.innerHTML = `
+      <div class="alert-box warn" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 0;">
+        <div><strong>${d === null ? "Aucune sauvegarde de vos fiches" : `Dernière sauvegarde il y a ${d} jour(s)`}</strong>
+        <div style="font-size:0.9em;">Vos fiches ne vivent que dans ce navigateur. Exportez-les régulièrement pour ne rien perdre.</div></div>
+        <button type="button" class="btn btn-sm btn-primary" data-backup="now">Exporter maintenant</button>
+      </div>`;
+    box.querySelector('[data-backup="now"]').onclick = () => exportBackup(false);
+  }
+
+  function openSettingsTab(tab) {
+    currentTab = tab;
+    setView("settings");
+    document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+    document.querySelectorAll(".settings-panel").forEach(p => { p.style.display = p.id === `tab-${tab}` ? "block" : "none"; });
+    if (tab === "audit") renderAudit();
+    if (tab === "security") renderSecurityPanel();
+  }
+
+  function openVaultPassphraseModal(mode) { // "enable" | "change"
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <p class="card-desc" style="margin-bottom:14px;">Choisissez une phrase secrète d'au moins 12 caractères, par exemple quatre mots sans lien entre eux. KIVINOS ne l'enregistre nulle part : si vous l'oubliez, il faudra ressaisir vos clés API.</p>
+      <div class="field"><label for="vpA">Phrase secrète</label><input id="vpA" class="input" type="password" autocomplete="new-password" /></div>
+      <div class="field"><label for="vpB">Confirmer la phrase secrète</label><input id="vpB" class="input" type="password" autocomplete="new-password" /></div>
+      <div id="vpErr"></div>`;
+    let busy = false;
+    openModal({
+      title: mode === "change" ? "Changer la phrase secrète" : "Chiffrer mes clés API",
+      bodyEl: wrap,
+      buttons: [
+        { label: "Annuler", onClick: closeModal },
+        {
+          label: mode === "change" ? "Changer la phrase secrète" : "Activer le chiffrement",
+          className: "btn btn-primary",
+          onClick: async () => {
+            if (busy) return;
+            const a = wrap.querySelector("#vpA").value;
+            const b = wrap.querySelector("#vpB").value;
+            const err = wrap.querySelector("#vpErr");
+            if (a.length < 12) { err.innerHTML = `<div class="alert-box err">La phrase secrète doit contenir au moins 12 caractères.</div>`; return; }
+            if (a !== b) { err.innerHTML = `<div class="alert-box err">Les deux saisies ne correspondent pas.</div>`; return; }
+            busy = true;
+            err.innerHTML = `<div class="alert-box">Chiffrement en cours...</div>`;
+            try {
+              if (mode === "change") await Vault.changePassphrase(a);
+              else await Vault.enable(a);
+              await logAudit("SECURITE", mode === "change" ? "Phrase secrète du coffre changée" : "Coffre à clés activé (AES-GCM 256, PBKDF2 600 000 itérations)");
+              closeModal();
+              renderSecurityPanel();
+              updateSidebarSummary();
+              toast(mode === "change" ? "Phrase secrète changée" : "Clés chiffrées : plus aucune clé en clair dans ce navigateur");
+            } catch (e) {
+              busy = false;
+              err.innerHTML = `<div class="alert-box err">${escapeHtml(e.message)}</div>`;
+            }
+          }
+        }
+      ]
+    });
+  }
+
+  async function renderSecurityPanel() {
+    updateSidebarSummary();
+    const box = document.getElementById("securityPanel");
+    if (!box) return;
+    const raw = readConnectorsRaw();
+    const protectedCount = raw.filter(c => c.sealed).length;
+    const plainCount = raw.filter(c => hasAnySecret(pickSecrets(c))).length;
+
+    let badge, text, buttons;
+    if (!Vault.isSupported()) {
+      badge = `<span class="badge warn">Indisponible</span>`;
+      text = "Le chiffrement nécessite une page servie en HTTPS (ou localhost). Ouvrez KIVINOS depuis son adresse GitHub Pages.";
+      buttons = "";
+    } else if (!Vault.isEnabled()) {
+      badge = `<span class="badge warn">Désactivé</span>`;
+      text = plainCount
+        ? `${plainCount} connecteur(s) ont une clé stockée en clair dans ce navigateur. Une extension ou un script malveillant exécuté sur cette page pourrait la lire. Le coffre la chiffre avec une phrase secrète que vous seul connaissez.`
+        : "Aucune clé n'est enregistrée pour l'instant. Activez le coffre dès maintenant : les clés que vous ajouterez seront chiffrées.";
+      buttons = `<button type="button" class="btn btn-primary" data-sec="enable">Chiffrer mes clés</button>`;
+    } else if (!Vault.isUnlocked()) {
+      badge = `<span class="badge accent">Activé — verrouillé</span>`;
+      text = `${protectedCount} connecteur(s) protégé(s) par AES-GCM 256. Les clés ne sont déchiffrées qu'en mémoire, le temps de la session.`;
+      buttons = `<button type="button" class="btn btn-primary" data-sec="unlock">Déverrouiller</button>`;
+    } else {
+      badge = `<span class="badge ok">Activé — déverrouillé</span>`;
+      text = `${protectedCount} connecteur(s) protégé(s) par AES-GCM 256. Le coffre se reverrouille à la fermeture ou au rechargement de la page.`;
+      buttons = `
+        <button type="button" class="btn" data-sec="lock">Verrouiller maintenant</button>
+        <button type="button" class="btn" data-sec="change">Changer la phrase secrète</button>
+        <button type="button" class="btn btn-danger" data-sec="disable">Désactiver le chiffrement</button>`;
+    }
+
+    const st = await StorageGuard.status();
+    const days = StorageGuard.daysSinceBackup();
+    const installed = StorageGuard.isInstalled();
+    const swActive = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+
+    box.innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Coffre à clés</h2>
+            <p class="card-desc">Chiffrement AES-GCM 256, clé dérivée de votre phrase secrète par PBKDF2-SHA256 (600 000 itérations). Protège les clés API, jetons et en-têtes HTTP des connecteurs.</p>
+          </div>
+          ${badge}
+        </div>
+        <p class="card-desc" style="margin:0 0 14px;">${escapeHtml(text)}</p>
+        <div class="row">${buttons}</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Stockage protégé</h2>
+            <p class="card-desc">Vos fiches vivent uniquement dans ce navigateur (IndexedDB).</p>
+          </div>
+          ${st.persisted ? `<span class="badge ok">Persistant</span>` : `<span class="badge warn">Non persistant</span>`}
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <tbody>
+              <tr><th>Protection contre l'effacement</th><td>${!st.supported ? "Non prise en charge par ce navigateur" : st.persisted ? "Accordée par le navigateur" : "Non accordée : le navigateur peut effacer les données s'il manque d'espace"}</td></tr>
+              <tr><th>Espace utilisé</th><td>${escapeHtml(formatBytes(st.usage))}${st.quota ? ` sur ${escapeHtml(formatBytes(st.quota))} disponibles` : ""}</td></tr>
+              <tr><th>Dernière sauvegarde</th><td>${days === null ? "Jamais sur ce navigateur" : `Il y a ${days} jour(s)`}</td></tr>
+              <tr><th>Application installée</th><td>${installed ? "Oui" : "Non"}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        ${installed ? "" : `<div class="alert-box warn">Sur iPhone, iPad et Mac, Safari efface les données d'un site après 7 jours d'utilisation sans visite de ce site. Une application installée n'est pas soumise à ce délai : dans Safari, touchez Partager puis « Sur l'écran d'accueil » (ou « Ajouter au Dock » sur Mac).</div>`}
+        <div class="row" style="margin-top:14px;">
+          ${st.supported && !st.persisted ? `<button type="button" class="btn" data-sec="persist">Demander la protection du stockage</button>` : ""}
+          <button type="button" class="btn btn-primary" data-sec="backup">Exporter une sauvegarde maintenant</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Mode hors ligne</h2>
+            <p class="card-desc">Le service worker garde l'interface et pdf.js en cache. Les appels aux modèles d'IA nécessitent toujours une connexion.</p>
+          </div>
+          ${swActive ? `<span class="badge ok">Actif</span>` : `<span class="badge warn">Inactif</span>`}
+        </div>
+        <div class="row"><button type="button" class="btn" data-sec="update">Rechercher une mise à jour</button></div>
+      </div>`;
+
+    const on = (k, fn) => { const b = box.querySelector(`[data-sec="${k}"]`); if (b) b.onclick = fn; };
+    on("enable", () => openVaultPassphraseModal("enable"));
+    on("change", () => openVaultPassphraseModal("change"));
+    on("unlock", async () => { if (await requestVaultUnlock()) renderSecurityPanel(); });
+    on("lock", async () => {
+      Vault.lock();
+      await logAudit("SECURITE", "Coffre à clés verrouillé manuellement");
+      renderSecurityPanel();
+      toast("Coffre verrouillé");
+    });
+    on("disable", () => {
+      openModal({
+        title: "Désactiver le chiffrement ?",
+        bodyHtml: `<p class="card-desc">Vos clés API seront de nouveau stockées en clair dans ce navigateur.</p>`,
+        buttons: [
+          { label: "Annuler", onClick: closeModal },
+          {
+            label: "Désactiver", className: "btn btn-danger",
+            onClick: async () => {
+              try {
+                Vault.disable();
+                await logAudit("SECURITE", "Coffre à clés désactivé : clés remises en clair");
+                closeModal();
+                renderSecurityPanel();
+                toast("Chiffrement désactivé");
+              } catch (e) { toast(e.message, 4500); }
+            }
+          }
+        ]
+      });
+    });
+    on("persist", async () => {
+      const granted = await StorageGuard.request();
+      await logAudit("STOCKAGE", granted ? "Stockage persistant accordé" : "Stockage persistant refusé par le navigateur");
+      toast(granted ? "Stockage protégé accordé" : "Le navigateur n'a pas accordé la protection (installez l'application ou utilisez-la plus souvent)", 4500);
+      renderSecurityPanel();
+    });
+    on("backup", () => exportBackup(false));
+    on("update", async () => {
+      if (!navigator.serviceWorker) { toast("Service worker non pris en charge"); return; }
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) { toast("Service worker inactif (page non HTTPS ?)"); return; }
+      await reg.update().catch(() => {});
+      toast(reg.waiting ? "Nouvelle version prête" : "Vous avez la dernière version");
+    });
+  }
+
+  /* =====================================================================
+     11 ter. SERVICE WORKER (MODE HORS LIGNE) & MISES À JOUR
+     ===================================================================== */
+  let swUpdateRequested = false;
+
+  function showUpdateBar(worker) {
+    if (document.getElementById("updateBar")) return;
+    const bar = document.createElement("div");
+    bar.id = "updateBar";
+    bar.className = "update-bar";
+    bar.innerHTML = `<span>Une nouvelle version de KIVINOS est disponible.</span><button type="button" class="btn btn-sm btn-primary">Mettre à jour</button>`;
+    bar.querySelector("button").onclick = () => {
+      swUpdateRequested = true;
+      worker.postMessage({ type: "SKIP_WAITING" });
+    };
+    document.body.appendChild(bar);
+  }
+
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    const okOrigin = location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+    if (!okOrigin) return;
+    // Rechargement uniquement quand l'utilisateur a demandé la mise à jour
+    // (jamais à la première installation, pour ne pas couper une saisie).
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!swUpdateRequested) return;
+      swUpdateRequested = false;
+      location.reload();
+    });
+    navigator.serviceWorker.register("./sw.js").then(reg => {
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener("statechange", () => {
+          if (nw.state === "installed" && navigator.serviceWorker.controller) showUpdateBar(nw);
+        });
+      });
+    }).catch(err => logAudit("ERREUR", "Service worker non enregistré", err.message));
+  }
+
+  /* =====================================================================
+     12. ÉVÉNEMENTS & DÉMARRAGE
+     ===================================================================== */
+  function bindEvents() {
+    document.getElementById("btnMenu").onclick = () => {
+      document.getElementById("sidebar").classList.add("open");
+      document.getElementById("backdrop").classList.add("open");
+    };
+    document.getElementById("btnCloseMenu").onclick = closeMenu;
+    document.getElementById("backdrop").onclick = closeMenu;
+    document.querySelectorAll(".nav-item").forEach(n => { n.onclick = () => setView(n.dataset.view); });
+
+    // Console
+    document.getElementById("conConnector").onchange = updateConsoleMcpTools;
+    document.getElementById("btnConSend").onclick = handleConsoleSend;
+    document.getElementById("conInput").onkeydown = (e) => {
+      if (e.key === "Enter" && !e.shiftKey && window.innerWidth > 900) { e.preventDefault(); handleConsoleSend(); }
+    };
+    document.getElementById("btnConNew").onclick = document.getElementById("btnTopNew").onclick = () => {
+      document.getElementById("conInput").value = "";
+      consoleAttachments = [];
+      renderConsoleAttachments();
+      toast("Prêt pour une nouvelle demande");
+    };
+    document.getElementById("btnConClear").onclick = () => {
+      openModal({
+        title: "Effacer l'historique de la Console ?",
+        bodyHtml: `<p class="card-desc">Les fiches de votre Bibliothèque ne seront pas supprimées.</p>`,
+        buttons: [
+          { label: "Annuler", onClick: closeModal },
+          {
+            label: "Effacer", className: "btn btn-danger",
+            onClick: async () => {
+              await DataStore.clearStore("chats");
+              closeModal();
+              renderConsole();
+            }
+          }
+        ]
+      });
+    };
+
+    document.getElementById("btnConFile").onclick = () => document.getElementById("conFileInput").click();
+    document.getElementById("conFileInput").onchange = async (e) => {
+      for (const file of e.target.files) {
+        if (file.name.toLowerCase().endsWith(".pdf")) {
+          toast(`Extraction PDF de ${file.name}...`);
+          try {
+            const res = await extractPdfText(file);
+            consoleAttachments.push({ kind: "file", id: uid("f"), name: `${file.name} (${res.pages} p.${res.truncated ? ", tronqué" : ""})`, text: res.text });
+          } catch (err) {
+            toast(err.message, 4500);
+            await logAudit("ERREUR", `PDF ${file.name}`, err.message);
+          }
+        } else {
+          let text = await file.text();
+          if (file.name.toLowerCase().endsWith(".html")) {
+            text = text.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+          }
+          consoleAttachments.push({ kind: "file", id: uid("f"), name: file.name, text: text.slice(0, 60000) });
+        }
+      }
+      e.target.value = "";
+      renderConsoleAttachments();
+    };
+
+    document.getElementById("btnConPickCard").onclick = () => {
+      if (!DataStore.data.cards.length) { toast("Aucune fiche dans la Bibliothèque."); return; }
+      const wrap = document.createElement("div");
+      DataStore.data.cards.forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = "btn";
+        btn.style.cssText = "width:100%;justify-content:flex-start;margin-bottom:8px;";
+        btn.textContent = c.title;
+        btn.onclick = () => {
+          consoleAttachments.push({ kind: "card", id: c.id, name: `Fiche: ${c.title}`, text: c.content });
+          renderConsoleAttachments();
+          closeModal();
+        };
+        wrap.appendChild(btn);
+      });
+      openModal({ title: "Attacher une fiche", bodyEl: wrap, buttons: [{ label: "Fermer", onClick: closeModal }] });
+    };
+
+    // Bibliothèque
+    document.getElementById("btnNewCard").onclick = () => openCardEditor(null);
+    document.getElementById("libSearch").oninput = renderLibrary;
+    document.getElementById("libGroupFilter").onchange = renderLibrary;
+
+    // Groupes & Connecteurs
+    document.getElementById("btnNewGroup").onclick = openGroupModal;
+    document.getElementById("btnAddConnector").onclick = () => openConnectorModal(null);
+
+    // Paramètres — onglets
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      b.onclick = () => {
+        currentTab = b.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x === b));
+        document.querySelectorAll(".settings-panel").forEach(p => p.style.display = p.id === `tab-${currentTab}` ? "block" : "none");
+        if (currentTab === "audit") renderAudit();
+        if (currentTab === "security") renderSecurityPanel();
+      };
+    });
+
+    // Raccourci depuis la vue Connecteurs vers le coffre à clés
+    const goSec = document.getElementById("btnGoSecurity");
+    if (goSec) goSec.onclick = () => openSettingsTab("security");
+
+    // Apparence & Logo
+    document.querySelectorAll("[data-theme-pick]").forEach(btn => { btn.onclick = () => applyTheme(btn.dataset.themePick); });
+    document.getElementById("fontSizeSelect").onchange = (e) => applyFontSize(e.target.value);
+    document.getElementById("btnImportLogo").onclick = () => document.getElementById("logoFileInput").click();
+    document.getElementById("logoFileInput").onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        localStorage.setItem(LS_LOGO, reader.result);
+        renderAllLogos();
+        toast("Logo personnalisé enregistré");
+      };
+      reader.readAsDataURL(f);
+      e.target.value = "";
+    };
+    document.getElementById("btnResetLogo").onclick = () => {
+      localStorage.removeItem(LS_LOGO);
+      renderAllLogos();
+      toast("Logo réinitialisé sur ./icon.svg");
+    };
+
+    // Audit
+    document.getElementById("btnAuditExport").onclick = () => {
+      downloadFile("kivinos-audit.json", JSON.stringify(DataStore.data.audit, null, 2), "application/json");
+      toast("Journal d'audit exporté");
+    };
+    document.getElementById("btnAuditClear").onclick = async () => {
+      await DataStore.clearStore("audit");
+      renderAudit();
+      toast("Journal vidé");
+    };
+
+    // Diagnostic & Sauvegarde
+    document.getElementById("btnRunDiag").onclick = runRealDiagnostic;
+    document.getElementById("btnExportJson").onclick = () => exportBackup(document.getElementById("chkIncludeKeys").checked);
+    document.getElementById("btnImportJson").onclick = () => document.getElementById("importJsonInput").click();
+    document.getElementById("importJsonInput").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        if (!parsed.data) throw new Error("Format de sauvegarde invalide.");
+        openModal({
+          title: "Importer cette sauvegarde ?",
+          bodyHtml: `<p class="card-desc">Remplace ou fusionne vos fiches, groupes et connecteurs locaux.</p>`,
+          buttons: [
+            { label: "Annuler", onClick: closeModal },
+            {
+              label: "Importer (fusion)", className: "btn btn-primary",
+              onClick: async () => {
+                for (const s of STORES) {
+                  for (const item of (parsed.data[s] || [])) await DataStore.put(s, item);
+                }
+                if (Array.isArray(parsed.connectors)) {
+                  let conns = parsed.connectors
+                    .filter(c => c && typeof c === "object" && c.id && c.type)
+                    .map(c => { const copy = { ...c }; delete copy.sealed; return copy; });
+                  const carriesSecrets = conns.some(c => hasAnySecret(pickSecrets(c)));
+                  if (carriesSecrets && Vault.isEnabled() && !Vault.isUnlocked()) {
+                    const unlocked = await requestVaultUnlock("Cette sauvegarde contient des clés : déverrouillez le coffre pour les y ranger chiffrées.");
+                    if (!unlocked) {
+                      conns = conns.map(c => { const x = { ...c }; SECRET_FIELDS.forEach(f => { x[f] = ""; }); return x; });
+                      toast("Connecteurs importés sans leurs clés (coffre resté verrouillé).", 4500);
+                    }
+                  }
+                  conns.forEach(c => Connectors.upsert(c));
+                }
+                closeModal();
+                refreshConsoleSelectors();
+                renderConsole();
+                toast("Sauvegarde importée");
+                StorageGuard.requestOnceAfterUserAction();
+              }
+            }
+          ]
+        });
+      } catch (err) {
+        toast(`Import impossible : ${err.message}`);
+      }
+      e.target.value = "";
+    };
+
+    document.getElementById("btnResetApp").onclick = () => {
+      openModal({
+        title: "Réinitialiser tout KIVINOS ?",
+        bodyHtml: `<p class="card-desc">Cette action efface toutes vos fiches, groupes, conversations, connecteurs et clés API de ce navigateur.</p>`,
+        buttons: [
+          { label: "Annuler", onClick: closeModal },
+          {
+            label: "Confirmer la réinitialisation", className: "btn btn-danger",
+            onClick: async () => {
+              for (const s of STORES) await DataStore.clearStore(s);
+              Vault.lock();
+              localStorage.removeItem(LS_CONNECTORS);
+              localStorage.removeItem(LS_VAULT);
+              localStorage.removeItem(LS_LOGO);
+              localStorage.removeItem(LS_FALLBACK_DB);
+              localStorage.removeItem(LS_LAST_BACKUP);
+              localStorage.removeItem(LS_PERSIST_ASKED);
+              location.reload();
+            }
+          }
+        ]
+      });
+    };
+
+    document.getElementById("modalClose").onclick = closeModal;
+    document.getElementById("modalOverlay").onclick = (e) => { if (e.target.id === "modalOverlay") closeModal(); };
+  }
+
+  async function boot() {
+    applyTheme(localStorage.getItem(LS_THEME) || "charcoal");
+    applyFontSize(localStorage.getItem(LS_FONT) || "17px");
+    renderAllLogos();
+    await DataStore.init();
+    bindEvents();
+    updateSidebarSummary();
+    refreshConsoleSelectors();
+    renderConsole();
+    registerServiceWorker();
+    if (StorageGuard.backupDue()) {
+      const d = StorageGuard.daysSinceBackup();
+      toast(d === null ? "Pensez à exporter une sauvegarde de vos fiches (Bibliothèque)" : `Dernière sauvegarde il y a ${d} jour(s) — pensez à exporter vos fiches`, 5000);
+    }
+  }
+
+  boot();
+})();
