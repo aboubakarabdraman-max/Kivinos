@@ -676,6 +676,60 @@
     }
   };
 
+  /* ---------- Ollama : API native (/api/chat) ----------
+     L'API native permet de régler, à chaque appel, la mémoire de contexte (num_ctx)
+     et la réflexion (think). L'API compatible OpenAI ne règle pas num_ctx : avec les
+     4 096 jetons par défaut d'Ollama sur un PC sans grosse carte graphique, les outils
+     et leurs résultats seraient tronqués sans avertissement. */
+  function ollamaRoot(baseUrl) {
+    let u = String(baseUrl || "").trim() || "http://localhost:11434";
+    u = u.replace(/\/+$/, "").replace(/\/(v1|api)$/i, "").replace(/\/+$/, "");
+    return u;
+  }
+
+  function ollamaCtx(conn) {
+    const n = Number(conn?.numCtx);
+    return Number.isFinite(n) && n >= 2048 && n <= 262144 ? Math.round(n) : 8192;
+  }
+
+  async function ollamaChat(conn, { messages, tools } = {}) {
+    const body = {
+      model: (conn.model || "").trim(),
+      messages,
+      stream: false,
+      think: conn.think === true,
+      options: { num_ctx: ollamaCtx(conn) }
+    };
+    if (tools && tools.length) body.tools = tools;
+    const res = await fetch(`${ollamaRoot(conn.baseUrl)}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...parseHeadersJson(conn.headersJson) },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    return { res, data };
+  }
+
+  function ollamaErrorMessage(data, status) {
+    let msg = (typeof data?.error === "string" ? data.error : data?.error?.message) || `Erreur HTTP ${status}`;
+    if (/does not support tools/i.test(msg)) {
+      msg += " — Ce modèle ne sait pas utiliser d'outils. Choisissez-en un qui le permet (par exemple qwen3:4b, qwen3 ou llama3.1 dans Ollama), ou décochez « Outils ».";
+    } else if (/does not support thinking/i.test(msg)) {
+      msg += " — Ce modèle ne sait pas réfléchir avant de répondre : décochez « Réflexion » dans sa fiche (Modèles IA → Modifier).";
+    } else if (/not found|pull/i.test(msg) && status === 404) {
+      msg += " — Modèle absent de votre ordinateur : lancez « ollama pull <nom> » dans un terminal, puis réessayez.";
+    }
+    return msg;
+  }
+
+  /* Certains modèles écrivent leur réflexion dans le texte : on ne garde que la réponse. */
+  function stripThinking(text) {
+    let t = String(text || "");
+    t = t.replace(/<think>[\s\S]*?<\/think>/gi, "");
+    if (/<\/think>/i.test(t)) t = t.slice(t.toLowerCase().lastIndexOf("</think>") + 8);
+    return t.trim();
+  }
+
   /* Parse JSON headers safely */
   function parseHeadersJson(raw) {
     const txt = String(raw || "").trim();
@@ -687,49 +741,223 @@
     return obj;
   }
 
-  /* Appel réel JSON-RPC 2.0 MCP (support JSON & SSE) */
+  /* ---------- MCP : deux transports ----------
+     1. HTTP diffusable (« Streamable HTTP ») : un POST par message. Si le serveur ouvre une
+        session, il renvoie son identifiant dans l'en-tête Mcp-Session-Id.
+     2. SSE (ancien transport, toujours proposé par n8n) : un flux GET reste ouvert, le serveur y
+        annonce l'adresse d'envoi (événement « endpoint », avec ?sessionId=…) puis y répond.
+     Depuis un navigateur, un en-tête de réponse n'est lisible que si le serveur l'autorise
+     (Access-Control-Expose-Headers). Le nœud « MCP Server Trigger » de n8n ne l'autorise pas :
+     la session HTTP échoue (« Server not initialized »). En mode automatique, KIVINOS bascule
+     alors sur SSE, où l'identifiant de session voyage dans l'adresse, donc lisible. */
   let mcpRpcSeq = 1;
+  const MCP_PROTOCOL_VERSION = "2024-11-05";
+  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.3.0" };
+
+  function mcpError(message, status = 0, extra = {}) {
+    const e = new Error(message);
+    e.status = status;
+    return Object.assign(e, extra);
+  }
+
+  function mcpAuthHeaders(conn) {
+    const headers = { ...parseHeadersJson(conn.headersJson) };
+    if (conn.token && conn.token.trim()) headers["Authorization"] = `Bearer ${conn.token.trim()}`;
+    return headers;
+  }
+
+  function parseSseBlock(block) {
+    let event = "";
+    const data = [];
+    block.split("\n").forEach(line => {
+      if (!line || line.startsWith(":")) return;
+      const i = line.indexOf(":");
+      const field = i < 0 ? line : line.slice(0, i);
+      let value = i < 0 ? "" : line.slice(i + 1);
+      if (value.startsWith(" ")) value = value.slice(1);
+      if (field === "event") event = value;
+      else if (field === "data") data.push(value);
+    });
+    return data.length || event ? { event, data: data.join("\n") } : null;
+  }
+
+  function withTimeout(promise, ms, message, onTimeout) {
+    let timer;
+    return Promise.race([
+      promise.finally(() => clearTimeout(timer)),
+      new Promise((_, reject) => { timer = setTimeout(() => { if (onTimeout) onTimeout(); reject(mcpError(message)); }, ms); })
+    ]);
+  }
+
+  /* Un message JSON-RPC en HTTP diffusable. Réponse JSON ou flux SSE court. */
   async function mcpRpcCall(conn, method, params = {}, isNotif = false, sessionId = null) {
     const url = String(conn.url || "").trim();
-    if (!url) throw new Error("URL MCP manquante.");
-    const extra = parseHeadersJson(conn.headersJson);
-    const headers = {
-      "Content-Type": "application/json",
-      "Accept": "application/json, text/event-stream",
-      ...extra
-    };
-    if (conn.token && conn.token.trim()) headers["Authorization"] = `Bearer ${conn.token.trim()}`;
+    if (!url) throw mcpError("URL MCP manquante.");
+    const headers = { "Content-Type": "application/json", "Accept": "application/json, text/event-stream", ...mcpAuthHeaders(conn) };
     if (sessionId) headers["Mcp-Session-Id"] = sessionId;
-
-    const body = isNotif
-      ? { jsonrpc: "2.0", method, params }
-      : { jsonrpc: "2.0", id: mcpRpcSeq++, method, params };
+    const id = isNotif ? null : mcpRpcSeq++;
+    const body = isNotif ? { jsonrpc: "2.0", method, params } : { jsonrpc: "2.0", id, method, params };
 
     const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
     const newSession = res.headers.get("Mcp-Session-Id") || sessionId;
     if (isNotif) return { status: res.status, sessionId: newSession, result: null };
 
+    const raw = await res.text().catch(() => "");
     const ct = (res.headers.get("content-type") || "").toLowerCase();
-    let data;
+    let data = {};
     if (ct.includes("text/event-stream")) {
-      const raw = await res.text();
-      const dataLines = raw.split("\n").filter(l => l.startsWith("data:")).map(l => l.slice(5).trim()).filter(Boolean);
-      data = dataLines.length ? JSON.parse(dataLines[dataLines.length - 1]) : {};
+      const msgs = raw.replace(/\r\n?/g, "\n").split("\n\n").map(parseSseBlock).filter(Boolean)
+        .map(ev => { try { return JSON.parse(ev.data); } catch { return null; } }).filter(Boolean);
+      data = msgs.find(m => m.id === id) || msgs.find(m => m.result || m.error) || {};
     } else {
-      data = await res.json().catch(() => ({}));
+      try { data = raw ? JSON.parse(raw) : {}; } catch { data = {}; }
     }
     if (!res.ok) {
-      const msg = data?.error?.message || `Erreur HTTP ${res.status}`;
-      const e = new Error(msg);
-      e.status = res.status;
-      throw e;
+      throw mcpError(data?.error?.message || raw.trim().slice(0, 300) || `Erreur HTTP ${res.status}`, res.status);
     }
-    if (data.error) {
-      const e = new Error(data.error.message || JSON.stringify(data.error));
-      e.status = res.status;
-      throw e;
-    }
+    if (data.error) throw mcpError(data.error.message || JSON.stringify(data.error), res.status);
     return { status: res.status, sessionId: newSession, result: data.result };
+  }
+
+  async function mcpHttpSession(conn) {
+    const init = await mcpRpcCall(conn, "initialize", {
+      protocolVersion: MCP_PROTOCOL_VERSION, capabilities: {}, clientInfo: MCP_CLIENT_INFO
+    });
+    const sid = init.sessionId || null;
+    await mcpRpcCall(conn, "notifications/initialized", {}, true, sid).catch(() => {});
+    return {
+      transport: "http",
+      async request(method, params = {}) {
+        try {
+          return (await mcpRpcCall(conn, method, params, false, sid)).result;
+        } catch (e) {
+          // Session exigée par le serveur, mais identifiant illisible pour le navigateur
+          if (!sid && (e.status === 400 || e.status === 404) && /not initialized|session/i.test(e.message)) e.mcpSessionHidden = true;
+          throw e;
+        }
+      },
+      close() {
+        if (sid) fetch(String(conn.url).trim(), { method: "DELETE", headers: { ...mcpAuthHeaders(conn), "Mcp-Session-Id": sid } }).catch(() => {});
+      }
+    };
+  }
+
+  async function mcpSseSession(conn) {
+    const url = String(conn.url || "").trim();
+    if (!url) throw mcpError("URL MCP manquante.");
+    const origin = new URL(url).origin;
+    const ctrl = new AbortController();
+    const res = await fetch(url, { method: "GET", headers: { "Accept": "text/event-stream", ...mcpAuthHeaders(conn) }, signal: ctrl.signal, cache: "no-store" });
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (!res.ok || !res.body || !ct.includes("text/event-stream")) {
+      const t = res.ok ? "" : await res.text().catch(() => "");
+      ctrl.abort();
+      throw mcpError(res.ok ? "Le serveur ne propose pas de flux SSE à cette adresse." : (t.trim().slice(0, 300) || `Erreur HTTP ${res.status}`), res.ok ? 0 : res.status);
+    }
+
+    const pending = new Map();
+    let closed = false;
+    let endpointResolve, endpointReject;
+    const endpointP = new Promise((resolve, reject) => { endpointResolve = resolve; endpointReject = reject; });
+    endpointP.catch(() => {});
+    const failAll = (err) => { endpointReject(err); pending.forEach(p => p.reject(err)); pending.clear(); };
+
+    (async () => {
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true }).replace(/\r\n?/g, "\n");
+          let idx;
+          while ((idx = buf.indexOf("\n\n")) >= 0) {
+            const ev = parseSseBlock(buf.slice(0, idx));
+            buf = buf.slice(idx + 2);
+            if (!ev) continue;
+            if (ev.event === "endpoint") {
+              try {
+                const ep = new URL(ev.data.trim(), url);
+                // Les messages (et le jeton) ne partent que vers le serveur configuré
+                if (ep.origin !== origin) throw new Error(`adresse d'envoi sur un autre serveur (${ep.origin})`);
+                endpointResolve(ep.href);
+              } catch (e) {
+                endpointReject(mcpError(`Flux SSE refusé : ${e.message}`));
+              }
+            } else if (!ev.event || ev.event === "message") {
+              let msg;
+              try { msg = JSON.parse(ev.data); } catch { continue; }
+              if (msg && msg.id != null && pending.has(msg.id)) {
+                const p = pending.get(msg.id);
+                pending.delete(msg.id);
+                if (msg.error) p.reject(mcpError(msg.error.message || JSON.stringify(msg.error), 200));
+                else p.resolve(msg.result);
+              }
+            }
+          }
+        }
+        if (!closed) failAll(mcpError("Le serveur MCP a fermé le flux SSE."));
+      } catch (e) {
+        if (!closed) failAll(e);
+      }
+    })();
+
+    const session = {
+      transport: "sse",
+      endpoint: "",
+      async post(body) {
+        const r = await fetch(session.endpoint, { method: "POST", headers: { "Content-Type": "application/json", ...mcpAuthHeaders(conn) }, body: JSON.stringify(body) });
+        if (!r.ok) {
+          const t = await r.text().catch(() => "");
+          throw mcpError(t.trim().slice(0, 300) || `Erreur HTTP ${r.status}`, r.status);
+        }
+      },
+      async request(method, params = {}, timeoutMs = 120000) {
+        const id = mcpRpcSeq++;
+        const p = new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+        p.catch(() => {});
+        try { await session.post({ jsonrpc: "2.0", id, method, params }); }
+        catch (e) { pending.delete(id); throw e; }
+        return withTimeout(p, timeoutMs, `Pas de réponse du serveur MCP à « ${method} » (délai dépassé).`, () => pending.delete(id));
+      },
+      close() { closed = true; ctrl.abort(); }
+    };
+
+    try {
+      session.endpoint = await withTimeout(endpointP, 15000, "Le serveur SSE n'a pas indiqué où envoyer les messages (événement « endpoint » absent).");
+      await session.request("initialize", { protocolVersion: MCP_PROTOCOL_VERSION, capabilities: {}, clientInfo: MCP_CLIENT_INFO }, 20000);
+      await session.post({ jsonrpc: "2.0", method: "notifications/initialized", params: {} }).catch(() => {});
+    } catch (e) {
+      session.close();
+      throw e;
+    }
+    return session;
+  }
+
+  /* Ouvre une session (transport choisi ou détecté), exécute fn, referme. */
+  async function mcpWithSession(conn, fn) {
+    const pref = conn.mcpTransport === "sse" || conn.mcpTransport === "http" ? conn.mcpTransport : "auto";
+    const run = async (open) => {
+      const s = await open(conn);
+      try { return { result: await fn(s), transport: s.transport }; }
+      finally { s.close(); }
+    };
+    if (pref === "sse") return run(mcpSseSession);
+    if (pref === "http") return run(mcpHttpSession);
+    if (conn.mcpTransportUsed === "sse") {
+      try { return await run(mcpSseSession); } catch { /* le serveur a peut-être changé : on retente en HTTP */ }
+    }
+    try {
+      return await run(mcpHttpSession);
+    } catch (e) {
+      if (!e.mcpSessionHidden) throw e;
+      try {
+        return await run(mcpSseSession);
+      } catch (e2) {
+        throw mcpError(`Le serveur exige une session MCP mais ne laisse pas le navigateur lire l'en-tête « Mcp-Session-Id » (CORS : Access-Control-Expose-Headers). La connexion SSE de secours a aussi échoué : ${e2.message}`, e2.status || e.status);
+      }
+    }
   }
 
   /* Exécution unifiée réelle vers n'importe quel connecteur */
@@ -741,6 +969,33 @@
       conn = Connectors.get(conn.id) || conn;
     }
     const t0 = performance.now();
+
+    if (conn.type === "folder") {
+      if (!folderSupported()) {
+        return { ok: false, status: 0, error: "Ce navigateur ne sait pas ouvrir un dossier de l'ordinateur : utilisez Chrome ou Edge sur ordinateur." };
+      }
+      try {
+        const root = await folderHandleFor(conn, !!conn.allowWrite, true);
+        let files = 0;
+        let dirs = 0;
+        for await (const [, h] of root.entries()) {
+          if (h.kind === "directory") dirs++; else files++;
+          if (files + dirs >= 5000) break;
+        }
+        const ms = Math.round(performance.now() - t0);
+        Connectors.setStatus(conn.id, "verified", {
+          lastError: "", lastMs: ms, folderName: root.name,
+          tools: folderOpsFor(conn).map(op => ({ name: op }))
+        });
+        await logAudit("CONNECTEUR", `Dossier vérifié (${conn.name})`, `${root.name} | ${files} fichier(s), ${dirs} dossier(s)`);
+        return { ok: true, status: 200, ms, model: `Dossier « ${root.name} »`, text: `${files} fichier(s) et ${dirs} dossier(s) à la racine de « ${root.name} ».` };
+      } catch (e) {
+        const ms = Math.round(performance.now() - t0);
+        Connectors.setStatus(conn.id, "error", { lastError: e.message, lastMs: ms });
+        await logAudit("ERREUR", `Dossier ${conn.name}`, e.message);
+        return { ok: false, status: 0, ms, error: e.message };
+      }
+    }
 
     try {
       if (conn.type === "gemini") {
@@ -772,8 +1027,29 @@
         return { ok: true, status: res.status, ms, model: usedModel, text };
       }
 
-      if (conn.type === "openai" || conn.type === "ollama") {
-        const base = (conn.baseUrl || (conn.type === "ollama" ? OLLAMA_DEFAULT_BASE : "")).trim().replace(/\/+$/, "");
+      if (conn.type === "ollama") {
+        const model = (conn.model || "").trim();
+        if (!model) return { ok: false, status: 0, error: "Nom du modèle Ollama manquant (par exemple qwen3:4b)." };
+        const messages = [];
+        if (systemPrompt) messages.push({ role: "system", content: systemPrompt });
+        messages.push({ role: "user", content: prompt });
+        const { res, data } = await ollamaChat(conn, { messages });
+        const ms = Math.round(performance.now() - t0);
+        if (!res.ok) {
+          const msg = ollamaErrorMessage(data, res.status);
+          Connectors.setStatus(conn.id, "error", { lastError: `HTTP ${res.status}: ${msg}`, lastMs: ms });
+          await logAudit("ERREUR", `Ollama ${conn.name}`, `HTTP ${res.status} — ${msg}`);
+          return { ok: false, status: res.status, ms, error: msg };
+        }
+        const text = stripThinking(data?.message?.content || "");
+        const usedModel = data?.model || model;
+        Connectors.setStatus(conn.id, "verified", { lastError: "", lastMs: ms, lastModel: usedModel });
+        await logAudit("CONNECTEUR", `Appel réussi (${conn.name})`, `HTTP ${res.status} | ${usedModel} | ${ms} ms`);
+        return { ok: true, status: res.status, ms, model: usedModel, text };
+      }
+
+      if (conn.type === "openai") {
+        const base = (conn.baseUrl || "").trim().replace(/\/+$/, "");
         const model = (conn.model || "").trim();
         if (!base) return { ok: false, status: 0, error: "Base URL manquante." };
         if (!model) return { ok: false, status: 0, error: "ID du modèle manquant." };
@@ -793,7 +1069,7 @@
         if (!res.ok) {
           const msg = data?.error?.message || data?.message || `Erreur HTTP ${res.status}`;
           Connectors.setStatus(conn.id, "error", { lastError: `HTTP ${res.status}: ${msg}`, lastMs: ms });
-          await logAudit("ERREUR", `${conn.type === "ollama" ? "Ollama" : "OpenAI"} ${conn.name}`, `HTTP ${res.status} — ${msg}`);
+          await logAudit("ERREUR", `OpenAI ${conn.name}`, `HTTP ${res.status} — ${msg}`);
           return { ok: false, status: res.status, ms, error: msg };
         }
         const text = data?.choices?.[0]?.message?.content || "";
@@ -840,30 +1116,24 @@
       }
 
       if (conn.type === "mcp") {
-        let sid = conn.sessionId || null;
-        const init = await mcpRpcCall(conn, "initialize", {
-          protocolVersion: "2024-11-05",
-          capabilities: {},
-          clientInfo: { name: "KIVINOS", version: "2.2.0" }
-        }, false, sid);
-        sid = init.sessionId;
-        await mcpRpcCall(conn, "notifications/initialized", {}, true, sid).catch(() => {});
-
         if (!mcpTool) {
-          const toolsRes = await mcpRpcCall(conn, "tools/list", {}, false, sid);
-          const resRes = await mcpRpcCall(conn, "resources/list", {}, false, sid).catch(() => ({ result: { resources: [] } }));
+          const { result, transport } = await mcpWithSession(conn, async (session) => {
+            const tools = (await session.request("tools/list", {}))?.tools || [];
+            let resources = [];
+            try { resources = (await session.request("resources/list", {}))?.resources || []; } catch { /* ressources facultatives */ }
+            return { tools, resources };
+          });
+          const { tools, resources } = result;
           const ms = Math.round(performance.now() - t0);
-          const tools = toolsRes.result?.tools || [];
-          const resources = resRes.result?.resources || [];
-          Connectors.setStatus(conn.id, "verified", { sessionId: sid, tools, resources, lastError: "", lastMs: ms });
-          await logAudit("CONNECTEUR", `MCP vérifié (${conn.name})`, `${tools.length} outil(s) | ${ms} ms`);
-          return { ok: true, status: 200, ms, model: `MCP (${tools.length} outils)`, tools, resources, text: JSON.stringify({ tools, resources }, null, 2) };
+          Connectors.setStatus(conn.id, "verified", { sessionId: null, tools, resources, mcpTransportUsed: transport, lastError: "", lastMs: ms });
+          await logAudit("CONNECTEUR", `MCP vérifié (${conn.name})`, `${tools.length} outil(s) | ${transport === "sse" ? "SSE" : "HTTP"} | ${ms} ms`);
+          return { ok: true, status: 200, ms, model: `MCP (${tools.length} outils · ${transport === "sse" ? "SSE" : "HTTP"})`, tools, resources, text: JSON.stringify({ tools, resources }, null, 2) };
         } else {
-          const callRes = await mcpRpcCall(conn, "tools/call", { name: mcpTool, arguments: mcpArgs || {} }, false, sid);
+          const { result, transport } = await mcpWithSession(conn, (session) => session.request("tools/call", { name: mcpTool, arguments: mcpArgs || {} }));
           const ms = Math.round(performance.now() - t0);
-          Connectors.setStatus(conn.id, "verified", { sessionId: sid, lastError: "", lastMs: ms });
-          await logAudit("CONNECTEUR", `MCP tools/call ${mcpTool} (${conn.name})`, `HTTP 200 | ${ms} ms`);
-          return { ok: true, status: 200, ms, model: `MCP:${mcpTool}`, text: JSON.stringify(callRes.result, null, 2) };
+          Connectors.setStatus(conn.id, "verified", { sessionId: null, mcpTransportUsed: transport, lastError: "", lastMs: ms });
+          await logAudit("CONNECTEUR", `MCP tools/call ${mcpTool} (${conn.name})`, `${transport === "sse" ? "SSE" : "HTTP"} | ${ms} ms`);
+          return { ok: true, status: 200, ms, model: `MCP:${mcpTool}`, text: JSON.stringify(result, null, 2) };
         }
       }
 
@@ -871,11 +1141,249 @@
     } catch (err) {
       const ms = Math.round(performance.now() - t0);
       const status = err.status || 0;
-      const targetUrl = (conn.type === "openai" || conn.type === "ollama") ? (conn.baseUrl || OLLAMA_DEFAULT_BASE) : conn.url || conn.baseUrl;
+      const targetUrl = conn.type === "ollama" ? ollamaRoot(conn.baseUrl) : conn.type === "openai" ? conn.baseUrl : conn.url || conn.baseUrl;
       const explained = status ? err.message : explainFetchError(err, targetUrl);
       Connectors.setStatus(conn.id, "error", { lastError: status ? `HTTP ${status}: ${explained}` : explained, lastMs: ms });
       await logAudit("ERREUR", `Connecteur ${conn.name}`, `${status ? "HTTP " + status : "Réseau/CORS"} — ${explained}`);
       return { ok: false, status, ms, error: explained };
+    }
+  }
+
+  /* =====================================================================
+     4 bis. DOSSIER DE L'ORDINATEUR (File System Access API, Chrome et Edge)
+     L'utilisateur choisit UN dossier ; KIVINOS n'a accès qu'à ce dossier et à
+     ses sous-dossiers. La poignée du dossier est gardée dans une petite base
+     IndexedDB à part (kivinos_dossiers_v1) : la bibliothèque n'est pas touchée.
+     ===================================================================== */
+  const FOLDER_TEXT_EXT = ["txt", "md", "markdown", "csv", "tsv", "json", "html", "htm", "xml", "yml", "yaml", "log", "ini", "js", "ts", "py", "css", "sql", "rtf"];
+  const FOLDER_WRITE_EXT = ["txt", "md", "csv", "json", "html"];
+  const FOLDER_READ_MAX_BYTES = 2000000;
+  const FOLDER_WRITE_MAX_CHARS = 1000000;
+  const FOLDER_SCAN_MAX = 3000;
+  const FOLDER_LIST_MAX = 300;
+
+  const FolderHandles = {
+    _db: null,
+    async db() {
+      if (this._db) return this._db;
+      this._db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open("kivinos_dossiers_v1", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("handles");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return this._db;
+    },
+    async run(mode, fn) {
+      const db = await this.db();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("handles", mode);
+        const req = fn(tx.objectStore("handles"));
+        tx.oncomplete = () => resolve(req ? req.result : undefined);
+        tx.onerror = () => reject(tx.error);
+      });
+    },
+    get(id) { return this.run("readonly", st => st.get(id)).then(h => h || null); },
+    set(id, handle) { return this.run("readwrite", st => st.put(handle, id)); },
+    remove(id) { return this.run("readwrite", st => st.delete(id)); }
+  };
+
+  function folderSupported() {
+    return typeof window.showDirectoryPicker === "function";
+  }
+
+  async function folderPermission(handle, write, interactive) {
+    const opts = { mode: write ? "readwrite" : "read" };
+    if (typeof handle.queryPermission !== "function") return true;
+    if (await handle.queryPermission(opts) === "granted") return true;
+    if (!interactive) return false;
+    try { return (await handle.requestPermission(opts)) === "granted"; } catch { return false; }
+  }
+
+  async function folderHandleFor(conn, write, interactive) {
+    const handle = await FolderHandles.get(conn.id);
+    if (!handle) throw new Error("Aucun dossier choisi pour cette application : Applications → Modifier → « Choisir le dossier ».");
+    if (!(await folderPermission(handle, write, interactive))) {
+      throw new Error(`Accès au dossier « ${handle.name} » non accordé. Dans Applications, cliquez sur « Tester réellement » sur cette application pour l'autoriser ; Chrome peut proposer « Autoriser à chaque visite ».`);
+    }
+    return handle;
+  }
+
+  function folderPathParts(path) {
+    const raw = String(path ?? "").trim().replace(/\\/g, "/");
+    if (/^[a-zA-Z]:\//.test(raw) || raw.startsWith("//") || /^~/.test(raw)) {
+      throw new Error("Donnez un chemin relatif au dossier partagé (par exemple « notes/idee.md »), pas un chemin complet du disque.");
+    }
+    const parts = raw.split("/").filter(p => p && p !== ".");
+    if (parts.some(p => p === "..")) throw new Error("Chemin refusé : « .. » ne permet pas de sortir du dossier partagé.");
+    if (parts.some(p => /[\u0000-\u001f<>:"|?*]/.test(p))) throw new Error("Chemin refusé : caractère interdit dans un nom de fichier ou de dossier.");
+    return parts;
+  }
+
+  async function folderDir(root, parts, create = false) {
+    let dir = root;
+    for (const p of parts) {
+      try { dir = await dir.getDirectoryHandle(p, { create }); }
+      catch (e) { throw new Error(e?.name === "TypeMismatchError" ? `« ${p} » est un fichier, pas un dossier.` : `Dossier introuvable : « ${parts.join("/")} ».`); }
+    }
+    return dir;
+  }
+
+  function fileExt(name) {
+    const i = String(name).lastIndexOf(".");
+    return i > 0 ? String(name).slice(i + 1).toLowerCase() : "";
+  }
+
+  function formatBytes(n) {
+    if (n < 1024) return `${n} o`;
+    if (n < 1048576) return `${(n / 1024).toFixed(1)} Ko`;
+    return `${(n / 1048576).toFixed(1)} Mo`;
+  }
+
+  const FOLDER_OPS = {
+    lister: {
+      readOnly: true,
+      describe: (d) => `Liste les fichiers et sous-dossiers du dossier « ${d} » de l'ordinateur, ou d'un de ses sous-dossiers.`,
+      parameters: { type: "object", properties: { chemin: { type: "string", description: "Sous-dossier à lister, relatif au dossier partagé ; vide pour la racine" } } }
+    },
+    chercher: {
+      readOnly: true,
+      describe: (d) => `Cherche des fichiers par leur nom dans le dossier « ${d} » de l'ordinateur et tous ses sous-dossiers. Renvoie leurs chemins.`,
+      parameters: { type: "object", properties: { texte: { type: "string", description: "Partie du nom de fichier à chercher, par exemple « devis » ou « .pdf »" } }, required: ["texte"] }
+    },
+    lire: {
+      readOnly: true,
+      describe: (d) => `Lit le contenu d'un fichier texte (txt, md, csv, json, html…) ou PDF du dossier « ${d} » de l'ordinateur.`,
+      parameters: { type: "object", properties: { chemin: { type: "string", description: "Chemin du fichier relatif au dossier partagé, par exemple « notes/idee.md »" } }, required: ["chemin"] }
+    },
+    ecrire: {
+      readOnly: false,
+      describe: (d) => `Crée ou remplace un fichier texte (${FOLDER_WRITE_EXT.join(", ")}) dans le dossier « ${d} » de l'ordinateur. Remplace le fichier s'il existe déjà.`,
+      parameters: { type: "object", properties: {
+        chemin: { type: "string", description: "Chemin du fichier à écrire, relatif au dossier partagé, par exemple « rapports/synthese.md »" },
+        contenu: { type: "string", description: "Texte complet du fichier" }
+      }, required: ["chemin", "contenu"] }
+    }
+  };
+
+  function folderOpsFor(conn) {
+    return ["lister", "chercher", "lire"].concat(conn.allowWrite ? ["ecrire"] : []);
+  }
+
+  async function runFolderTool(conn, op, args, interactive) {
+    const write = op === "ecrire";
+    if (write && !conn.allowWrite) throw new Error("L'écriture n'est pas autorisée pour ce dossier (Applications → Modifier).");
+    const root = await folderHandleFor(conn, write, interactive);
+
+    if (op === "lister") {
+      const parts = folderPathParts(args?.chemin);
+      const dir = await folderDir(root, parts);
+      const dirs = [];
+      const files = [];
+      let more = false;
+      for await (const [name, h] of dir.entries()) {
+        if (dirs.length + files.length >= FOLDER_LIST_MAX) { more = true; break; }
+        if (h.kind === "directory") dirs.push(`[dossier] ${name}/`);
+        else {
+          try {
+            const f = await h.getFile();
+            files.push(`[fichier] ${name} — ${formatBytes(f.size)}, modifié le ${new Date(f.lastModified).toLocaleDateString("fr-FR")}`);
+          } catch { files.push(`[fichier] ${name}`); }
+        }
+      }
+      dirs.sort((a, b) => a.localeCompare(b, "fr"));
+      files.sort((a, b) => a.localeCompare(b, "fr"));
+      const where = parts.length ? parts.join("/") : `${root.name} (racine)`;
+      if (!dirs.length && !files.length) return `Le dossier « ${where} » est vide.`;
+      return `Contenu de « ${where} » : ${dirs.length} dossier(s), ${files.length} fichier(s)${more ? ` (liste coupée à ${FOLDER_LIST_MAX})` : ""}.\n${dirs.concat(files).join("\n")}`;
+    }
+
+    if (op === "chercher") {
+      const q = String(args?.texte || "").trim().toLowerCase();
+      if (!q) throw new Error("Indiquez une partie du nom de fichier à chercher.");
+      const found = [];
+      let scanned = 0;
+      const queue = [{ dir: root, path: "" }];
+      while (queue.length && scanned < FOLDER_SCAN_MAX && found.length < 50) {
+        const { dir, path } = queue.shift();
+        for await (const [name, h] of dir.entries()) {
+          if (++scanned > FOLDER_SCAN_MAX) break;
+          const rel = path ? `${path}/${name}` : name;
+          if (h.kind === "directory") {
+            if (!name.startsWith(".") && name !== "node_modules" && rel.split("/").length <= 8) queue.push({ dir: h, path: rel });
+          } else if (name.toLowerCase().includes(q)) {
+            found.push(rel);
+            if (found.length >= 50) break;
+          }
+        }
+      }
+      if (!found.length) return `Aucun fichier dont le nom contient « ${q} » (${Math.min(scanned, FOLDER_SCAN_MAX)} éléments parcourus).`;
+      return `${found.length} fichier(s) trouvé(s)${found.length >= 50 ? " (50 au plus)" : ""} :\n${found.join("\n")}`;
+    }
+
+    if (op === "lire") {
+      const parts = folderPathParts(args?.chemin);
+      if (!parts.length) throw new Error("Indiquez le chemin du fichier à lire.");
+      const dir = await folderDir(root, parts.slice(0, -1));
+      let fh;
+      try { fh = await dir.getFileHandle(parts[parts.length - 1]); }
+      catch { throw new Error(`Fichier introuvable : « ${parts.join("/")} ». Utilisez l'outil de recherche ou de liste pour trouver le bon chemin.`); }
+      const file = await fh.getFile();
+      const ext = fileExt(file.name);
+      if (ext === "pdf") {
+        const pdf = await extractPdfText(file);
+        return `Fichier « ${parts.join("/")} » — PDF de ${pdf.pages} page(s)${pdf.truncated ? ", texte coupé" : ""} :\n${pdf.text}`;
+      }
+      if (!FOLDER_TEXT_EXT.includes(ext) && !String(file.type).startsWith("text/")) {
+        throw new Error(`Type de fichier non lisible ici (« .${ext || "?"} ») : seulement les fichiers texte et PDF.`);
+      }
+      if (file.size > FOLDER_READ_MAX_BYTES) throw new Error(`Fichier trop gros (${formatBytes(file.size)}, ${formatBytes(FOLDER_READ_MAX_BYTES)} au plus).`);
+      return `Fichier « ${parts.join("/")} » (${formatBytes(file.size)}) :\n${await file.text()}`;
+    }
+
+    if (op === "ecrire") {
+      const parts = folderPathParts(args?.chemin);
+      if (!parts.length) throw new Error("Indiquez le chemin du fichier à écrire.");
+      const name = parts[parts.length - 1];
+      if (!FOLDER_WRITE_EXT.includes(fileExt(name))) {
+        throw new Error(`Écriture refusée : seuls les fichiers ${FOLDER_WRITE_EXT.map(e => "." + e).join(", ")} peuvent être créés.`);
+      }
+      const content = String(args?.contenu ?? "");
+      if (content.length > FOLDER_WRITE_MAX_CHARS) throw new Error("Contenu trop long pour un seul fichier.");
+      const dir = await folderDir(root, parts.slice(0, -1), true);
+      let existed = true;
+      try { await dir.getFileHandle(name); } catch { existed = false; }
+      const fh = await dir.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(content);
+      await w.close();
+      return `Fichier « ${parts.join("/")} » ${existed ? "remplacé" : "créé"} dans « ${root.name} » (${content.length} caractères).`;
+    }
+
+    throw new Error(`Opération inconnue : ${op}`);
+  }
+
+  /* Sauvegarde de KIVINOS dans le dossier : même contenu que l'export sans clés. */
+  async function backupToFolder(conn) {
+    try {
+      const root = await folderHandleFor(conn, true, true);
+      const conns = Connectors.list().map(c => {
+        const copy = { ...c };
+        delete copy.sealed;
+        SECRET_FIELDS.forEach(f => { delete copy[f]; });
+        return copy;
+      });
+      const payload = { app: "KIVINOS", exportedAt: nowMs(), keysIncluded: false, connectors: conns, data: DataStore.data };
+      const name = `kivinos-sauvegarde-${todayIso()}.json`;
+      const fh = await root.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(JSON.stringify(payload, null, 2));
+      await w.close();
+      localStorage.setItem(LS_LAST_BACKUP, new Date().toISOString());
+      await logAudit("EXPORT", `Sauvegarde écrite dans le dossier « ${root.name} »`, name);
+      toast(`Sauvegarde enregistrée : ${root.name}/${name}`);
+    } catch (e) {
+      toast(`Sauvegarde impossible : ${e.message}`, 6000);
     }
   }
 
@@ -1006,15 +1514,33 @@
             readOnly: !!(t.annotations && t.annotations.readOnlyHint === true)
           });
         });
+      } else if (c.type === "folder") {
+        if (!folderSupported() || !(await FolderHandles.get(c.id).catch(() => null))) continue;
+        const where = c.folderName || "partagé";
+        folderOpsFor(c).forEach(op => {
+          tools.push({
+            fname: uniqueToolName(`${toolSlug(c.name)}__${op}`, used),
+            description: `[${c.name}] ${FOLDER_OPS[op].describe(where)}`,
+            parameters: FOLDER_OPS[op].parameters,
+            kind: "folder",
+            op,
+            connId: c.id,
+            connName: c.name,
+            readOnly: FOLDER_OPS[op].readOnly
+          });
+        });
       } else if (c.type === "webhook") {
+        const desc = (c.aiDescription || "").trim();
         tools.push({
           fname: uniqueToolName(`webhook__${toolSlug(c.name)}`, used),
-          description: `Envoie un texte ou des données à l'application « ${c.name} » (webhook ${c.method || "POST"}) et renvoie sa réponse.`,
-          parameters: { type: "object", properties: { texte: { type: "string", description: "Texte ou données à transmettre à l'application" } }, required: ["texte"] },
+          description: (desc
+            ? `[${c.name}] ${desc}`
+            : `Envoie un texte ou des données à l'application « ${c.name} » (webhook ${c.method || "POST"}) et renvoie sa réponse.`).slice(0, 1000),
+          parameters: { type: "object", properties: { texte: { type: "string", description: desc ? "Texte à transmettre, au format décrit ci-dessus" : "Texte ou données à transmettre à l'application" } }, required: ["texte"] },
           kind: "webhook",
           connId: c.id,
           connName: c.name,
-          readOnly: false
+          readOnly: c.readOnly === true
         });
       }
     }
@@ -1022,7 +1548,7 @@
   }
 
   /* Fenêtre d'accord, au-dessus de tout le reste. Résout "once", "all" ou false. */
-  function requestToolApproval({ label, args, readOnly }) {
+  function requestToolApproval({ label, args, readOnly, kind }) {
     return new Promise((resolve) => {
       const argsText = JSON.stringify(args ?? {}, null, 2);
       const overlay = document.createElement("div");
@@ -1033,7 +1559,7 @@
           <p class="card-desc" style="margin:0 0 10px;"><strong>${escapeHtml(label)}</strong></p>
           <div class="row" style="margin-bottom:10px;">
             ${readOnly
-              ? `<span class="badge ok">Lecture seule (déclaré par le serveur)</span>`
+              ? `<span class="badge ok">Lecture seule (${kind === "webhook" ? "déclaré par vous" : kind === "folder" ? "rien n'est modifié" : "déclaré par le serveur"})</span>`
               : `<span class="badge warn">Peut lire, modifier ou envoyer des données</span>`}
           </div>
           <label class="card-desc" style="display:block;margin-bottom:6px;">Paramètres envoyés :</label>
@@ -1060,10 +1586,12 @@
       trace.push({ tool: String(fname), args, status: "inconnu" });
       return `Erreur : l'outil « ${fname} » n'existe pas. Utilise uniquement les outils fournis.`;
     }
-    const label = t.kind === "mcp" ? `${t.connName} · ${t.toolName}` : `${t.connName} (webhook)`;
+    const label = t.kind === "mcp" ? `${t.connName} · ${t.toolName}`
+      : t.kind === "folder" ? `${t.connName} · ${t.op}`
+      : `${t.connName} (webhook)`;
     let decision = "auto";
     if (!(approval.all || (t.readOnly && getToolsCfg().autoReadOnly))) {
-      decision = await requestToolApproval({ label, args, readOnly: t.readOnly });
+      decision = await requestToolApproval({ label, args, readOnly: t.readOnly, kind: t.kind });
     }
     if (decision === "all") approval.all = true;
     if (!decision) {
@@ -1075,6 +1603,21 @@
     if (!conn) {
       trace.push({ tool: label, args, status: "erreur", detail: "Application supprimée" });
       return "Erreur : cette application n'est plus configurée.";
+    }
+    if (t.kind === "folder") {
+      const t1 = performance.now();
+      try {
+        // Après un clic sur « Autoriser », le navigateur peut demander l'accès au dossier.
+        const text = await runFolderTool(conn, t.op, args && typeof args === "object" ? args : {}, decision !== "auto");
+        const ms = Math.round(performance.now() - t1);
+        trace.push({ tool: label, args, status: decision === "auto" ? "auto" : "autorise", detail: `${ms} ms` });
+        await logAudit("OUTIL", `${decision === "auto" ? "Exécuté automatiquement (lecture seule)" : "Exécuté avec accord"} : ${label}`, `${ms} ms`);
+        return text.length > TOOL_RESULT_MAX_CHARS ? `${text.slice(0, TOOL_RESULT_MAX_CHARS)}\n[… résultat tronqué]` : text;
+      } catch (e) {
+        trace.push({ tool: label, args, status: "erreur", detail: e.message });
+        await logAudit("ERREUR", `Outil ${label}`, e.message);
+        return `Erreur de l'outil : ${e.message}`;
+      }
     }
     const r = t.kind === "mcp"
       ? await executeConnector(conn, { mcpTool: t.toolName, mcpArgs: args && typeof args === "object" ? args : {} })
@@ -1161,14 +1704,42 @@
         return await done(200, model, `Arrêt après ${TOOL_MAX_STEPS} étapes d'outils sans réponse finale. Reformulez ou précisez la demande.`);
       }
 
-      // Ollama et API compatibles OpenAI
-      const base = (conn.baseUrl || (conn.type === "ollama" ? OLLAMA_DEFAULT_BASE : "")).trim().replace(/\/+$/, "");
+      const fnTools = tools.map(t => ({ type: "function", function: { name: t.fname, description: t.description, parameters: openaiSchema(t.parameters) } }));
+
+      // Ollama : API native, avec mémoire de contexte et réflexion réglées à chaque appel
+      if (conn.type === "ollama") {
+        const model = (conn.model || "").trim();
+        if (!model) return { ok: false, status: 0, error: "Nom du modèle Ollama manquant (par exemple qwen3:4b)." };
+        const messages = [{ role: "system", content: sys }, { role: "user", content: prompt }];
+        for (let step = 0; step < TOOL_MAX_STEPS; step++) {
+          const { res, data } = await ollamaChat(conn, { messages, tools: fnTools });
+          if (!res.ok) return await fail(res.status, ollamaErrorMessage(data, res.status));
+          const msg = data?.message || {};
+          const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+          if (!calls.length) return await done(res.status, data?.model || model, stripThinking(msg.content || ""));
+          const asst = { role: "assistant", content: msg.content || "", tool_calls: calls };
+          if (msg.thinking) asst.thinking = msg.thinking; // la doc Ollama demande de le renvoyer avec les résultats
+          messages.push(asst);
+          for (let i = 0; i < calls.length; i++) {
+            const call = calls[i];
+            let args = call.function?.arguments;
+            if (typeof args === "string") { try { args = args.trim() ? JSON.parse(args) : {}; } catch { args = {}; } }
+            const out = await executeToolCall(call.function?.name, args || {}, tools, trace, approval);
+            const toolMsg = { role: "tool", tool_name: call.function?.name || "", content: out };
+            if (call.id) toolMsg.tool_call_id = call.id;
+            messages.push(toolMsg);
+          }
+        }
+        return await done(200, model, `Arrêt après ${TOOL_MAX_STEPS} étapes d'outils sans réponse finale. Reformulez ou précisez la demande.`);
+      }
+
+      // API compatibles OpenAI
+      const base = (conn.baseUrl || "").trim().replace(/\/+$/, "");
       const model = (conn.model || "").trim();
       if (!base) return { ok: false, status: 0, error: "Base URL manquante." };
       if (!model) return { ok: false, status: 0, error: "ID du modèle manquant." };
       const headers = { "Content-Type": "application/json", ...parseHeadersJson(conn.headersJson) };
       if (conn.apiKey && conn.apiKey.trim()) headers["Authorization"] = `Bearer ${conn.apiKey.trim()}`;
-      const fnTools = tools.map(t => ({ type: "function", function: { name: t.fname, description: t.description, parameters: openaiSchema(t.parameters) } }));
       const messages = [{ role: "system", content: sys }, { role: "user", content: prompt }];
       for (let step = 0; step < TOOL_MAX_STEPS; step++) {
         const res = await fetch(`${base}/chat/completions`, {
@@ -1200,7 +1771,7 @@
       return await done(200, model, `Arrêt après ${TOOL_MAX_STEPS} étapes d'outils sans réponse finale. Reformulez ou précisez la demande.`);
     } catch (err) {
       const status = err.status || 0;
-      const target = conn.type === "gemini" ? conn.baseUrl : (conn.baseUrl || OLLAMA_DEFAULT_BASE);
+      const target = conn.type === "ollama" ? ollamaRoot(conn.baseUrl) : conn.baseUrl;
       return await fail(status, status ? err.message : explainFetchError(err, target));
     }
   }
@@ -1296,15 +1867,18 @@
      7. VUES « MODÈLES IA » (CERVEAU 1) ET « APPLICATIONS & OUTILS »
      ===================================================================== */
   const MODEL_TYPES = ["ollama", "gemini", "openai"];
-  const APP_TYPES = ["mcp", "webhook"];
+  const APP_TYPES = ["mcp", "webhook", "folder"];
   const TYPE_LABELS = {
     ollama: "Ollama (local)",
     gemini: "Gemini REST",
     openai: "OpenAI compatible",
     webhook: "Webhook REST",
-    mcp: "Serveur MCP"
+    mcp: "Serveur MCP",
+    folder: "Dossier de l'ordinateur"
   };
-  const OLLAMA_DEFAULT_BASE = "http://localhost:11434/v1";
+  const OLLAMA_DEFAULT_BASE = "http://localhost:11434";
+  const OLLAMA_DEFAULT_CTX = 8192;
+  const OLLAMA_CTX_CHOICES = [4096, 8192, 16384, 32768];
 
   function connKind(c) {
     return APP_TYPES.includes(c?.type) ? "apps" : "models";
@@ -1331,7 +1905,7 @@
     const list = Connectors.list().filter(c => connKind(c) === kind);
     if (!list.length) {
       box.innerHTML = kind === "apps"
-        ? `<div class="empty-state"><h3>Aucune application connectée</h3><p class="card-desc" style="margin-bottom:16px;">Ajoutez un serveur MCP (n8n, Gmail, Agenda, Drive…) ou un webhook REST (n8n, Make, API métier).</p><button class="btn btn-primary" id="btnEmptyAddConn">+ Ajouter une application</button></div>`
+        ? `<div class="empty-state"><h3>Aucune application connectée</h3><p class="card-desc" style="margin-bottom:16px;">Ajoutez un serveur MCP (n8n, Gmail, Agenda, Drive…), un webhook REST (n8n, Make, API métier) ou un dossier de votre ordinateur.</p><button class="btn btn-primary" id="btnEmptyAddConn">+ Ajouter une application</button></div>`
         : `<div class="empty-state"><h3>Aucun modèle configuré</h3><p class="card-desc" style="margin-bottom:16px;">Ajoutez un modèle qui tourne sur votre ordinateur avec Ollama, ou un modèle par API : Gemini, OpenAI, OpenRouter, Groq, Mistral, DeepSeek…</p><button class="btn btn-primary" id="btnEmptyAddConn">+ Ajouter un modèle</button></div>`;
       box.querySelector("#btnEmptyAddConn").onclick = () => openConnectorModal(null, kind);
       return;
@@ -1344,10 +1918,14 @@
       const subtitle = c.type === "gemini"
         ? `${c.model || "(modèle non défini)"} • ${c.baseUrl || "https://generativelanguage.googleapis.com/v1beta"}`
         : (c.type === "openai" || c.type === "ollama")
-          ? `${c.model || "(modèle non défini)"} • ${c.baseUrl || (c.type === "ollama" ? OLLAMA_DEFAULT_BASE : "")}`
+          ? (c.type === "ollama"
+            ? `${c.model || "(modèle non défini)"} • ${ollamaRoot(c.baseUrl)} • ${ollamaCtx(c).toLocaleString("fr-FR")} jetons${c.think ? " • réflexion" : ""}`
+            : `${c.model || "(modèle non défini)"} • ${c.baseUrl || ""}`)
           : c.type === "webhook"
             ? `${c.method || "POST"} • ${c.url || ""}`
-            : `${c.url || ""} • ${(c.tools || []).length} outil(s)`;
+          : c.type === "folder"
+            ? `Dossier « ${c.folderName || "?"} » • ${c.allowWrite ? "lecture et écriture (avec accord)" : "lecture seule"}`
+            : `${c.url || ""} • ${(c.tools || []).length} outil(s)${c.mcpTransportUsed ? ` • ${c.mcpTransportUsed === "sse" ? "SSE" : "HTTP"}` : ""}`;
 
       el.innerHTML = `
         <div class="card-head">
@@ -1361,11 +1939,12 @@
           </div>
         </div>
         ${c.status === "error" && c.lastError ? `<div class="alert-box err" style="margin-bottom:12px;">${escapeHtml(c.lastError)}</div>` : ""}
-        ${c.type === "mcp" && (c.tools || []).length ? `<div class="chip-list">${c.tools.map(t => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>` : ""}
+        ${(c.type === "mcp" || c.type === "folder") && (c.tools || []).length ? `<div class="chip-list">${c.tools.map(t => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>` : ""}
         <div class="row">
           <button class="btn btn-primary btn-sm" data-act="test">Tester réellement</button>
           <button class="btn btn-sm" data-act="edit">Modifier</button>
           ${c.type === "mcp" && (c.tools || []).length ? `<button class="btn btn-sm" data-act="call">Exécuter un outil</button>` : ""}
+          ${c.type === "folder" ? `<button class="btn btn-sm" data-act="backup">Sauvegarder KIVINOS ici</button>` : ""}
           <button class="btn btn-sm btn-danger" data-act="del">Supprimer</button>
         </div>
       `;
@@ -1381,6 +1960,7 @@
               className: "btn btn-danger",
               onClick: async () => {
                 Connectors.remove(c.id);
+                if (c.type === "folder") await FolderHandles.remove(c.id).catch(() => {});
                 await logAudit("CONNECTEUR", `Connecteur supprimé : ${c.name}`);
                 closeModal();
                 rerenderConnectorViews();
@@ -1398,6 +1978,8 @@
       };
       const callBtn = el.querySelector('[data-act="call"]');
       if (callBtn) callBtn.onclick = () => openMcpToolRunner(c);
+      const backupBtn = el.querySelector('[data-act="backup"]');
+      if (backupBtn) backupBtn.onclick = () => backupToFolder(c);
       box.appendChild(el);
     });
   }
@@ -1434,7 +2016,8 @@
         <select id="mConnType" class="select">
           ${modalKind === "apps" ? `
           <option value="mcp">Serveur MCP (Gmail, Agenda, Drive, n8n… — JSON-RPC 2.0 Streamable HTTP)</option>
-          <option value="webhook">Application externe (HTTP REST / Webhook : n8n, Make, API métier)</option>` : `
+          <option value="webhook">Application externe (HTTP REST / Webhook : n8n, Make, API métier)</option>
+          <option value="folder">Dossier de l'ordinateur (lire, chercher, écrire des fichiers)</option>` : `
           <option value="ollama">Ollama — modèle sur votre ordinateur (gratuit, privé)</option>
           <option value="gemini">Google Gemini REST natif</option>
           <option value="openai">API compatible OpenAI (OpenAI, OpenRouter, Groq, Mistral, DeepSeek…)</option>`}
@@ -1512,34 +2095,73 @@
           </div>
           <div class="field">
             <label for="fBaseUrl">Adresse d'Ollama</label>
-            <input id="fBaseUrl" class="input" value="${escapeHtml(c.type === "ollama" && c.baseUrl ? c.baseUrl : OLLAMA_DEFAULT_BASE)}" />
+            <input id="fBaseUrl" class="input" value="${escapeHtml(c.type === "ollama" && c.baseUrl ? ollamaRoot(c.baseUrl) : OLLAMA_DEFAULT_BASE)}" />
             <div class="field-hint">Par défaut : ${OLLAMA_DEFAULT_BASE}</div>
           </div>
           <div class="field">
             <label for="fModel">Modèle installé</label>
-            <input id="fModel" class="input" list="mOllamaList" value="${escapeHtml(c.type === "ollama" ? (c.model || "") : "")}" placeholder="Ex : qwen3:8b, llama3.2:3b" />
+            <input id="fModel" class="input" list="mOllamaList" value="${escapeHtml(c.type === "ollama" ? (c.model || "") : "")}" placeholder="Ex : qwen3:4b" />
             <datalist id="mOllamaList"></datalist>
-            <div class="field-hint">Pour que l'IA utilise vos applications, choisissez un modèle qui sait appeler des outils (par exemple qwen3 ou llama3.1).</div>
+            <div class="field-hint">Pour que l'IA utilise vos applications, le modèle doit savoir appeler des outils (qwen3:4b, qwen3:8b, llama3.1…).</div>
           </div>
           <button id="btnLoadOllamaModels" class="btn btn-sm" type="button">Détecter les modèles installés</button>
+          <div id="mOllamaModels" class="ollama-models"></div>
+          <div class="field" style="margin-top:14px;">
+            <label for="fNumCtx">Mémoire de contexte</label>
+            <select id="fNumCtx" class="select">
+              ${OLLAMA_CTX_CHOICES.map(n => `<option value="${n}" ${(c.type === "ollama" ? ollamaCtx(c) : OLLAMA_DEFAULT_CTX) === n ? "selected" : ""}>${n.toLocaleString("fr-FR")} jetons${n === OLLAMA_DEFAULT_CTX ? " (conseillé)" : ""}</option>`).join("")}
+            </select>
+            <div class="field-hint">Ce que le modèle garde en tête à la fois : la demande, les outils et leurs résultats. Sans réglage, Ollama s'arrête à 4 096 jetons sur la plupart des PC et coupe le reste sans prévenir. Plus de mémoire demande plus de RAM : environ 1 Go de plus pour qwen3:4b à 8 192 jetons.</div>
+          </div>
+          <label class="check-line">
+            <input id="fThink" type="checkbox" ${c.type === "ollama" && c.think === true ? "checked" : ""} />
+            <span><strong>Réflexion avant de répondre</strong> (qwen3, deepseek-r1…). Réponses plus réfléchies, mais beaucoup plus lentes sur un PC sans carte graphique. Désactivée, qwen3 répond directement.</span>
+          </label>
         `;
         dyn.querySelector("#btnCopyOrigin").onclick = () => copyText(origin);
         dyn.querySelector("#btnLoadOllamaModels").onclick = async () => {
-          const base = dyn.querySelector("#fBaseUrl").value.trim().replace(/\/+$/, "");
+          const base = ollamaRoot(dyn.querySelector("#fBaseUrl").value);
+          const box = dyn.querySelector("#mOllamaModels");
+          box.innerHTML = "";
           fb.innerHTML = `<div class="alert-box">Recherche des modèles sur ${escapeHtml(base)}...</div>`;
           try {
-            const res = await fetch(`${base}/models`);
+            const res = await fetch(`${base}/api/tags`);
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-              fb.innerHTML = `<div class="alert-box err"><strong>HTTP ${res.status}</strong> : ${escapeHtml(data?.error?.message || "Refusé par Ollama")}</div>`;
+              fb.innerHTML = `<div class="alert-box err"><strong>HTTP ${res.status}</strong> : ${escapeHtml(ollamaErrorMessage(data, res.status))}</div>`;
               return;
             }
-            const models = (data.data || data.models || []).map(m => m.id || m.name).filter(Boolean);
-            dyn.querySelector("#mOllamaList").innerHTML = models.map(m => `<option value="${escapeHtml(m)}"></option>`).join("");
-            if (models.length && !dyn.querySelector("#fModel").value.trim()) dyn.querySelector("#fModel").value = models[0];
-            fb.innerHTML = models.length
-              ? `<div class="alert-box ok">${models.length} modèle(s) installé(s) : ${escapeHtml(models.join(", "))}</div>`
-              : `<div class="alert-box warn">Ollama répond, mais aucun modèle n'est installé. Dans un terminal : <code>ollama pull qwen3:8b</code></div>`;
+            const list = (data.models || []).map(m => ({ name: m.name || m.model, size: m.size || 0, params: m.details?.parameter_size || "" })).filter(m => m.name);
+            if (!list.length) {
+              fb.innerHTML = `<div class="alert-box warn">Ollama répond, mais aucun modèle n'est installé. Dans un terminal : <code>ollama pull qwen3:4b</code></div>`;
+              return;
+            }
+            // Capacités de chaque modèle (outils, réflexion) : /api/show
+            await Promise.all(list.slice(0, 24).map(async m => {
+              try {
+                const r = await fetch(`${base}/api/show`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: m.name }) });
+                const d = await r.json().catch(() => ({}));
+                m.caps = Array.isArray(d.capabilities) ? d.capabilities : null;
+              } catch { m.caps = null; }
+            }));
+            dyn.querySelector("#mOllamaList").innerHTML = list.map(m => `<option value="${escapeHtml(m.name)}"></option>`).join("");
+            const withTools = list.filter(m => m.caps && m.caps.includes("tools"));
+            const field = dyn.querySelector("#fModel");
+            if (!field.value.trim()) field.value = (withTools[0] || list[0]).name;
+            box.innerHTML = list.map(m => {
+              const size = m.size ? `${(m.size / 1e9).toFixed(1)} Go` : "";
+              const caps = m.caps
+                ? `${m.caps.includes("tools") ? `<span class="badge ok">outils</span>` : `<span class="badge warn">sans outils</span>`}${m.caps.includes("thinking") ? ` <span class="badge">réflexion</span>` : ""}`
+                : `<span class="badge">capacités inconnues</span>`;
+              return `<button type="button" class="ollama-model" data-model="${escapeHtml(m.name)}"><strong>${escapeHtml(m.name)}</strong> <span class="field-hint" style="display:inline;">${escapeHtml([m.params, size].filter(Boolean).join(" · "))}</span> ${caps}</button>`;
+            }).join("");
+            box.querySelectorAll(".ollama-model").forEach(btn => {
+              btn.onclick = () => { field.value = btn.dataset.model; box.querySelectorAll(".ollama-model").forEach(b => b.classList.toggle("selected", b === btn)); };
+              btn.classList.toggle("selected", btn.dataset.model === field.value);
+            });
+            fb.innerHTML = withTools.length
+              ? `<div class="alert-box ok">${list.length} modèle(s) installé(s), dont ${withTools.length} capable(s) d'utiliser vos applications. Cliquez sur un modèle pour le choisir.</div>`
+              : `<div class="alert-box warn">${list.length} modèle(s) installé(s), mais aucun ne déclare savoir utiliser des outils. Pour les applications : <code>ollama pull qwen3:4b</code></div>`;
           } catch (err) {
             fb.innerHTML = `<div class="alert-box err">${escapeHtml(explainFetchError(err, base))}</div>`;
           }
@@ -1591,7 +2213,7 @@
         dyn.innerHTML = `
           <div class="field">
             <label for="fUrl">URL cible (HTTPS recommandé)</label>
-            <input id="fUrl" class="input" value="${escapeHtml(c.url || "")}" placeholder="https://n8n.votre-domaine.com/webhook/..." />
+            <input id="fUrl" class="input" value="${escapeHtml(c.url || "")}" placeholder="http://localhost:5678/webhook/... ou https://n8n.votre-domaine.com/webhook/..." />
           </div>
           <div class="field">
             <label for="fMethod">Méthode HTTP</label>
@@ -1610,13 +2232,32 @@
             <textarea id="fBody" class="textarea" style="min-height:90px;">${escapeHtml(c.bodyTemplate || "")}</textarea>
             <div class="field-hint">Variables : <code>{{prompt}}</code>, <code>{{text}}</code>, <code>{{title}}</code>, <code>{{group}}</code>, <code>{{cards}}</code>, <code>{{timestamp}}</code></div>
           </div>
+          <div class="field">
+            <label for="fAiDesc">Ce que fait cette application (lu par l'IA)</label>
+            <textarea id="fAiDesc" class="textarea" style="min-height:70px;" placeholder="Ex : Cherche des emails dans Gmail. Le texte est une requête Gmail, par exemple from:karim newer_than:7d.">${escapeHtml(c.aiDescription || "")}</textarea>
+            <div class="field-hint">L'IA ne voit que ce texte et le nom de l'application pour décider quand l'utiliser et quoi envoyer. Soyez précis, surtout sur le texte attendu.</div>
+          </div>
+          <label class="check-line">
+            <input id="fReadOnly" type="checkbox" ${c.readOnly === true ? "checked" : ""} />
+            <span><strong>Lecture seule</strong> : ce webhook ne modifie et n'envoie rien (chercher, lire, lister). Cochez-le seulement si c'est vrai : avec l'option « Autoriser sans demander les outils lecture seule », il s'exécutera sans votre accord.</span>
+          </label>
         `;
         dyn.querySelector("#fMethod").value = c.method || "POST";
       } else if (t === "mcp") {
         dyn.innerHTML = `
           <div class="field">
-            <label for="fUrl">URL du serveur MCP (Streamable HTTP)</label>
-            <input id="fUrl" class="input" value="${escapeHtml(c.url || "")}" placeholder="https://votre-serveur-mcp.com/mcp" />
+            <label for="fUrl">URL du serveur MCP</label>
+            <input id="fUrl" class="input" value="${escapeHtml(c.url || "")}" placeholder="http://localhost:5678/mcp/... ou https://votre-serveur-mcp.com/mcp" />
+            <div class="field-hint">Pour n8n : l'URL de production du nœud « MCP Server Trigger » (workflow publié).</div>
+          </div>
+          <div class="field">
+            <label for="fMcpTransport">Transport</label>
+            <select id="fMcpTransport" class="select">
+              <option value="auto">Automatique (conseillé)</option>
+              <option value="http">HTTP diffusable uniquement</option>
+              <option value="sse">SSE uniquement (n8n, anciens serveurs)</option>
+            </select>
+            <div class="field-hint">En automatique, KIVINOS essaie HTTP puis passe à SSE si le serveur cache son identifiant de session au navigateur, comme n8n.</div>
           </div>
           <div class="field">
             <label for="fToken">Token Bearer (optionnel)</label>
@@ -1627,9 +2268,44 @@
             <textarea id="fHeaders" class="textarea" style="min-height:70px;">${escapeHtml(c.headersJson || "")}</textarea>
           </div>
         `;
+        dyn.querySelector("#fMcpTransport").value = ["http", "sse"].includes(c.mcpTransport) ? c.mcpTransport : "auto";
+      } else if (t === "folder") {
+        if (!folderSupported()) {
+          dyn.innerHTML = `<div class="alert-box warn">Ce navigateur ne permet pas à un site d'ouvrir un dossier de l'ordinateur. Utilisez <strong>Chrome</strong> ou <strong>Edge</strong> sur ordinateur (pas sur téléphone).</div>`;
+          return;
+        }
+        dyn.innerHTML = `
+          <div class="alert-box" style="margin-top:0;">
+            KIVINOS n'aura accès qu'au dossier choisi et à ses sous-dossiers. Choisissez un dossier dédié, par exemple <strong>Documents\\KIVINOS</strong>, plutôt que tout un disque : Chrome refuse d'ailleurs les dossiers système.
+          </div>
+          <div class="field">
+            <label>Dossier</label>
+            <div class="row" style="align-items:center;">
+              <button id="btnPickFolder" type="button" class="btn btn-sm btn-primary">Choisir le dossier</button>
+              <span id="fFolderName" class="card-desc">${c.folderName ? `Dossier actuel : <strong>${escapeHtml(c.folderName)}</strong>` : "Aucun dossier choisi"}</span>
+            </div>
+          </div>
+          <label class="check-line">
+            <input id="fAllowWrite" type="checkbox" ${c.allowWrite === true ? "checked" : ""} />
+            <span><strong>Permettre à l'IA de créer ou remplacer des fichiers</strong> (${FOLDER_WRITE_EXT.map(e => "." + e).join(", ")} seulement), toujours avec votre accord. Sans cette case, l'IA peut seulement lister, chercher et lire.</span>
+          </label>
+          <p class="field-hint" style="margin-top:10px;">Fichiers lisibles par l'IA : texte (${FOLDER_TEXT_EXT.slice(0, 8).join(", ")}…) et PDF. Le bouton « Sauvegarder KIVINOS ici » de la carte écrit aussi une copie de vos fiches dans ce dossier.</p>
+        `;
+        dyn.querySelector("#btnPickFolder").onclick = async () => {
+          try {
+            const handle = await window.showDirectoryPicker({ id: "kivinos-dossier", mode: dyn.querySelector("#fAllowWrite").checked ? "readwrite" : "read" });
+            pickedFolder = handle;
+            fb.innerHTML = "";
+            dyn.querySelector("#fFolderName").innerHTML = `Dossier choisi : <strong>${escapeHtml(handle.name)}</strong>`;
+            if (!wrap.querySelector("#mConnName").value.trim()) wrap.querySelector("#mConnName").value = `Dossier ${handle.name}`;
+          } catch (e) {
+            if (e?.name !== "AbortError") fb.innerHTML = `<div class="alert-box err">${escapeHtml(e.message || String(e))}</div>`;
+          }
+        };
       }
     }
 
+    let pickedFolder = null;
     typeSel.onchange = renderFields;
     renderFields();
 
@@ -1651,8 +2327,10 @@
               next.apiKey = dyn.querySelector("#fApiKey").value.trim();
               next.model = dyn.querySelector("#fModel").value.trim();
             } else if (type === "ollama") {
-              next.baseUrl = dyn.querySelector("#fBaseUrl").value.trim() || OLLAMA_DEFAULT_BASE;
+              next.baseUrl = ollamaRoot(dyn.querySelector("#fBaseUrl").value);
               next.model = dyn.querySelector("#fModel").value.trim();
+              next.numCtx = Number(dyn.querySelector("#fNumCtx").value) || OLLAMA_DEFAULT_CTX;
+              next.think = dyn.querySelector("#fThink").checked;
               next.apiKey = "";
               next.headersJson = "";
             } else if (type === "openai") {
@@ -1665,10 +2343,24 @@
               next.method = dyn.querySelector("#fMethod").value;
               next.headersJson = dyn.querySelector("#fHeaders").value.trim();
               next.bodyTemplate = dyn.querySelector("#fBody").value.trim();
+              next.aiDescription = dyn.querySelector("#fAiDesc").value.trim().slice(0, 1000);
+              next.readOnly = dyn.querySelector("#fReadOnly").checked;
             } else if (type === "mcp") {
-              next.url = dyn.querySelector("#fUrl").value.trim();
+              const newUrl = dyn.querySelector("#fUrl").value.trim();
+              if (newUrl !== c.url) { next.mcpTransportUsed = ""; next.tools = []; }
+              next.url = newUrl;
               next.token = dyn.querySelector("#fToken").value.trim();
               next.headersJson = dyn.querySelector("#fHeaders").value.trim();
+              next.mcpTransport = dyn.querySelector("#fMcpTransport").value;
+            } else if (type === "folder") {
+              if (!folderSupported()) { toast("Utilisez Chrome ou Edge sur ordinateur pour relier un dossier."); return; }
+              const known = pickedFolder || (isEdit ? await FolderHandles.get(c.id).catch(() => null) : null);
+              if (!known) { fb.innerHTML = `<div class="alert-box warn">Choisissez d'abord le dossier.</div>`; return; }
+              next.allowWrite = dyn.querySelector("#fAllowWrite").checked;
+              next.folderName = known.name;
+              next.tools = folderOpsFor(next).map(op => ({ name: op }));
+              if (pickedFolder) await FolderHandles.set(next.id, pickedFolder);
+              ["url", "token", "headersJson", "apiKey", "baseUrl", "model"].forEach(f => { next[f] = ""; });
             }
             Connectors.upsert(next);
             await logAudit("CONNECTEUR", `${isEdit ? "Modifié" : "Ajouté"} : ${name} (${type})`);
@@ -3095,6 +3787,7 @@
     document.getElementById("btnNewGroup").onclick = openGroupModal;
     document.getElementById("btnAddModel").onclick = () => openConnectorModal(null, "models");
     document.getElementById("btnAddApp").onclick = () => openConnectorModal(null, "apps");
+    document.querySelectorAll("[data-copy]").forEach(btn => { btn.onclick = () => copyText(btn.dataset.copy); });
     document.getElementById("chkAutoReadOnly").onchange = (e) => {
       saveToolsCfg({ autoReadOnly: e.target.checked });
       logAudit("OUTIL", `Autorisation automatique des outils en lecture seule : ${e.target.checked ? "activée" : "désactivée"}`);

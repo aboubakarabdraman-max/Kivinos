@@ -20,12 +20,17 @@ Sur iPhone, iPad et Mac, installez l’application : Safari efface les données 
 
 ### Ollama sur votre ordinateur
 
-1. Installez Ollama, puis téléchargez un modèle capable d’utiliser des outils, par exemple `ollama pull qwen3:8b` ou `ollama pull llama3.1:8b`.
+1. Installez Ollama, puis téléchargez un modèle capable d’utiliser des outils, par exemple `ollama pull qwen3:4b` (2,5 Go).
 2. Autorisez KIVINOS à appeler Ollama depuis le site en définissant la variable d’environnement `OLLAMA_ORIGINS` à l’adresse du site (`https://aboubakarabdraman-max.github.io`), puis redémarrez Ollama :
-   - **Windows** : Paramètres système → Variables d’environnement → nouvelle variable utilisateur `OLLAMA_ORIGINS`, puis quittez et relancez Ollama.
+   - **Windows** : Paramètres système → Variables d’environnement → nouvelle variable utilisateur `OLLAMA_ORIGINS`, puis quittez Ollama (icône près de l’horloge) et relancez-le.
    - **macOS** : `launchctl setenv OLLAMA_ORIGINS "https://aboubakarabdraman-max.github.io"`, puis relancez Ollama.
    - **Linux (systemd)** : `sudo systemctl edit ollama.service`, ajoutez `Environment="OLLAMA_ORIGINS=https://aboubakarabdraman-max.github.io"` sous `[Service]`, puis `sudo systemctl restart ollama`.
-3. Dans **Modèles IA → Ajouter un modèle**, choisissez **Ollama (local)**, cliquez sur **Charger mes modèles**, choisissez-en un, enregistrez, puis **Tester**.
+3. Dans **Modèles IA → Ajouter un modèle**, choisissez **Ollama (local)** et cliquez sur **Détecter les modèles installés** : chaque modèle s’affiche avec sa taille et ses capacités (*outils*, *réflexion*). Choisissez-en un marqué *outils*, enregistrez, puis **Tester réellement**.
+
+KIVINOS parle à Ollama par son API native (`/api/chat`), ce qui permet deux réglages par modèle :
+
+- **Mémoire de contexte** (8 192 jetons par défaut). Sans réglage, Ollama s’arrête à 4 096 jetons sur un ordinateur avec moins de 24 Go de mémoire graphique et coupe le reste sans prévenir : les outils et leurs résultats n’y tiendraient pas. Plus de mémoire demande plus de RAM.
+- **Réflexion avant de répondre** (désactivée par défaut). Avec qwen3, elle donne des réponses plus réfléchies, mais beaucoup plus lentes sans carte graphique.
 
 Chrome peut demander l’autorisation d’accéder aux appareils du réseau local : acceptez-la pour KIVINOS. Ollama ne fonctionne que sur l’ordinateur où il est installé ; sur un téléphone, utilisez un modèle par API.
 
@@ -33,12 +38,33 @@ Chrome peut demander l’autorisation d’accéder aux appareils du réseau loca
 
 Dans **Applications**, ajoutez un serveur MCP ou un webhook. Dans la **Console**, cochez **Outils** : le modèle choisi (Ollama, Gemini ou compatible OpenAI) voit alors les outils de toutes vos applications et peut proposer de les utiliser.
 
-- **Chaque appel demande votre accord**, avec les paramètres exacts : *Refuser*, *Autoriser une fois* ou *Autoriser pour toute cette demande*. Une option permet d’autoriser automatiquement les outils déclarés « lecture seule » par leur serveur.
+- **Chaque appel demande votre accord**, avec les paramètres exacts : *Refuser*, *Autoriser une fois* ou *Autoriser pour toute cette demande*. Une option permet d’autoriser automatiquement les outils déclarés « lecture seule » (par le serveur MCP, ou par vous pour un webhook).
+- Pour un webhook, le champ **Ce que fait cette application** est le seul texte que l’IA lit pour décider quand l’utiliser : décrivez-y précisément le texte attendu.
 - Sous chaque réponse, **Outils utilisés** liste les appels, leurs paramètres et leur statut ; chaque appel est aussi inscrit dans le journal.
 - Au plus 6 étapes d’outils par demande ; les résultats sont tronqués à 12 000 caractères.
 - Le contenu renvoyé par un outil (un email, une page…) est traité comme une donnée : on demande au modèle de ne jamais suivre les consignes qu’il contient. Restez attentif aux destinataires avant d’autoriser un envoi.
 
-**Gmail et Google Agenda** : le plus simple est un workflow n8n avec le nœud **MCP Server Trigger**, auquel vous reliez les outils Gmail et Google Calendar (connectés une fois avec votre compte Google dans n8n). Copiez l’URL de production du déclencheur dans une application MCP de KIVINOS, et protégez-la par un en-tête d’authentification.
+**Transports MCP.** KIVINOS essaie d’abord le transport HTTP diffusable. Si le serveur exige une session mais cache au navigateur l’en-tête `Mcp-Session-Id` (pas d’`Access-Control-Expose-Headers`), comme le nœud n8n « MCP Server Trigger », KIVINOS passe automatiquement au transport SSE, où l’identifiant de session voyage dans l’adresse. L’adresse d’envoi annoncée par un serveur SSE doit être sur le même serveur : sinon, KIVINOS refuse, pour ne pas envoyer votre jeton ailleurs.
+
+### Dossier de l’ordinateur
+
+Dans **Applications → Ajouter une application → Dossier de l’ordinateur**, choisissez un dossier (Chrome ou Edge sur ordinateur). L’IA reçoit alors des outils pour **lister**, **chercher** (par nom, dans les sous-dossiers) et **lire** les fichiers texte et PDF de ce dossier, et, si vous cochez la case, pour **créer ou remplacer** des fichiers `.txt`, `.md`, `.csv`, `.json` ou `.html`, toujours avec votre accord.
+
+- KIVINOS n’a accès qu’au dossier choisi : les chemins avec `..` ou un chemin complet du disque sont refusés.
+- L’accès au dossier est conservé dans une petite base du navigateur à part (`kivinos_dossiers_v1`) ; la bibliothèque n’est pas modifiée. Chrome peut redemander l’autorisation à la visite suivante : cliquez sur « Tester réellement » sur la carte, puis « Autoriser à chaque visite ».
+- Le bouton **Sauvegarder KIVINOS ici** écrit dans ce dossier la même sauvegarde que l’export sans clés.
+
+### Gmail et Google Agenda avec n8n installé chez vous
+
+L’essai de n8n Cloud dure 14 jours. L’édition Community, installée sur votre ordinateur, est gratuite et sans limite de durée. Depuis n8n 3.0, elle s’installe avec Docker :
+
+1. Installez Docker Desktop. Dans un terminal (sous Windows : dans WSL, avec l’intégration WSL 2 de Docker Desktop activée) : `curl -fsSL https://get.n8n.io | sh`. n8n s’ouvre sur `http://localhost:5678`. Pour l’arrêter : `docker compose -f ./n8n/compose.yml down` ; pour le relancer : `docker compose -f ./n8n/compose.yml up -d`.
+2. Créez un workflow avec le nœud **MCP Server Trigger**, authentification **Bearer auth** (un jeton que vous inventez).
+3. Branchez-y **Gmail Tool**, **Google Calendar Tool**, etc.
+4. Publiez le workflow et copiez son URL de production (`http://localhost:5678/mcp/…`).
+5. Dans KIVINOS : **Applications → Ajouter une application → Serveur MCP**, collez l’URL et le jeton, transport **Automatique**, puis **Tester réellement**.
+
+Pour relier votre compte Google, n8n installé chez vous a besoin de son propre identifiant OAuth, gratuit, créé dans Google Cloud Console, avec l’adresse de retour `http://localhost:5678/rest/oauth2-credential/callback`. Tant que l’application Google reste en mode « Test », Google révoque l’accès au bout de 7 jours : il faut alors reconnecter le compte dans n8n.
 
 ## Structure
 
