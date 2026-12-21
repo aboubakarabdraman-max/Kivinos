@@ -34,6 +34,8 @@ KIVINOS parle à Ollama par son API native (`/api/chat`), ce qui permet deux ré
 
 Chrome peut demander l’autorisation d’accéder aux appareils du réseau local : acceptez-la pour KIVINOS. Ollama ne fonctionne que sur l’ordinateur où il est installé ; sur un téléphone, utilisez un modèle par API.
 
+Depuis la v2.3.2, KIVINOS refuse d’enregistrer un modèle Ollama sans nom de modèle (le bouton « Détecter les modèles installés » le remplit), signale sur sa carte un modèle déjà enregistré sans nom, et prévient sur téléphone ou tablette qu’Ollama sur `localhost` n’est pas joignable, avec un bouton pour ajouter Gemini à la place.
+
 ### Applications : l’IA utilise des outils
 
 Dans **Applications**, ajoutez un serveur MCP ou un webhook. Dans la **Console**, cochez **Outils** : le modèle choisi (Ollama, Gemini ou compatible OpenAI) voit alors les outils de toutes vos applications et peut proposer de les utiliser.
