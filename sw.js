@@ -7,7 +7,7 @@
      ils partent toujours directement sur le réseau et ne sont jamais mis en cache.
    Pour publier une nouvelle version, incrémentez VERSION.
    ========================================================================= */
-const VERSION = "kivinos-v2.3.1";
+const VERSION = "kivinos-v2.3.2";
 const SHELL_CACHE = `${VERSION}-shell`;
 
 const SHELL_FILES = [

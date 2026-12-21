@@ -144,6 +144,31 @@
     return out.join("");
   }
 
+  /* ---------- Ollama : modèle sans nom, téléphone ----------
+     localhost désigne l'appareil lui-même : sur un téléphone, l'Ollama du PC
+     n'est pas joignable. On le dit clairement au lieu d'une erreur réseau. */
+  const OLLAMA_NO_MODEL_MSG = "Ce modèle Ollama n'a pas de nom de modèle, donc il ne peut pas répondre. Ouvrez Modèles IA, cliquez sur « Modifier », puis sur « Détecter les modèles installés » (ou écrivez par exemple qwen3:4b), et enregistrez.";
+  const PHONE_LOCAL_MSG = "Vous êtes sur un téléphone ou une tablette. Ollama ne marche que sur l'ordinateur où il est installé : l'adresse localhost désigne l'appareil lui-même, donc ce téléphone ne peut pas joindre l'Ollama de votre PC. Sur ce téléphone, ajoutez plutôt un modèle par API, par exemple Gemini avec une clé (Modèles IA → Ajouter un modèle → Google Gemini).";
+
+  function isMobileDevice() {
+    try {
+      if (navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean" && navigator.userAgentData.mobile) return true;
+      const ua = navigator.userAgent || "";
+      if (/Android|iPhone|iPad|iPod|Mobile|Windows Phone|Opera Mini|IEMobile/i.test(ua)) return true;
+      // iPad récent : se présente comme un Mac, mais avec un écran tactile
+      return /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+    } catch { return false; }
+  }
+
+  function isLocalAddress(url) {
+    return /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?(\/|$)/i.test(String(url || "").trim());
+  }
+
+  /* Un modèle Ollama sur localhost depuis un téléphone ne peut pas marcher. */
+  function ollamaUnreachableOnThisDevice(conn) {
+    return conn?.type === "ollama" && isMobileDevice() && isLocalAddress(ollamaRoot(conn.baseUrl));
+  }
+
   /* Diagnostic humain pour les erreurs réseau / CORS / HTTP */
   function explainFetchError(err, url) {
     const msg = String(err?.message || err || "Erreur réseau");
@@ -153,7 +178,8 @@
       return `${msg} — URL http:// refusée : la politique de sécurité de KIVINOS (et le blocage « mixed content » des navigateurs en HTTPS) n'autorise que les URL https://, plus http://localhost pour un modèle local comme Ollama. Utilisez une URL https:// ou un relais HTTPS (n8n, Make, Cloudflare Worker).`;
     }
     if (isLocalHttp && /failed to fetch|networkerror|load failed/i.test(msg)) {
-      return `${msg} — Serveur local injoignable : vérifiez qu'il est lancé et qu'il autorise l'origine de KIVINOS (pour Ollama : variable OLLAMA_ORIGINS). Le navigateur peut aussi demander l'autorisation d'accéder au réseau local.`;
+      if (isMobileDevice()) return `${msg} — ${PHONE_LOCAL_MSG}`;
+      return `${msg} — Serveur local injoignable : vérifiez qu'il est lancé sur cet ordinateur et qu'il autorise l'origine de KIVINOS (pour Ollama : variable OLLAMA_ORIGINS, puis redémarrez Ollama). Le navigateur peut aussi demander l'autorisation d'accéder au réseau local. Si Ollama tourne sur un autre appareil, ouvrez KIVINOS sur cet ordinateur-là, ou utilisez un modèle par API (Gemini).`;
     }
     if (/failed to fetch|networkerror|load failed/i.test(msg)) {
       return `${msg} — Erreur Réseau ou CORS : vérifiez votre connexion ou si le serveur autorise les appels directs depuis un navigateur. Sinon, passez par un relais HTTPS (n8n, Make, Cloudflare Worker).`;
@@ -752,7 +778,7 @@
      alors sur SSE, où l'identifiant de session voyage dans l'adresse, donc lisible. */
   let mcpRpcSeq = 1;
   const MCP_PROTOCOL_VERSION = "2024-11-05";
-  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.3.0" };
+  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.3.2" };
 
   function mcpError(message, status = 0, extra = {}) {
     const e = new Error(message);
@@ -1029,7 +1055,10 @@
 
       if (conn.type === "ollama") {
         const model = (conn.model || "").trim();
-        if (!model) return { ok: false, status: 0, error: "Nom du modèle Ollama manquant (par exemple qwen3:4b)." };
+        if (!model) {
+          Connectors.setStatus(conn.id, "error", { lastError: OLLAMA_NO_MODEL_MSG, lastMs: 0 });
+          return { ok: false, status: 0, error: OLLAMA_NO_MODEL_MSG };
+        }
         const messages = [];
         if (systemPrompt) messages.push({ role: "system", content: systemPrompt });
         messages.push({ role: "user", content: prompt });
@@ -1709,7 +1738,7 @@
       // Ollama : API native, avec mémoire de contexte et réflexion réglées à chaque appel
       if (conn.type === "ollama") {
         const model = (conn.model || "").trim();
-        if (!model) return { ok: false, status: 0, error: "Nom du modèle Ollama manquant (par exemple qwen3:4b)." };
+        if (!model) return await fail(0, OLLAMA_NO_MODEL_MSG);
         const messages = [{ role: "system", content: sys }, { role: "user", content: prompt }];
         for (let step = 0; step < TOOL_MAX_STEPS; step++) {
           const { res, data } = await ollamaChat(conn, { messages, tools: fnTools });
@@ -1938,7 +1967,10 @@
             ${statusBadgeHtml(c)}
           </div>
         </div>
-        ${c.status === "error" && c.lastError ? `<div class="alert-box err" style="margin-bottom:12px;">${escapeHtml(c.lastError)}</div>` : ""}
+        ${c.type === "ollama" && !(c.model || "").trim()
+          ? `<div class="alert-box warn" data-warn="ollama-no-model" style="margin-bottom:12px;">${escapeHtml(OLLAMA_NO_MODEL_MSG)}</div>`
+          : c.status === "error" && c.lastError ? `<div class="alert-box err" style="margin-bottom:12px;">${escapeHtml(c.lastError)}</div>` : ""}
+        ${ollamaUnreachableOnThisDevice(c) && !(c.status === "error" && String(c.lastError || "").includes("localhost désigne")) ? `<div class="alert-box warn" data-warn="ollama-phone" style="margin-bottom:12px;">${escapeHtml(PHONE_LOCAL_MSG)}</div>` : ""}
         ${(c.type === "mcp" || c.type === "folder") && (c.tools || []).length ? `<div class="chip-list">${c.tools.map(t => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>` : ""}
         <div class="row">
           <button class="btn btn-primary btn-sm" data-act="test">Tester réellement</button>
@@ -1974,7 +2006,7 @@
         const res = await executeConnector(c, { prompt: "Réponds simplement : OK", title: "Test KIVINOS", group: "Test" });
         rerenderConnectorViews();
         if (res.ok) toast(`Vérifié : ${res.model} (${res.ms} ms)`);
-        else toast(`Échec : ${res.status ? "HTTP " + res.status : "Réseau/CORS"}`);
+        else toast(`Échec : ${res.status ? "HTTP " + res.status : (c.type === "ollama" && !(c.model || "").trim() ? "nom du modèle manquant" : "voir le message sur la carte")}`, 5000);
       };
       const callBtn = el.querySelector('[data-act="call"]');
       if (callBtn) callBtn.onclick = () => openMcpToolRunner(c);
@@ -2088,7 +2120,11 @@
         };
       } else if (t === "ollama") {
         const origin = location.origin;
+        const onPhone = isMobileDevice();
         dyn.innerHTML = `
+          ${onPhone ? `<div class="alert-box warn" id="mOllamaPhone" style="margin:0 0 14px;">${escapeHtml(PHONE_LOCAL_MSG)}
+            <div style="margin-top:8px;"><button id="btnSwitchGemini" class="btn btn-sm btn-primary" type="button">Ajouter Gemini à la place</button></div>
+          </div>` : ""}
           <div class="alert-box" style="margin:0 0 14px;">
             <strong>Avant le premier test</strong>, autorisez KIVINOS dans Ollama : donnez à la variable <code>OLLAMA_ORIGINS</code> la valeur <code>${escapeHtml(origin)}</code>, puis redémarrez Ollama. Au premier appel, le navigateur demandera l'accès au réseau local : cliquez sur « Autoriser ». Ollama ne fonctionne qu'avec l'ordinateur sur lequel il est installé.
             <div style="margin-top:8px;"><button id="btnCopyOrigin" class="btn btn-sm" type="button">Copier ${escapeHtml(origin)}</button></div>
@@ -2119,6 +2155,8 @@
           </label>
         `;
         dyn.querySelector("#btnCopyOrigin").onclick = () => copyText(origin);
+        const switchBtn = dyn.querySelector("#btnSwitchGemini");
+        if (switchBtn) switchBtn.onclick = () => { typeSel.value = "gemini"; renderFields(); };
         dyn.querySelector("#btnLoadOllamaModels").onclick = async () => {
           const base = ollamaRoot(dyn.querySelector("#fBaseUrl").value);
           const box = dyn.querySelector("#mOllamaModels");
@@ -2329,6 +2367,15 @@
             } else if (type === "ollama") {
               next.baseUrl = ollamaRoot(dyn.querySelector("#fBaseUrl").value);
               next.model = dyn.querySelector("#fModel").value.trim();
+              if (!next.model) {
+                fb.innerHTML = `<div class="alert-box err" id="mOllamaNoModel"><strong>Nom du modèle manquant.</strong> Sans lui, Ollama ne peut pas répondre. Cliquez sur « Détecter les modèles installés » pour le choisir, ou écrivez-le (par exemple qwen3:4b).
+                  <div style="margin-top:8px;"><button id="btnDetectFromError" class="btn btn-sm btn-primary" type="button">Détecter les modèles installés</button></div>
+                  ${isMobileDevice() ? `<div style="margin-top:8px;">${escapeHtml(PHONE_LOCAL_MSG)}</div>` : ""}
+                </div>`;
+                fb.querySelector("#btnDetectFromError").onclick = () => dyn.querySelector("#btnLoadOllamaModels").click();
+                dyn.querySelector("#fModel").focus();
+                return;
+              }
               next.numCtx = Number(dyn.querySelector("#fNumCtx").value) || OLLAMA_DEFAULT_CTX;
               next.think = dyn.querySelector("#fThink").checked;
               next.apiKey = "";
