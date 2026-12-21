@@ -169,6 +169,37 @@
     return conn?.type === "ollama" && isMobileDevice() && isLocalAddress(ollamaRoot(conn.baseUrl));
   }
 
+  /* ---------- Grok (xAI) ----------
+     Grok parle le format compatible OpenAI. Depuis un navigateur, seule l'adresse
+     https://api.x.ai/v1 accepte les appels (api.grok.com refuse le site). */
+  const GROK_BASE = "https://api.x.ai/v1";
+  const GROK_DEFAULT_MODEL = "grok-4.7";
+  function isGrokUrl(url) {
+    return /^https:\/\/api\.(x\.ai|grok\.com)(\/|$)/i.test(String(url || "").trim());
+  }
+
+  /* Message d'erreur d'une API compatible OpenAI, en clair, avec un conseil selon le code HTTP. */
+  function apiErrorMessage(data, status, url = "") {
+    const raw = typeof data?.error === "string" ? data.error
+      : (data?.error?.message || data?.message || data?.detail || "");
+    let msg = String(raw || `Erreur HTTP ${status}`).slice(0, 400);
+    const grok = isGrokUrl(url);
+    if (status === 401 || status === 403 || /api key|incorrect.*key|unauthori[sz]ed|permission/i.test(raw)) {
+      msg += grok
+        ? " — Clé refusée : vérifiez la clé xAI (elle commence par « xai- », sans espace), et que votre compte xAI a des crédits ou un moyen de paiement (console.x.ai)."
+        : " — Clé refusée : vérifiez la clé API (sans espace) et les droits du compte.";
+    } else if (status === 404 || /model.*(not found|does not exist|not exist|invalid)/i.test(raw)) {
+      msg += grok
+        ? ` — Nom du modèle introuvable : écrivez par exemple ${GROK_DEFAULT_MODEL}, ou cliquez sur « Charger les modèles ».`
+        : " — Nom du modèle introuvable : cliquez sur « Charger les modèles » pour choisir un nom exact.";
+    } else if (status === 429 || /credit|quota|rate limit|billing|insufficient/i.test(raw)) {
+      msg += grok
+        ? " — Plus de crédits ou trop de demandes : ajoutez des crédits sur console.x.ai, ou réessayez dans une minute."
+        : " — Plus de crédits ou trop de demandes : vérifiez votre compte, ou réessayez dans une minute.";
+    }
+    return msg;
+  }
+
   /* Diagnostic humain pour les erreurs réseau / CORS / HTTP */
   function explainFetchError(err, url) {
     const msg = String(err?.message || err || "Erreur réseau");
@@ -180,6 +211,9 @@
     if (isLocalHttp && /failed to fetch|networkerror|load failed/i.test(msg)) {
       if (isMobileDevice()) return `${msg} — ${PHONE_LOCAL_MSG}`;
       return `${msg} — Serveur local injoignable : vérifiez qu'il est lancé sur cet ordinateur et qu'il autorise l'origine de KIVINOS (pour Ollama : variable OLLAMA_ORIGINS, puis redémarrez Ollama). Le navigateur peut aussi demander l'autorisation d'accéder au réseau local. Si Ollama tourne sur un autre appareil, ouvrez KIVINOS sur cet ordinateur-là, ou utilisez un modèle par API (Gemini).`;
+    }
+    if (/^https:\/\/api\.grok\.com/i.test(target) && /failed to fetch|networkerror|load failed/i.test(msg)) {
+      return `${msg} — L'adresse api.grok.com refuse les appels depuis un site web. Dans KIVINOS, utilisez l'adresse ${GROK_BASE} (Modèles IA → Modifier).`;
     }
     if (/failed to fetch|networkerror|load failed/i.test(msg)) {
       return `${msg} — Erreur Réseau ou CORS : vérifiez votre connexion ou si le serveur autorise les appels directs depuis un navigateur. Sinon, passez par un relais HTTPS (n8n, Make, Cloudflare Worker).`;
@@ -778,7 +812,7 @@
      alors sur SSE, où l'identifiant de session voyage dans l'adresse, donc lisible. */
   let mcpRpcSeq = 1;
   const MCP_PROTOCOL_VERSION = "2024-11-05";
-  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.3.2" };
+  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.3.3" };
 
   function mcpError(message, status = 0, extra = {}) {
     const e = new Error(message);
@@ -1096,7 +1130,7 @@
         const data = await res.json().catch(() => ({}));
         const ms = Math.round(performance.now() - t0);
         if (!res.ok) {
-          const msg = data?.error?.message || data?.message || `Erreur HTTP ${res.status}`;
+          const msg = apiErrorMessage(data, res.status, base);
           Connectors.setStatus(conn.id, "error", { lastError: `HTTP ${res.status}: ${msg}`, lastMs: ms });
           await logAudit("ERREUR", `OpenAI ${conn.name}`, `HTTP ${res.status} — ${msg}`);
           return { ok: false, status: res.status, ms, error: msg };
@@ -1778,7 +1812,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          let msg = data?.error?.message || data?.message || `Erreur HTTP ${res.status}`;
+          let msg = apiErrorMessage(data, res.status, base);
           if (/support.*tool|tool.*not supported|does not support tools/i.test(msg)) {
             msg += " — Ce modèle ne sait pas utiliser d'outils. Choisissez-en un qui le permet (par exemple qwen3 ou llama3.1 dans Ollama), ou décochez « Outils ».";
           }
@@ -1963,7 +1997,7 @@
             <p class="card-desc">${escapeHtml(subtitle)}</p>
           </div>
           <div class="row">
-            <span class="badge accent">${escapeHtml(typeLabels[c.type] || c.type)}</span>
+            <span class="badge accent">${escapeHtml(c.type === "openai" && isGrokUrl(c.baseUrl) ? "Grok (xAI)" : (typeLabels[c.type] || c.type))}</span>
             ${statusBadgeHtml(c)}
           </div>
         </div>
@@ -2052,6 +2086,7 @@
           <option value="folder">Dossier de l'ordinateur (lire, chercher, écrire des fichiers)</option>` : `
           <option value="ollama">Ollama — modèle sur votre ordinateur (gratuit, privé)</option>
           <option value="gemini">Google Gemini REST natif</option>
+          <option value="grok">Grok (xAI)</option>
           <option value="openai">API compatible OpenAI (OpenAI, OpenRouter, Groq, Mistral, DeepSeek…)</option>`}
         </select>
       </div>
@@ -2066,7 +2101,7 @@
     const typeSel = wrap.querySelector("#mConnType");
     const dyn = wrap.querySelector("#mConnDynamic");
     const fb = wrap.querySelector("#mConnFeedback");
-    typeSel.value = c.type;
+    typeSel.value = c.type === "openai" && isGrokUrl(c.baseUrl) ? "grok" : c.type;
 
     function renderFields() {
       const t = typeSel.value;
@@ -2204,19 +2239,26 @@
             fb.innerHTML = `<div class="alert-box err">${escapeHtml(explainFetchError(err, base))}</div>`;
           }
         };
-      } else if (t === "openai") {
+      } else if (t === "openai" || t === "grok") {
+        const isGrok = t === "grok";
+        const keepOwn = c.type === "openai" && c.baseUrl && (isGrok ? isGrokUrl(c.baseUrl) : !isGrokUrl(c.baseUrl));
+        const baseVal = isGrok
+          ? (keepOwn && !/api\.grok\.com/i.test(c.baseUrl) ? c.baseUrl : GROK_BASE)
+          : (keepOwn ? c.baseUrl : "https://openrouter.ai/api/v1");
+        const modelVal = keepOwn ? (c.model || "") : (isGrok ? GROK_DEFAULT_MODEL : "");
         dyn.innerHTML = `
+          ${isGrok ? `<div class="alert-box" id="mGrokHint" style="margin:0 0 14px;">Collez votre clé xAI (elle commence par « xai- »), puis « Charger les modèles » ou gardez <code>${GROK_DEFAULT_MODEL}</code>. L'adresse reste <code>${GROK_BASE}</code> : l'adresse api.grok.com refuse les appels depuis un site web. Chaque demande consomme des crédits de votre compte xAI.</div>` : ""}
           <div class="field">
             <label for="fBaseUrl">Base URL</label>
-            <input id="fBaseUrl" class="input" value="${escapeHtml(c.type === "openai" && c.baseUrl ? c.baseUrl : "https://openrouter.ai/api/v1")}" placeholder="https://api.openai.com/v1" />
+            <input id="fBaseUrl" class="input" value="${escapeHtml(baseVal)}" placeholder="https://api.openai.com/v1" />
           </div>
           <div class="field">
-            <label for="fApiKey">Clé API (optionnelle si serveur sans auth)</label>
-            <input id="fApiKey" class="input" type="password" value="${escapeHtml(c.apiKey || "")}" autocomplete="off" placeholder="sk-..." />
+            <label for="fApiKey">${isGrok ? "Clé API xAI" : "Clé API (optionnelle si serveur sans auth)"}</label>
+            <input id="fApiKey" class="input" type="password" value="${escapeHtml(c.apiKey || "")}" autocomplete="off" placeholder="${isGrok ? "xai-..." : "sk-..."}" />
           </div>
           <div class="field">
             <label for="fModel">ID du modèle</label>
-            <input id="fModel" class="input" list="mOpenaiList" value="${escapeHtml(c.model || "")}" placeholder="Ex: gpt-4o-mini" />
+            <input id="fModel" class="input" list="mOpenaiList" value="${escapeHtml(modelVal)}" placeholder="${isGrok ? `Ex : ${GROK_DEFAULT_MODEL}` : "Ex: gpt-4o-mini"}" />
             <datalist id="mOpenaiList"></datalist>
           </div>
           <div class="field">
@@ -2236,12 +2278,14 @@
             const res = await fetch(`${base}/models`, { headers });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-              fb.innerHTML = `<div class="alert-box err"><strong>HTTP ${res.status}</strong> : ${escapeHtml(data?.error?.message || "Refusé par le serveur")}</div>`;
+              fb.innerHTML = `<div class="alert-box err"><strong>HTTP ${res.status}</strong> : ${escapeHtml(apiErrorMessage(data, res.status, base))}</div>`;
               return;
             }
             const models = (data.data || data.models || []).map(m => m.id || m.name).filter(Boolean);
             dyn.querySelector("#mOpenaiList").innerHTML = models.map(m => `<option value="${escapeHtml(m)}"></option>`).join("");
-            if (models.length && !dyn.querySelector("#fModel").value.trim()) dyn.querySelector("#fModel").value = models[0];
+            // Premier modèle de texte (pas d'image, de vidéo, de voix ni d'embeddings)
+            const textModels = models.filter(m => !/imag|video|vision-only|embed|tts|whisper|audio|voice|speech/i.test(m));
+            if (models.length && !dyn.querySelector("#fModel").value.trim()) dyn.querySelector("#fModel").value = (textModels[0] || models[0]);
             fb.innerHTML = `<div class="alert-box ok">${models.length} modèle(s) chargé(s).</div>`;
           } catch (err) {
             fb.innerHTML = `<div class="alert-box err">${escapeHtml(explainFetchError(err, base))}</div>`;
@@ -2380,8 +2424,10 @@
               next.think = dyn.querySelector("#fThink").checked;
               next.apiKey = "";
               next.headersJson = "";
-            } else if (type === "openai") {
+            } else if (type === "openai" || type === "grok") {
+              next.type = "openai"; // Grok utilise le format compatible OpenAI
               next.baseUrl = dyn.querySelector("#fBaseUrl").value.trim();
+              if (/^https:\/\/api\.grok\.com(\/|$)/i.test(next.baseUrl)) next.baseUrl = GROK_BASE; // seule adresse acceptée depuis un site web
               next.apiKey = dyn.querySelector("#fApiKey").value.trim();
               next.model = dyn.querySelector("#fModel").value.trim();
               next.headersJson = dyn.querySelector("#fHeaders").value.trim();
