@@ -248,6 +248,32 @@
   }
 
   /* Diagnostic humain pour les erreurs réseau / CORS / HTTP */
+  /* Erreurs d'adresse n8n les plus fréquentes. n8n répond alors sans autoriser la lecture par un site :
+     le navigateur ne dit que « Failed to fetch », ce qui n'aide personne. Renvoie "" si rien à signaler. */
+  function n8nAddressHelp(url, failed = false) {
+    let u;
+    try { u = new URL(String(url || "").trim()); } catch { return ""; }
+    const cloud = /\.n8n\.cloud$/i.test(u.hostname);
+    if (/^\/(workflow|projects|home|settings)(\/|$)/i.test(u.pathname) && (cloud || u.port === "5678")) {
+      return "Cette adresse est celle de la page n8n (celle que vous voyez dans la barre du navigateur), pas celle du serveur. Dans n8n, ouvrez le workflow, double-cliquez sur le nœud « MCP Server Trigger » (ou « Webhook »), choisissez « Production URL » et copiez cette adresse : elle contient /mcp/ ou /webhook/.";
+    }
+    if (!failed) return "";
+    if (/^\/(mcp|webhook)-test\//i.test(u.pathname)) {
+      return "Cette adresse est l'URL de test de n8n : elle ne marche que quelques instants, pendant un essai dans n8n. Copiez plutôt l'URL de production (« Production URL ») du même nœud.";
+    }
+    if (cloud || /^\/(mcp|webhook)\//i.test(u.pathname)) {
+      return "n8n n'a pas accepté l'appel. Vérifiez dans l'ordre : 1) le workflow est publié dans n8n ; 2) l'adresse est bien l'URL de production du nœud, copiée en entier ; 3) si le nœud demande un jeton (Bearer auth), le même jeton est collé ici avec « Modifier » ; 4) votre connexion Internet marche, et votre essai n8n n'est pas terminé.";
+    }
+    return "";
+  }
+
+  /* Adresse collée par l'utilisateur : ajoute https:// s'il manque, et remplace l'URL de test MCP par celle de production. */
+  function tidyServerUrl(raw) {
+    let url = String(raw || "").trim();
+    if (/^[\w-]+(\.[\w-]+)+(:\d+)?\//.test(url) && !/^(localhost|127\.|\d)/i.test(url)) url = `https://${url}`;
+    return url.replace(/^(https?:\/\/[^/]+)\/mcp-test\//i, "$1/mcp/");
+  }
+
   function explainFetchError(err, url) {
     const msg = String(err?.message || err || "Erreur réseau");
     const target = String(url || "").trim().toLowerCase();
@@ -255,6 +281,8 @@
     if (target.startsWith("http://") && !isLocalHttp) {
       return `${msg} — URL http:// refusée : la politique de sécurité de KIVINOS (et le blocage « mixed content » des navigateurs en HTTPS) n'autorise que les URL https://, plus http://localhost pour un modèle local comme Ollama. Utilisez une URL https:// ou un relais HTTPS (n8n, Make, Cloudflare Worker).`;
     }
+    const n8nHelp = /failed to fetch|networkerror|load failed/i.test(msg) && !(isLocalHttp && isMobileDevice()) ? n8nAddressHelp(url, true) : "";
+    if (n8nHelp && !(isLocalHttp && /^\/(mcp|webhook)\//i.test(new URL(url).pathname))) return n8nHelp;
     if (isLocalHttp && /failed to fetch|networkerror|load failed/i.test(msg)) {
       if (isMobileDevice()) return `${msg} — ${PHONE_LOCAL_MSG}`;
       return `${msg} — Serveur local injoignable : vérifiez qu'il est lancé sur cet ordinateur et qu'il autorise l'origine de KIVINOS (pour Ollama : variable OLLAMA_ORIGINS, puis redémarrez Ollama). Le navigateur peut aussi demander l'autorisation d'accéder au réseau local. Si Ollama tourne sur un autre appareil, ouvrez KIVINOS sur cet ordinateur-là, ou utilisez un modèle par API (Gemini).`;
@@ -942,7 +970,7 @@
   let mcpRpcSeq = 1;
   const MCP_TOOL_TIMEOUT_MS = 300000; // un outil peut être un agent n8n qui cherche et lit plusieurs documents
   const MCP_PROTOCOL_VERSION = "2024-11-05";
-  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.5.0" };
+  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.5.1" };
 
   function mcpError(message, status = 0, extra = {}) {
     const e = new Error(message);
@@ -2596,14 +2624,28 @@
               next.model = dyn.querySelector("#fModel").value.trim();
               next.headersJson = dyn.querySelector("#fHeaders").value.trim();
             } else if (type === "webhook") {
-              next.url = dyn.querySelector("#fUrl").value.trim();
+              next.url = tidyServerUrl(dyn.querySelector("#fUrl").value);
+              const wrong = n8nAddressHelp(next.url);
+              if (wrong) {
+                fb.innerHTML = `<div class="alert-box err" id="mBadUrl"><strong>Ce n'est pas la bonne adresse.</strong> ${escapeHtml(wrong)}</div>`;
+                fb.scrollIntoView({ block: "nearest" });
+                dyn.querySelector("#fUrl").focus();
+                return;
+              }
               next.method = dyn.querySelector("#fMethod").value;
               next.headersJson = dyn.querySelector("#fHeaders").value.trim();
               next.bodyTemplate = dyn.querySelector("#fBody").value.trim();
               next.aiDescription = dyn.querySelector("#fAiDesc").value.trim().slice(0, 1000);
               next.readOnly = dyn.querySelector("#fReadOnly").checked;
             } else if (type === "mcp") {
-              const newUrl = dyn.querySelector("#fUrl").value.trim();
+              const newUrl = tidyServerUrl(dyn.querySelector("#fUrl").value);
+              const wrong = !newUrl ? "Collez l'adresse du serveur (dans n8n : « Production URL » du nœud « MCP Server Trigger »)." : n8nAddressHelp(newUrl);
+              if (wrong) {
+                fb.innerHTML = `<div class="alert-box err" id="mBadUrl"><strong>Ce n'est pas la bonne adresse.</strong> ${escapeHtml(wrong)}</div>`;
+                fb.scrollIntoView({ block: "nearest" });
+                dyn.querySelector("#fUrl").focus();
+                return;
+              }
               if (newUrl !== c.url) { next.mcpTransportUsed = ""; next.tools = []; }
               next.url = newUrl;
               next.token = dyn.querySelector("#fToken").value.trim();

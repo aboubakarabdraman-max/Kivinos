@@ -1137,9 +1137,8 @@
               <h2 class="card-title">Recherche d'études avec un agent n8n</h2>
               <p class="card-desc" style="margin:6px 0 0;">Un agent n8n cherche des études d'experts et des rapports déjà publiés (HAL, Crossref, Banque mondiale, web), lit les meilleurs, et renvoie une fiche avec ses sources.</p>
               <ol class="card-desc" style="margin:10px 0 0;padding-left:20px;">
-                <li>Dans n8n, publiez l'agent, puis le workflow <strong>MCP Server Trigger</strong> qui le lance, avec l'authentification <strong>Bearer auth</strong>.</li>
-                <li>Ici : « + Ajouter une application » → <strong>Serveur MCP</strong>, collez l'URL de production et le jeton, puis « Tester réellement ».</li>
-                <li>Dans <strong>Piloter</strong>, choisissez cette application et l'action « Recherche documentaire », écrivez votre question, puis « Envoyer la demande ». Une recherche peut durer jusqu'à 5 minutes.</li>
+                <li>Dans <strong>Mes applications</strong>, reliez votre serveur n8n, puis « Tester réellement ». L'action « Recherche documentaire » doit apparaître dans sa liste.</li>
+                <li>Dans <strong>Piloter</strong>, choisissez cette action, écrivez votre question, puis « Envoyer la demande ». Une recherche dure le plus souvent moins d'une minute, et au plus 5 minutes.</li>
                 <li>« Créer une fiche » range le résultat dans la Bibliothèque, avec les adresses des sources.</li>
               </ol>
               <p class="field-hint" style="margin-top:10px;">Avec un modèle IA, choisissez <strong>Mode : Recherche d'études</strong> et cochez <strong>Outils</strong> : il lancera l'agent après votre accord. N'écrivez pas d'information personnelle dans la question : elle est envoyée à des sites de recherche.</p>

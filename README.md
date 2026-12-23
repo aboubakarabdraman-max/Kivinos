@@ -48,6 +48,8 @@ Dans **Applications**, ajoutez un serveur MCP ou un webhook. Dans la **Console**
 - Au plus 6 étapes d’outils par demande ; les résultats sont tronqués à 12 000 caractères.
 - Le contenu renvoyé par un outil (un email, une page…) est traité comme une donnée : on demande au modèle de ne jamais suivre les consignes qu’il contient. Restez attentif aux destinataires avant d’autoriser un envoi.
 
+**Adresse n8n.** Il faut l’URL de production du nœud (elle contient `/mcp/` ou `/webhook/`), pas l’adresse de la page n8n. KIVINOS refuse l’adresse d’une page, remplace une URL de test MCP par celle de production, et explique quoi vérifier si n8n ne répond pas (workflow non publié, jeton manquant…).
+
 **Transports MCP.** KIVINOS essaie d’abord le transport HTTP diffusable. Si le serveur exige une session mais cache au navigateur l’en-tête `Mcp-Session-Id` (pas d’`Access-Control-Expose-Headers`), comme le nœud n8n « MCP Server Trigger », KIVINOS passe automatiquement au transport SSE, où l’identifiant de session voyage dans l’adresse. L’adresse d’envoi annoncée par un serveur SSE doit être sur le même serveur : sinon, KIVINOS refuse, pour ne pas envoyer votre jeton ailleurs.
 
 ### Piloter une application
@@ -85,12 +87,12 @@ Pour relier votre compte Google, n8n installé chez vous a besoin de son propre 
 
 ### Recherche d’études avec un agent n8n
 
-Un agent n8n fait la recherche secondaire : il cherche des études d’experts et des rapports déjà publiés dans HAL, Crossref, la Banque mondiale et le web, lit les meilleurs, et renvoie une fiche en français où chaque fait porte sa source. Un workflow n8n « MCP Server Trigger » expose cet agent à KIVINOS par un seul outil, `recherche_documentaire`.
+Un agent n8n fait la recherche secondaire : il cherche des études d’experts et des rapports déjà publiés dans HAL, Crossref, la Banque mondiale et le web, lit les meilleurs, et renvoie une fiche en français où chaque fait porte sa source. Un workflow n8n « MCP Server Trigger » expose cet agent à KIVINOS par l’outil `recherche_documentaire`.
 
-1. Dans n8n, ouvrez l’agent, choisissez l’identifiant de son modèle IA, faites un essai, puis publiez-le.
-2. Ouvrez le workflow qui le lance. Dans le nœud **MCP Server Trigger**, créez l’identifiant **Bearer auth** (un long jeton que vous inventez), puis publiez.
-3. Dans KIVINOS : **Applications → Ajouter une application → Serveur MCP**, collez l’URL de production et le jeton, puis **Tester réellement**.
-4. Dans **Applications → Piloter**, choisissez l’action « Recherche documentaire », écrivez la question, puis **Envoyer la demande**. Une recherche peut durer jusqu’à 5 minutes. Avec un modèle IA, choisissez plutôt, dans la **Console**, **Mode : Recherche d’études** : il lance l’agent après votre accord.
+1. Le workflow n8n « KIVINOS — Recherche d’études (agent) » contient l’agent. Il utilise les crédits n8n pour son modèle IA : aucun identifiant à créer. Il n’a pas d’adresse publique, seul un autre de vos workflows peut l’appeler.
+2. Le workflow « KIVINOS — Outils en ligne (MCP) » l’expose par l’outil `recherche_documentaire`.
+3. Dans KIVINOS : **Mes applications**, puis **Tester réellement** sur la carte n8n pour recharger la liste des actions.
+4. **Piloter**, action « Recherche documentaire », écrivez la question, puis **Envoyer la demande** (5 minutes au plus). Avec un modèle IA, vous pouvez aussi choisir **Mode : Recherche d’études** dans la **Console** : il lance l’agent après votre accord.
 5. **Créer une fiche** range le résultat dans la bibliothèque et remplit le champ « Sources » avec les adresses citées.
 
 Chaque recherche consomme des crédits n8n (modèle, recherche web, lecture de pages). La question est envoyée à des sites externes : n’y mettez pas d’information personnelle. Vérifiez toujours les sources importantes : un agent peut mal résumer une étude.
