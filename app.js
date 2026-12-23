@@ -942,7 +942,7 @@
   let mcpRpcSeq = 1;
   const MCP_TOOL_TIMEOUT_MS = 300000; // un outil peut être un agent n8n qui cherche et lit plusieurs documents
   const MCP_PROTOCOL_VERSION = "2024-11-05";
-  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.4.0" };
+  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.5.0" };
 
   function mcpError(message, status = 0, extra = {}) {
     const e = new Error(message);
@@ -1571,7 +1571,7 @@
         SECRET_FIELDS.forEach(f => { delete copy[f]; });
         return copy;
       });
-      const payload = { app: "KIVINOS", exportedAt: nowMs(), keysIncluded: false, connectors: conns, data: DataStore.data };
+      const payload = { app: "KIVINOS", exportedAt: nowMs(), keysIncluded: false, connectors: conns, pilotShortcuts: PilotStore.shortcuts, data: DataStore.data };
       const name = `kivinos-sauvegarde-${todayIso()}.json`;
       const fh = await root.getFileHandle(name, { create: true });
       const w = await fh.createWritable();
@@ -2067,7 +2067,7 @@
     if (view === "library") renderLibrary();
     if (view === "groups") renderGroups();
     if (view === "models") renderConnectors("models");
-    if (view === "apps") { renderConnectors("apps"); syncToolsSettingsUi(); }
+    if (view === "apps") { setAppsTab(appsTab); syncToolsSettingsUi(); }
     if (view === "settings") {
       renderAudit();
       if (currentTab === "security") renderSecurityPanel();
@@ -2112,7 +2112,7 @@
 
   function rerenderConnectorViews() {
     if (currentView === "models") renderConnectors("models");
-    if (currentView === "apps") renderConnectors("apps");
+    if (currentView === "apps") setAppsTab(appsTab);
   }
 
   function statusBadgeHtml(c) {
@@ -2173,7 +2173,7 @@
         <div class="row">
           <button class="btn btn-primary btn-sm" data-act="test">Tester réellement</button>
           <button class="btn btn-sm" data-act="edit">Modifier</button>
-          ${c.type === "mcp" && (c.tools || []).length ? `<button class="btn btn-sm" data-act="call">Exécuter un outil</button>` : ""}
+          ${connKind(c) === "apps" ? `<button class="btn btn-sm" data-act="call">Piloter</button>` : ""}
           ${c.type === "folder" ? `<button class="btn btn-sm" data-act="backup">Sauvegarder KIVINOS ici</button>` : ""}
           <button class="btn btn-sm btn-danger" data-act="del">Supprimer</button>
         </div>
@@ -2207,7 +2207,7 @@
         else toast(`Échec : ${res.status ? "HTTP " + res.status : (c.type === "ollama" && !(c.model || "").trim() ? "nom du modèle manquant" : "voir le message sur la carte")}`, 5000);
       };
       const callBtn = el.querySelector('[data-act="call"]');
-      if (callBtn) callBtn.onclick = () => openMcpToolRunner(c);
+      if (callBtn) callBtn.onclick = () => openPilot(c.id);
       const backupBtn = el.querySelector('[data-act="backup"]');
       if (backupBtn) backupBtn.onclick = () => backupToFolder(c);
       box.appendChild(el);
@@ -2633,51 +2633,514 @@
     });
   }
 
-  function openMcpToolRunner(conn) {
+  /* =====================================================================
+     7 bis. PILOTAGE DES APPLICATIONS (Applications → Piloter)
+     L'utilisateur choisit une application et une action ; KIVINOS construit le
+     formulaire à partir du schéma annoncé par l'outil (n8n, MCP), envoie la
+     demande et en garde le suivi. Toute application ajoutée apparaît ici sans
+     code supplémentaire. Le suivi vit dans une base à part (kivinos_pilotage_v1) :
+     la bibliothèque n'est pas touchée.
+     ===================================================================== */
+  const PILOT_AUTO = "__auto__";       // « Laisser l'IA choisir l'application »
+  const PILOT_HISTORY_MAX = 50;
+  const PILOT_RESULT_MAX = 200000;     // caractères gardés par réponse
+  const PILOT_AUTO_NOTE = "L'utilisateur te confie une demande à réaliser avec ses applications. Choisis l'outil adapté, utilise-le, puis donne le résultat complet en français, en Markdown, avec les adresses des sources s'il y en a. Si aucun outil ne convient, dis-le au lieu d'inventer.";
+
+  const PilotStore = {
+    _db: null,
+    requests: [],
+    shortcuts: [],
+    async init() {
+      try {
+        this._db = await new Promise((resolve, reject) => {
+          const req = indexedDB.open("kivinos_pilotage_v1", 1);
+          req.onupgradeneeded = () => ["requests", "shortcuts"].forEach(s => req.result.createObjectStore(s, { keyPath: "id" }));
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        for (const s of ["requests", "shortcuts"]) {
+          this[s] = await new Promise((resolve) => {
+            const r = this._db.transaction(s, "readonly").objectStore(s).getAll();
+            r.onsuccess = () => resolve((r.result || []).sort((a, b) => (b.at || 0) - (a.at || 0)));
+            r.onerror = () => resolve([]);
+          });
+        }
+      } catch { this._db = null; /* suivi gardé en mémoire seulement */ }
+      // La page a été fermée pendant l'attente : on ne sait pas si l'application a terminé.
+      for (const r of this.requests.filter(x => x.status === "running")) {
+        await this.put("requests", { ...r, status: "interrupted", error: "KIVINOS a été fermé avant la réponse. L'application a peut-être quand même exécuté la demande : vérifiez avant de la renvoyer." });
+      }
+    },
+    async _write(store, fn) {
+      if (!this._db) return;
+      await new Promise((resolve) => {
+        const tx = this._db.transaction(store, "readwrite");
+        fn(tx.objectStore(store));
+        tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+      });
+    },
+    async put(store, item) {
+      const i = this[store].findIndex(x => x.id === item.id);
+      if (i >= 0) this[store][i] = item;
+      else this[store].unshift(item);
+      await this._write(store, st => st.put(item));
+      if (store === "requests") {
+        for (const old of this.requests.slice(PILOT_HISTORY_MAX).filter(x => x.status !== "running")) await this.remove("requests", old.id);
+      }
+    },
+    async remove(store, id) {
+      this[store] = this[store].filter(x => x.id !== id);
+      await this._write(store, st => st.delete(id));
+    },
+    async clear(store) {
+      const keep = store === "requests" ? this.requests.filter(x => x.status === "running") : [];
+      this[store] = keep;
+      await this._write(store, st => { st.clear(); keep.forEach(x => st.put(x)); });
+    }
+  };
+
+  let appsTab = "";                                                   // "pilot", "list" ou "help"
+  const pilot = { connId: "", action: "", modelId: "", drafts: {} };  // formulaire en cours
+  const pilotOpen = new Set();                                        // demandes dépliées
+  let pilotTimer = null;
+
+  function pilotApps() { return Connectors.list().filter(c => connKind(c) === "apps"); }
+  function pilotModels() {
+    return Connectors.list().filter(c => TOOL_MODEL_TYPES.includes(c.type) && (c.model || "").trim() && !ollamaUnreachableOnThisDevice(c));
+  }
+
+  /* Actions d'une application : [{ name, label, description, schema, readOnly, destructive }] */
+  function pilotActions(conn) {
+    if (!conn) return [];
+    if (conn.type === "mcp") {
+      return (conn.tools || []).filter(t => t && t.name).map(t => ({
+        name: t.name,
+        label: t.title || t.annotations?.title || pilotLabel(t.name),
+        description: t.description || "",
+        schema: t.inputSchema,
+        readOnly: t.annotations?.readOnlyHint === true,
+        destructive: t.annotations?.destructiveHint === true && t.annotations?.readOnlyHint !== true
+      }));
+    }
+    if (conn.type === "folder") {
+      const labels = { lister: "Lister les fichiers", chercher: "Chercher un fichier", lire: "Lire un fichier", ecrire: "Créer ou remplacer un fichier" };
+      return folderOpsFor(conn).map(op => ({
+        name: op, label: labels[op] || op, description: FOLDER_OPS[op].describe(conn.folderName || "partagé"),
+        schema: FOLDER_OPS[op].parameters, readOnly: FOLDER_OPS[op].readOnly, destructive: op === "ecrire"
+      }));
+    }
+    return [{
+      name: "", label: "Envoyer un message", description: (conn.aiDescription || "").trim() || "Envoie votre texte à cette application et affiche sa réponse.",
+      schema: { type: "object", properties: { texte: { type: "string", title: "Votre demande" } }, required: ["texte"] },
+      readOnly: conn.readOnly === true, destructive: false
+    }];
+  }
+
+  function pilotLabel(name) {
+    const s = String(name || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim();
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : String(name || "");
+  }
+
+  /* Noms techniques les plus courants des outils n8n, en français dans le formulaire. */
+  const PILOT_FIELD_NAMES = {
+    query: "Votre demande", q: "Votre demande", prompt: "Votre demande", input: "Votre demande", question: "Votre question", requete: "Votre recherche",
+    message: "Message", text: "Texte", subject: "Objet", to: "Destinataire", sendto: "Destinataire", body: "Contenu", url: "Adresse du site",
+    title: "Titre", start: "Début", end: "Fin", limit: "Nombre maximum", mots_cles: "Mots clés", adresse: "Adresse du site", chemin: "Chemin du fichier"
+  };
+
+  /* Champs du formulaire à partir du schéma JSON de l'outil. */
+  function pilotFields(schema) {
+    const props = schema?.properties;
+    if (!props || typeof props !== "object") {
+      // Outil sans schéma : une seule zone de texte, envoyée sous les noms les plus courants
+      return schema && schema.type === "object" ? [] : [{ key: "", label: "Votre demande", kind: "long", required: true }];
+    }
+    const required = Array.isArray(schema.required) ? schema.required : [];
+    return Object.entries(props).map(([key, raw]) => {
+      let p = raw && typeof raw === "object" ? raw : {};
+      const alt = (p.anyOf || p.oneOf || []).find(x => x && x.type && x.type !== "null");
+      if (!p.type && alt) p = { ...alt, description: p.description || alt.description, title: p.title || alt.title, default: p.default };
+      const type = Array.isArray(p.type) ? p.type.find(t => t !== "null") : p.type;
+      let kind = "short";
+      if (Array.isArray(p.enum) && p.enum.length) kind = "choice";
+      else if (type === "boolean") kind = "bool";
+      else if (type === "number" || type === "integer") kind = type;
+      else if (type === "array" && (!p.items || ["string", undefined].includes(p.items.type))) kind = "list";
+      else if (type === "object" || type === "array") kind = "json";
+      else if (p.format === "date" || p.format === "date-time" || p.format === "email") kind = p.format;
+      else if (/query|question|requete|demande|message|prompt|texte?|content|contenu|body|corps|description|instruction|note/i.test(key)) kind = "long";
+      return {
+        key, kind,
+        label: p.title || PILOT_FIELD_NAMES[key.toLowerCase()] || pilotLabel(key),
+        hint: String(p.description || "").slice(0, 400),
+        required: required.includes(key),
+        options: kind === "choice" ? p.enum : null,
+        def: p.default
+      };
+    }).sort((a, b) => Number(b.required) - Number(a.required));
+  }
+
+  /* Valeurs saisies (textes) → arguments typés. Renvoie { args } ou { error, key }. */
+  function pilotArgs(fields, values) {
+    const args = {};
+    for (const f of fields) {
+      const raw = String(values[f.key] ?? "");
+      const v = raw.trim();
+      if (!v) {
+        if (f.required) return { error: `Remplissez « ${f.label} ».`, key: f.key };
+        continue;
+      }
+      if (!f.key) { args.query = raw; args.text = raw; args.prompt = raw; continue; }
+      if (f.kind === "number" || f.kind === "integer") {
+        const n = Number(v.replace(",", "."));
+        if (!Number.isFinite(n) || (f.kind === "integer" && !Number.isInteger(n))) return { error: `« ${f.label} » doit être un nombre${f.kind === "integer" ? " entier" : ""}.`, key: f.key };
+        args[f.key] = n;
+      } else if (f.kind === "bool") args[f.key] = v === "true";
+      else if (f.kind === "choice") args[f.key] = f.options.find(o => String(o) === raw) ?? raw;
+      else if (f.kind === "list") args[f.key] = raw.split("\n").map(x => x.trim()).filter(Boolean);
+      else if (f.kind === "date-time") {
+        const d = new Date(v);
+        if (Number.isNaN(d.getTime())) return { error: `« ${f.label} » n'est pas une date valide.`, key: f.key };
+        args[f.key] = d.toISOString();
+      } else if (f.kind === "json") {
+        try { args[f.key] = JSON.parse(v); } catch { return { error: `« ${f.label} » doit être écrit en JSON, par exemple {"nom":"valeur"}.`, key: f.key }; }
+      } else args[f.key] = raw;
+    }
+    return { args };
+  }
+
+  function pilotFieldHtml(f, value, i) {
+    const id = `pf${i}`;
+    const attr = `id="${id}" data-pf="${escapeHtml(f.key)}"`;
+    const v = escapeHtml(value);
+    const select = (opts) => `<select ${attr} class="select">${f.required && value ? "" : `<option value="">${f.required ? "Choisir…" : "Non précisé"}</option>`}${opts.map(([val, lab]) => `<option value="${escapeHtml(val)}" ${String(val) === String(value) ? "selected" : ""}>${escapeHtml(lab)}</option>`).join("")}</select>`;
+    let input;
+    if (f.kind === "choice") input = select(f.options.map(o => [String(o), String(o)]));
+    else if (f.kind === "bool") input = select([["true", "Oui"], ["false", "Non"]]);
+    else if (f.kind === "long") input = `<textarea ${attr} class="textarea" rows="3">${v}</textarea>`;
+    else if (f.kind === "list") input = `<textarea ${attr} class="textarea" style="min-height:80px;" placeholder="Un élément par ligne">${v}</textarea>`;
+    else if (f.kind === "json") input = `<textarea ${attr} class="textarea" style="min-height:80px;font-family:var(--kv-mono);" placeholder="JSON">${v}</textarea>`;
+    else {
+      const type = { date: "date", "date-time": "datetime-local", email: "email" }[f.kind] || "text";
+      input = `<input ${attr} class="input" type="${type}" ${f.kind === "number" || f.kind === "integer" ? `inputmode="decimal"` : ""} value="${v}" autocomplete="off" />`;
+    }
+    return `<div class="field"><label for="${id}">${escapeHtml(f.label)}${f.required ? "" : ` <span style="font-weight:400;">(facultatif)</span>`}</label>${input}${f.hint ? `<div class="field-hint">${escapeHtml(f.hint)}</div>` : ""}</div>`;
+  }
+
+  function setAppsTab(tab) {
+    appsTab = ["pilot", "list", "help"].includes(tab) ? tab : (pilotApps().length ? "pilot" : "list");
+    document.querySelectorAll("[data-apps-tab]").forEach(b => {
+      const on = b.dataset.appsTab === appsTab;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    document.querySelectorAll("[data-apps-panel]").forEach(p => { p.hidden = p.dataset.appsPanel !== appsTab; });
+    if (appsTab === "pilot") renderPilot();
+    if (appsTab === "list") renderConnectors("apps");
+  }
+
+  function openPilot(connId, action = "") {
+    pilot.connId = connId;
+    pilot.action = action;
+    if (currentView !== "apps") { appsTab = "pilot"; setView("apps"); }
+    else setAppsTab("pilot");
+    document.querySelector("#view-apps .scroll-area").scrollTop = 0;
+  }
+
+  function renderPilot() {
+    renderPilotShortcuts();
+    renderPilotForm();
+    renderPilotRequests();
+  }
+
+  function pilotDraftKey() { return `${pilot.connId}|${pilot.connId === PILOT_AUTO ? "" : pilot.action}`; }
+
+  function renderPilotForm() {
+    const box = document.getElementById("pilotForm");
+    const apps = pilotApps();
+    if (!apps.length) {
+      box.innerHTML = `<div class="empty-state"><h3>Aucune application à piloter</h3><p class="card-desc" style="margin-bottom:16px;">Reliez d'abord n8n ou une autre application. Ses actions apparaîtront ici, avec un formulaire prêt à remplir.</p><button class="btn btn-primary" data-p="add">+ Ajouter une application</button></div>`;
+      box.querySelector('[data-p="add"]').onclick = () => { setAppsTab("list"); openConnectorModal(null, "apps"); };
+      return;
+    }
+    const models = pilotModels();
+    if (!(pilot.connId === PILOT_AUTO && models.length) && !apps.some(c => c.id === pilot.connId)) { pilot.connId = apps[0].id; pilot.action = ""; }
+    const auto = pilot.connId === PILOT_AUTO;
+    const conn = auto ? null : apps.find(c => c.id === pilot.connId);
+    const actions = pilotActions(conn);
+    if (!auto && !actions.some(a => a.name === pilot.action)) pilot.action = actions[0]?.name ?? "";
+    if (auto && !models.some(m => m.id === pilot.modelId)) pilot.modelId = models[0].id;
+    const action = actions.find(a => a.name === pilot.action);
+    const fields = auto ? [{ key: "demande", label: "Votre demande", kind: "long", required: true, hint: "L'IA choisit l'application et l'action. KIVINOS vous demande votre accord avant chaque appel." }] : action ? pilotFields(action.schema) : [];
+    const draft = pilot.drafts[pilotDraftKey()] ||= Object.fromEntries(fields.filter(f => f.def != null).map(f => [f.key, typeof f.def === "object" ? JSON.stringify(f.def) : String(f.def)]));
+
+    box.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Nouvelle demande</h2>
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="pilotConn">Application</label>
+            <select id="pilotConn" class="select">
+              ${apps.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === pilot.connId ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("")}
+              ${models.length ? `<option value="${PILOT_AUTO}" ${auto ? "selected" : ""}>Laisser l'IA choisir</option>` : ""}
+            </select>
+          </div>
+          ${auto ? `
+          <div class="field" style="margin-bottom:0;">
+            <label for="pilotModel">Modèle IA</label>
+            <select id="pilotModel" class="select">${models.map(m => `<option value="${escapeHtml(m.id)}" ${m.id === pilot.modelId ? "selected" : ""}>${escapeHtml(m.name)}</option>`).join("")}</select>
+          </div>` : actions.length > 1 || conn.type === "mcp" && actions.length ? `
+          <div class="field" style="margin-bottom:0;">
+            <label for="pilotAction">Action</label>
+            <select id="pilotAction" class="select">${actions.map(a => `<option value="${escapeHtml(a.name)}" ${a.name === pilot.action ? "selected" : ""}>${escapeHtml(a.label)}</option>`).join("")}</select>
+          </div>` : ""}
+        </div>
+        ${action ? `<p class="card-desc" style="margin:12px 0 14px;">${escapeHtml(action.description.length > 600 ? action.description.slice(0, 600) + "…" : action.description)}</p>` : `<div style="height:14px;"></div>`}
+        ${!auto && !actions.length ? `
+          <div class="alert-box warn" style="margin-bottom:0;">KIVINOS ne connaît pas encore les actions de cette application.
+            <div style="margin-top:10px;"><button type="button" class="btn btn-sm btn-primary" data-p="load">Charger ses actions</button></div></div>
+          <div id="pilotErr"></div>`
+        : `
+          <form id="pilotFields" autocomplete="off">
+            ${fields.map((f, i) => pilotFieldHtml(f, draft[f.key] ?? "", i)).join("") || `<p class="field-hint" style="margin:0 0 14px;">Cette action ne demande aucune information.</p>`}
+            <div id="pilotErr" role="alert"></div>
+            <div class="row">
+              <button type="submit" class="btn btn-primary">Envoyer la demande</button>
+              <button type="button" class="btn" data-p="save">Garder comme raccourci</button>
+              ${action ? (action.readOnly ? `<span class="badge ok">Lecture seule</span>` : `<span class="badge warn">Peut modifier ou envoyer</span>`) : ""}
+            </div>
+          </form>`}
+      </div>`;
+
+    box.querySelector("#pilotConn").onchange = (e) => { pilot.connId = e.target.value; pilot.action = ""; renderPilotForm(); };
+    const actSel = box.querySelector("#pilotAction");
+    if (actSel) actSel.onchange = () => { pilot.action = actSel.value; renderPilotForm(); };
+    const modSel = box.querySelector("#pilotModel");
+    if (modSel) modSel.onchange = () => { pilot.modelId = modSel.value; };
+    const loadBtn = box.querySelector('[data-p="load"]');
+    if (loadBtn) loadBtn.onclick = async () => {
+      loadBtn.disabled = true;
+      loadBtn.textContent = "Chargement...";
+      const r = await executeConnector(conn, {});
+      if (pilot.connId !== conn.id || appsTab !== "pilot") return;
+      renderPilotForm();
+      const err = document.getElementById("pilotErr");
+      if (err && !r.ok) err.innerHTML = `<div class="alert-box err">${escapeHtml(r.error)}</div>`;
+      else if (err && !(r.tools || []).length) err.innerHTML = `<div class="alert-box warn">Cette application n'annonce aucune action. Dans n8n, branchez au moins un outil sur le nœud « MCP Server Trigger », puis publiez.</div>`;
+    };
+    const form = box.querySelector("#pilotFields");
+    if (!form) return;
+    form.querySelectorAll("[data-pf]").forEach(el => { el.oninput = el.onchange = () => { draft[el.dataset.pf] = el.value; }; });
+    const showErr = (res) => {
+      form.querySelector("#pilotErr").innerHTML = `<div class="alert-box err" style="margin:0 0 12px;">${escapeHtml(res.error)}</div>`;
+      [...form.querySelectorAll("[data-pf]")].find(el => el.dataset.pf === res.key)?.focus();
+    };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const res = pilotArgs(fields, draft);
+      if (res.error) { showErr(res); return; }
+      form.querySelector("#pilotErr").innerHTML = "";
+      const go = () => pilotSend({ connId: pilot.connId, action: pilot.action, modelId: auto ? pilot.modelId : "", values: { ...draft }, args: res.args });
+      const btn = form.querySelector('[type="submit"]'); // évite un double envoi par double clic
+      btn.disabled = true;
+      setTimeout(() => { btn.disabled = false; }, 1200);
+      if (!action?.destructive) { go(); return; }
+      openModal({
+        title: "Confirmer cette action ?",
+        bodyHtml: `<p class="card-desc"><strong>${escapeHtml(conn.name)} · ${escapeHtml(action.label)}</strong><br />Cette action peut remplacer ou supprimer des données.</p><pre class="code-out" style="max-height:220px;">${escapeHtml(JSON.stringify(res.args, null, 2).slice(0, 4000))}</pre>`,
+        buttons: [
+          { label: "Annuler", onClick: closeModal },
+          { label: "Confirmer", className: "btn btn-danger", onClick: () => { closeModal(); go(); } }
+        ]
+      });
+    };
+    box.querySelector('[data-p="save"]').onclick = () => openShortcutModal({ connId: pilot.connId, action: pilot.action, modelId: auto ? pilot.modelId : "", values: { ...draft } }, action?.label || (auto ? "Demande à l'IA" : conn.name));
+  }
+
+  function openShortcutModal(preset, suggested) {
     const wrap = document.createElement("div");
     wrap.innerHTML = `
-      <div class="field">
-        <label for="rMcpTool">Outil MCP</label>
-        <select id="rMcpTool" class="select">${(conn.tools || []).map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join("")}</select>
-      </div>
-      <div id="rMcpSchema" class="field-hint" style="margin-bottom:10px;"></div>
-      <div class="field">
-        <label for="rMcpArgs">Arguments JSON</label>
-        <textarea id="rMcpArgs" class="textarea" style="font-family:var(--kv-mono);">{}</textarea>
-      </div>
-      <div id="rMcpOut"></div>
-    `;
-    const sel = wrap.querySelector("#rMcpTool");
-    const sch = wrap.querySelector("#rMcpSchema");
-    const showSchema = () => {
-      const tool = (conn.tools || []).find(t => t.name === sel.value);
-      sch.textContent = tool?.description ? `${tool.description}` : "";
-    };
-    sel.onchange = showSchema;
-    showSchema();
-
+      <div class="field"><label for="scName">Nom du raccourci</label><input id="scName" class="input" maxlength="60" value="${escapeHtml(suggested)}" /></div>
+      <p class="field-hint">Le raccourci garde l'application, l'action et le texte déjà écrit. Un clic remplit le formulaire ; rien ne part tant que vous n'appuyez pas sur « Envoyer la demande ».</p>`;
     openModal({
-      title: `Outil MCP — ${conn.name}`,
+      title: "Garder comme raccourci",
       bodyEl: wrap,
       buttons: [
-        { label: "Fermer", onClick: closeModal },
+        { label: "Annuler", onClick: closeModal },
         {
-          label: "Exécuter tools/call",
-          className: "btn btn-primary",
+          label: "Enregistrer", className: "btn btn-primary",
           onClick: async () => {
-            const out = wrap.querySelector("#rMcpOut");
-            let args;
-            try { args = JSON.parse(wrap.querySelector("#rMcpArgs").value || "{}"); }
-            catch (e) { out.innerHTML = `<div class="alert-box err">JSON invalide : ${escapeHtml(e.message)}</div>`; return; }
-            out.innerHTML = `<div class="alert-box">Appel MCP en cours...</div>`;
-            const res = await executeConnector(conn, { mcpTool: sel.value, mcpArgs: args });
-            out.innerHTML = res.ok
-              ? `<div class="alert-box ok">HTTP 200 (${res.ms} ms)</div><pre class="code-out">${escapeHtml(res.text)}</pre>`
-              : `<div class="alert-box err">${escapeHtml(res.error)}</div>`;
+            const name = wrap.querySelector("#scName").value.trim() || suggested;
+            await PilotStore.put("shortcuts", { id: uid("sc"), at: Date.now(), name, ...preset });
+            closeModal();
+            renderPilotShortcuts();
+            toast("Raccourci enregistré");
           }
         }
       ]
     });
+  }
+
+  /* Remplit le formulaire sans rien envoyer (raccourci ou « Reprendre »). */
+  function pilotFill(p) {
+    const known = p.connId === PILOT_AUTO ? pilotModels().length > 0 : pilotApps().some(c => c.id === p.connId);
+    if (!known) { toast("Cette application n'est plus reliée à KIVINOS.", 4500); return; }
+    pilot.connId = p.connId;
+    pilot.action = p.action || "";
+    if (p.modelId) pilot.modelId = p.modelId;
+    pilot.drafts[pilotDraftKey()] = { ...(p.values || {}) };
+    renderPilotForm();
+    if (pilot.action !== (p.action || "")) toast("Cette action n'existe plus dans l'application : choisissez-en une autre.", 5000);
+    document.querySelector("#view-apps .scroll-area").scrollTop = 0;
+    document.querySelector("#pilotFields [data-pf]")?.focus();
+  }
+
+  function renderPilotShortcuts() {
+    const box = document.getElementById("pilotShortcuts");
+    box.innerHTML = "";
+    if (!PilotStore.shortcuts.length) return;
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `<h2 class="card-title">Raccourcis</h2><div class="row" style="margin-top:10px;"></div>`;
+    PilotStore.shortcuts.forEach(s => {
+      const g = document.createElement("span");
+      g.className = "shortcut";
+      g.innerHTML = `<button type="button" class="btn btn-sm">${escapeHtml(s.name)}</button><button type="button" class="btn btn-sm" aria-label="Supprimer le raccourci ${escapeHtml(s.name)}">✕</button>`;
+      const [run, del] = g.querySelectorAll("button");
+      run.onclick = () => pilotFill(s);
+      del.onclick = () => openModal({
+        title: "Supprimer ce raccourci ?",
+        bodyHtml: `<p class="card-desc">${escapeHtml(s.name)}</p>`,
+        buttons: [
+          { label: "Annuler", onClick: closeModal },
+          { label: "Supprimer", className: "btn btn-danger", onClick: async () => { await PilotStore.remove("shortcuts", s.id); closeModal(); renderPilotShortcuts(); } }
+        ]
+      });
+      card.querySelector(".row").appendChild(g);
+    });
+    box.appendChild(card);
+  }
+
+  async function pilotSend({ connId, action, modelId, values, args }) {
+    const auto = connId === PILOT_AUTO;
+    const conn = Connectors.get(auto ? modelId : connId);
+    if (!conn) { toast("Cette application n'est plus reliée à KIVINOS."); return; }
+    const act = auto ? null : pilotActions(conn).find(a => a.name === action);
+    const req = {
+      id: uid("req"), at: Date.now(), connId, action, modelId, values,
+      title: auto ? `IA · ${conn.name}` : conn.type === "webhook" ? conn.name : `${conn.name} · ${act?.label || action}`,
+      summary: Object.values(values).map(v => String(v).trim()).filter(Boolean).join(" · ").slice(0, 300),
+      status: "running"
+    };
+    pilotOpen.add(req.id);
+    await PilotStore.put("requests", req);
+    renderPilotRequests();
+    document.querySelector("#pilotRequests .pilot-req")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const t0 = performance.now();
+    let r;
+    try {
+      if (auto) r = await runChatWithTools(conn, { systemPrompt: PILOT_AUTO_NOTE, prompt: args.demande });
+      else if (conn.type === "mcp") r = await executeConnector(conn, { mcpTool: action, mcpArgs: args, readable: true });
+      else if (conn.type === "folder") {
+        r = { ok: true, text: await runFolderTool(conn, action, args, true) };
+        await logAudit("PILOTAGE", `Demande : ${req.title}`);
+      } else r = await executeConnector(conn, { prompt: args.texte, title: "Demande KIVINOS", group: "Pilotage" });
+    } catch (e) { r = { ok: false, error: e.message || String(e) }; }
+    const text = String(r.text || "");
+    const done = {
+      ...req,
+      status: r.ok ? "done" : "error",
+      ms: Math.round(performance.now() - t0),
+      text: r.ok ? (unwrapSingleText(text).slice(0, PILOT_RESULT_MAX) || "(Terminé, sans texte en réponse)") : "",
+      error: r.ok ? "" : `${r.status ? `HTTP ${r.status} : ` : ""}${r.error || "Erreur inconnue"}`,
+      notice: r.notice || "",
+      toolTrace: r.toolTrace || null
+    };
+    if (PilotStore.requests.some(x => x.id === req.id)) await PilotStore.put("requests", done);
+    if (currentView === "apps" && appsTab === "pilot") renderPilotRequests(); // la réponse est déjà sous les yeux
+    else toast(r.ok ? `Réponse reçue : ${req.title}` : `Échec : ${req.title}`, 4500);
+  }
+
+  function pilotDuration(ms) {
+    const s = Math.max(0, Math.round(ms / 1000));
+    return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+  }
+
+  function pilotResultHtml(text) {
+    try { return `<pre class="code-out">${escapeHtml(JSON.stringify(JSON.parse(text), null, 2))}</pre>`; }
+    catch { return `<div class="msg-body">${renderMarkdownSafe(text)}</div>`; }
+  }
+
+  function renderPilotRequests() {
+    const box = document.getElementById("pilotRequests");
+    const list = PilotStore.requests;
+    if (!list.length) { box.innerHTML = ""; }
+    else {
+      const badges = { running: ["accent", "En cours"], done: ["ok", "Terminé"], error: ["err", "Échec"], interrupted: ["warn", "Interrompu"] };
+      box.innerHTML = `<div class="row" style="justify-content:space-between;margin:22px 0 10px;"><h2 class="card-title" style="margin:0;">Suivi des demandes</h2><button type="button" class="btn btn-sm" data-p="clear">Effacer le suivi</button></div>`;
+      list.forEach(r => {
+        const [cls, label] = badges[r.status] || ["", r.status];
+        const el = document.createElement("details");
+        el.className = "card pilot-req";
+        el.open = pilotOpen.has(r.id);
+        el.innerHTML = `
+          <summary>
+            <span class="pilot-req-title"><strong>${escapeHtml(r.title)}</strong><span class="card-desc">${escapeHtml(r.summary || "Sans texte")}</span></span>
+            <span class="badge ${cls}">${escapeHtml(label)}</span>
+            <span class="badge" ${r.status === "running" ? `data-since="${Number(r.at) || 0}"` : ""}>${escapeHtml(r.status === "running" ? pilotDuration(Date.now() - r.at) : r.ms ? pilotDuration(r.ms) : "")}</span>
+          </summary>
+          <div class="pilot-req-body">
+            <p class="field-hint" style="margin:0 0 10px;">Envoyée le ${escapeHtml(new Date(Number(r.at) || 0).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }))}</p>
+            ${r.status === "running" ? `<div class="alert-box" style="margin:0;">L'application travaille. Vous pouvez envoyer d'autres demandes ou changer de page, mais gardez KIVINOS ouvert.</div>` : ""}
+            ${r.error ? `<div class="alert-box ${r.status === "interrupted" ? "warn" : "err"}" style="margin:0;">${escapeHtml(r.error)}</div>` : ""}
+            ${r.notice ? `<p class="field-hint">${escapeHtml(r.notice)}</p>` : ""}
+            ${r.text ? pilotResultHtml(r.text) : ""}
+            ${renderToolTrace(r.toolTrace)}
+            <div class="row" style="margin-top:12px;">
+              ${r.text ? `<button type="button" class="btn btn-sm btn-primary" data-r="card">Créer une fiche</button>
+              <button type="button" class="btn btn-sm" data-r="copy">Copier</button>
+              <button type="button" class="btn btn-sm" data-r="fwd">Envoyer vers une autre application</button>` : ""}
+              ${r.status !== "running" ? `<button type="button" class="btn btn-sm" data-r="again">Reprendre</button>
+              <button type="button" class="btn btn-sm btn-danger" data-r="del">Supprimer</button>` : ""}
+            </div>
+          </div>`;
+        el.ontoggle = () => { if (el.open) pilotOpen.add(r.id); else pilotOpen.delete(r.id); };
+        const on = (k, fn) => { const b = el.querySelector(`[data-r="${k}"]`); if (b) b.onclick = fn; };
+        on("card", () => openCardEditor(null, r.text));
+        on("copy", () => copyText(r.text));
+        on("fwd", () => openForwardModal(r.text));
+        on("again", () => pilotFill(r));
+        on("del", async () => { await PilotStore.remove("requests", r.id); renderPilotRequests(); });
+        box.appendChild(el);
+      });
+      box.querySelector('[data-p="clear"]').onclick = () => openModal({
+        title: "Effacer le suivi ?",
+        bodyHtml: `<p class="card-desc">Les demandes terminées et leurs réponses seront effacées de ce navigateur. Les fiches déjà créées sont conservées.</p>`,
+        buttons: [
+          { label: "Annuler", onClick: closeModal },
+          { label: "Effacer", className: "btn btn-danger", onClick: async () => { await PilotStore.clear("requests"); closeModal(); renderPilotRequests(); } }
+        ]
+      });
+    }
+    // Chronomètre des demandes en cours, arrêté dès qu'il ne sert plus
+    clearInterval(pilotTimer);
+    if (list.some(r => r.status === "running")) {
+      pilotTimer = setInterval(() => {
+        const live = document.querySelectorAll("#pilotRequests [data-since]");
+        if (!live.length) { clearInterval(pilotTimer); return; }
+        live.forEach(s => { s.textContent = pilotDuration(Date.now() - Number(s.dataset.since)); });
+      }, 1000);
+    }
+  }
+
+  function cleanImportedShortcut(s) {
+    if (!s || typeof s !== "object" || typeof s.id !== "string" || typeof s.connId !== "string") return null;
+    const values = s.values && typeof s.values === "object" && !Array.isArray(s.values) ? s.values : {};
+    return {
+      id: s.id, at: Number(s.at) || 0, name: String(s.name || "Raccourci").slice(0, 60), connId: s.connId,
+      action: String(s.action || ""), modelId: String(s.modelId || ""),
+      values: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, String(v ?? "")]))
+    };
   }
 
   /* =====================================================================
@@ -3714,6 +4177,7 @@
       exportedAt: nowMs(),
       keysIncluded: includeKeys,
       connectors: conns,
+      pilotShortcuts: PilotStore.shortcuts,
       data: DataStore.data
     };
     downloadFile(`kivinos-sauvegarde-${todayIso()}.json`, JSON.stringify(payload, null, 2), "application/json");
@@ -3741,7 +4205,7 @@
   function openSettingsTab(tab) {
     currentTab = tab;
     setView("settings");
-    document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+    document.querySelectorAll("#settingsTabs .tab-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
     document.querySelectorAll(".settings-panel").forEach(p => { p.style.display = p.id === `tab-${tab}` ? "block" : "none"; });
     if (tab === "audit") renderAudit();
     if (tab === "security") renderSecurityPanel();
@@ -4067,7 +4531,8 @@
     // Groupes & Connecteurs
     document.getElementById("btnNewGroup").onclick = openGroupModal;
     document.getElementById("btnAddModel").onclick = () => openConnectorModal(null, "models");
-    document.getElementById("btnAddApp").onclick = () => openConnectorModal(null, "apps");
+    document.getElementById("btnAddApp").onclick = () => { setAppsTab("list"); openConnectorModal(null, "apps"); };
+    document.querySelectorAll("[data-apps-tab]").forEach(b => { b.onclick = () => setAppsTab(b.dataset.appsTab); });
     document.querySelectorAll("[data-copy]").forEach(btn => { btn.onclick = () => copyText(btn.dataset.copy); });
     document.getElementById("chkAutoReadOnly").onchange = (e) => {
       saveToolsCfg({ autoReadOnly: e.target.checked });
@@ -4079,10 +4544,10 @@
     };
 
     // Paramètres — onglets
-    document.querySelectorAll(".tab-btn").forEach(b => {
+    document.querySelectorAll("#settingsTabs .tab-btn").forEach(b => {
       b.onclick = () => {
         currentTab = b.dataset.tab;
-        document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x === b));
+        document.querySelectorAll("#settingsTabs .tab-btn").forEach(x => x.classList.toggle("active", x === b));
         document.querySelectorAll(".settings-panel").forEach(p => p.style.display = p.id === `tab-${currentTab}` ? "block" : "none");
         if (currentTab === "audit") renderAudit();
         if (currentTab === "security") renderSecurityPanel();
@@ -4172,6 +4637,10 @@
                   }
                   conns.forEach(c => Connectors.upsert(mergeImportedConnector(c, Connectors.get(c.id))));
                 }
+                for (const raw of (Array.isArray(parsed.pilotShortcuts) ? parsed.pilotShortcuts : [])) {
+                  const sc = cleanImportedShortcut(raw);
+                  if (sc) await PilotStore.put("shortcuts", sc);
+                }
                 closeModal();
                 refreshConsoleSelectors();
                 renderConsole();
@@ -4197,6 +4666,8 @@
             label: "Confirmer la réinitialisation", className: "btn btn-danger",
             onClick: async () => {
               for (const s of STORES) await DataStore.clearStore(s);
+              await PilotStore.clear("requests");
+              await PilotStore.clear("shortcuts");
               Vault.lock();
               localStorage.removeItem(LS_CONNECTORS);
               localStorage.removeItem(LS_VAULT);
@@ -4238,6 +4709,7 @@
     applyFontSize(localStorage.getItem(LS_FONT) || "17px");
     renderAllLogos();
     await DataStore.init();
+    await PilotStore.init();
     bindEvents();
     updateSidebarSummary();
     refreshConsoleSelectors();

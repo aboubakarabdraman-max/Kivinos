@@ -50,6 +50,19 @@ Dans **Applications**, ajoutez un serveur MCP ou un webhook. Dans la **Console**
 
 **Transports MCP.** KIVINOS essaie d’abord le transport HTTP diffusable. Si le serveur exige une session mais cache au navigateur l’en-tête `Mcp-Session-Id` (pas d’`Access-Control-Expose-Headers`), comme le nœud n8n « MCP Server Trigger », KIVINOS passe automatiquement au transport SSE, où l’identifiant de session voyage dans l’adresse. L’adresse d’envoi annoncée par un serveur SSE doit être sur le même serveur : sinon, KIVINOS refuse, pour ne pas envoyer votre jeton ailleurs.
 
+### Piloter une application
+
+**Applications → Piloter** envoie une demande directement à une application reliée, sans passer par un modèle IA.
+
+- Choisissez l’application et l’action. KIVINOS construit le formulaire à partir de ce que l’outil annonce (texte, nombre, date, choix, oui/non, liste) et refuse d’envoyer si un champ obligatoire est vide.
+- **Suivi des demandes** affiche l’état, la durée et la réponse. Plusieurs demandes peuvent tourner en même temps ; gardez KIVINOS ouvert jusqu’à la réponse. Une demande coupée par la fermeture de la page est marquée « Interrompu » : l’application a pu l’exécuter quand même.
+- Chaque réponse peut devenir une fiche ou partir vers une autre application. **Reprendre** remplit de nouveau le formulaire, sans rien envoyer.
+- **Garder comme raccourci** prépare un bouton pour une demande fréquente. Les raccourcis font partie de la sauvegarde, pas le suivi.
+- **Laisser l’IA choisir** (si un modèle est configuré) : l’IA choisit l’application et l’action, avec votre accord avant chaque appel.
+- Une action que son serveur déclare destructive, ou qui écrit dans un dossier, demande une confirmation.
+
+Pour ajouter une action plus tard, branchez un outil sur le nœud « MCP Server Trigger » de n8n, publiez, puis cliquez sur **Tester réellement** : l’action apparaît avec son formulaire. Le suivi (50 demandes au plus) est conservé dans une petite base du navigateur à part, `kivinos_pilotage_v1`.
+
 ### Dossier de l’ordinateur
 
 Dans **Applications → Ajouter une application → Dossier de l’ordinateur**, choisissez un dossier (Chrome ou Edge sur ordinateur). L’IA reçoit alors des outils pour **lister**, **chercher** (par nom, dans les sous-dossiers) et **lire** les fichiers texte et PDF de ce dossier, et, si vous cochez la case, pour **créer ou remplacer** des fichiers `.txt`, `.md`, `.csv`, `.json` ou `.html`, toujours avec votre accord.
@@ -77,8 +90,8 @@ Un agent n8n fait la recherche secondaire : il cherche des études d’experts e
 1. Dans n8n, ouvrez l’agent, choisissez l’identifiant de son modèle IA, faites un essai, puis publiez-le.
 2. Ouvrez le workflow qui le lance. Dans le nœud **MCP Server Trigger**, créez l’identifiant **Bearer auth** (un long jeton que vous inventez), puis publiez.
 3. Dans KIVINOS : **Applications → Ajouter une application → Serveur MCP**, collez l’URL de production et le jeton, puis **Tester réellement**.
-4. Dans la **Console**, choisissez cette application et l’outil, écrivez la question, puis **Envoyer**. Une recherche peut durer jusqu’à 5 minutes. Avec un modèle IA, choisissez plutôt **Mode : Recherche d’études** : il lance l’agent après votre accord.
-5. **Créer fiche** range le résultat dans la bibliothèque et remplit le champ « Sources » avec les adresses citées.
+4. Dans **Applications → Piloter**, choisissez l’action « Recherche documentaire », écrivez la question, puis **Envoyer la demande**. Une recherche peut durer jusqu’à 5 minutes. Avec un modèle IA, choisissez plutôt, dans la **Console**, **Mode : Recherche d’études** : il lance l’agent après votre accord.
+5. **Créer une fiche** range le résultat dans la bibliothèque et remplit le champ « Sources » avec les adresses citées.
 
 Chaque recherche consomme des crédits n8n (modèle, recherche web, lecture de pages). La question est envoyée à des sites externes : n’y mettez pas d’information personnelle. Vérifiez toujours les sources importantes : un agent peut mal résumer une étude.
 

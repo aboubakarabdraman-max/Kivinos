@@ -16,6 +16,7 @@
        1. THÈMES & DESIGN SYSTEM — TYPOGRAPHIE CONFORTABLE (17px PAR DÉFAUT)
        ===================================================================== */
     :root, [data-theme="charcoal"] {
+      color-scheme: dark;
       --bg: #131314;
       --sidebar: #191A1B;
       --card: #1E1F20;
@@ -40,6 +41,7 @@
     }
 
     [data-theme="albatre"] {
+      color-scheme: light;
       --bg: #F6F7F9;
       --sidebar: #FFFFFF;
       --card: #FFFFFF;
@@ -64,6 +66,7 @@
     }
 
     [data-theme="oled"] {
+      color-scheme: dark;
       --bg: #000000;
       --sidebar: #090A0C;
       --card: #111214;
@@ -88,6 +91,7 @@
     }
 
     [data-theme="ardoise"] {
+      color-scheme: dark;
       --bg: #0F172A;
       --sidebar: #131D33;
       --card: #1E293B;
@@ -660,6 +664,19 @@
     .copy-line code { font-family: var(--kv-mono); font-size: 0.92em; padding: 6px 10px; border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border); word-break: break-all; }
     .check-line { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; margin-top: 12px; line-height: 1.45; }
     .check-line input { width: 20px; height: 20px; flex: 0 0 auto; margin: 2px 0 0; }
+    [hidden] { display: none !important; }
+    #pilotShortcuts .card { margin-bottom: 16px; }
+    .shortcut { display: inline-flex; }
+    .shortcut .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .shortcut .btn:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; padding: 6px 12px; }
+    .pilot-req { padding: 0; }
+    .pilot-req summary { display: flex; align-items: center; gap: 10px; padding: 14px 16px; min-height: 46px; cursor: pointer; list-style: none; }
+    .pilot-req summary::-webkit-details-marker { display: none; }
+    .pilot-req summary .badge:empty { display: none; }
+    .pilot-req summary .badge { flex-shrink: 0; }
+    .pilot-req-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .pilot-req-title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pilot-req-body { padding: 0 16px 16px; }
     .tool-trace { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
     .tool-trace summary { cursor: pointer; padding: 10px 14px; font-size: 0.86em; font-weight: 600; color: var(--text-2); }
     .tool-trace ol { margin: 0; padding: 0 14px 12px 34px; font-size: 0.84em; }
@@ -1065,9 +1082,37 @@
             <div class="row" style="justify-content:space-between;margin-bottom:10px;">
               <div>
                 <h1 class="page-title">Applications &amp; outils</h1>
-                <p class="page-sub" style="margin-bottom:0;">Les mains de l'IA : Gmail, Agenda, Drive, n8n ou n'importe quelle application, via un serveur MCP ou un webhook.</p>
+                <p class="page-sub" style="margin-bottom:0;">Envoyez vos demandes à n8n, Gmail, Agenda ou toute autre application reliée, et suivez leurs réponses.</p>
               </div>
-              <button id="btnAddApp" class="btn btn-primary">+ Ajouter une application</button>
+              <button id="btnAddApp" class="btn">+ Ajouter une application</button>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="Applications">
+              <button type="button" class="tab-btn active" role="tab" data-apps-tab="pilot">Piloter</button>
+              <button type="button" class="tab-btn" role="tab" data-apps-tab="list">Mes applications</button>
+              <button type="button" class="tab-btn" role="tab" data-apps-tab="help">Aide</button>
+            </div>
+
+            <div data-apps-panel="pilot">
+              <div id="pilotShortcuts"></div>
+              <div id="pilotForm"></div>
+              <div id="pilotRequests"></div>
+            </div>
+
+            <div data-apps-panel="list" hidden>
+              <div id="appsList"></div>
+            </div>
+
+            <div data-apps-panel="help" hidden>
+            <div class="card">
+              <h2 class="card-title">Piloter une application</h2>
+              <ol class="card-desc" style="margin:10px 0 0;padding-left:20px;">
+                <li>Reliez l'application avec « + Ajouter une application », puis « Tester réellement » : KIVINOS lit la liste de ses actions.</li>
+                <li>Dans <strong>Piloter</strong>, choisissez l'application et l'action, remplissez le formulaire, puis « Envoyer la demande ».</li>
+                <li>La réponse arrive dans <strong>Suivi des demandes</strong>. Vous pouvez en faire une fiche ou l'envoyer à une autre application.</li>
+                <li>« Garder comme raccourci » prépare un bouton pour une demande que vous faites souvent.</li>
+              </ol>
+              <p class="field-hint" style="margin-top:10px;"><strong>Ajouter une action plus tard :</strong> dans n8n, branchez un nouvel outil (Gmail, Agenda, Sheets, un agent…) sur le nœud « MCP Server Trigger » et publiez. Ici, cliquez de nouveau sur « Tester réellement » : l'action apparaît avec son formulaire.</p>
             </div>
 
             <div class="card">
@@ -1094,8 +1139,8 @@
               <ol class="card-desc" style="margin:10px 0 0;padding-left:20px;">
                 <li>Dans n8n, publiez l'agent, puis le workflow <strong>MCP Server Trigger</strong> qui le lance, avec l'authentification <strong>Bearer auth</strong>.</li>
                 <li>Ici : « + Ajouter une application » → <strong>Serveur MCP</strong>, collez l'URL de production et le jeton, puis « Tester réellement ».</li>
-                <li>Dans la <strong>Console</strong>, choisissez cette application et l'outil <code>recherche_documentaire</code>, écrivez votre question, puis « Envoyer ». Une recherche peut durer jusqu'à 5 minutes.</li>
-                <li>« Créer fiche » range le résultat dans la Bibliothèque, avec les adresses des sources.</li>
+                <li>Dans <strong>Piloter</strong>, choisissez cette application et l'action « Recherche documentaire », écrivez votre question, puis « Envoyer la demande ». Une recherche peut durer jusqu'à 5 minutes.</li>
+                <li>« Créer une fiche » range le résultat dans la Bibliothèque, avec les adresses des sources.</li>
               </ol>
               <p class="field-hint" style="margin-top:10px;">Avec un modèle IA, choisissez <strong>Mode : Recherche d'études</strong> et cochez <strong>Outils</strong> : il lancera l'agent après votre accord. N'écrivez pas d'information personnelle dans la question : elle est envoyée à des sites de recherche.</p>
             </div>
@@ -1117,7 +1162,7 @@
               <p class="field-hint" style="margin-top:6px;">Autre possibilité : un nœud <strong>Webhook</strong> par action, avec l'option « Allowed Origins (CORS) » réglée sur l'adresse de KIVINOS, à ajouter ici comme application « Webhook ». Les serveurs MCP officiels de Google exigent une connexion OAuth, que KIVINOS ne gère pas encore.</p>
             </div>
 
-            <div id="appsList" style="margin-top:16px;"></div>
+            </div>
           </div>
         </div>
       </section>
