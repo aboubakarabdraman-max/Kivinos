@@ -109,6 +109,10 @@ Chaque recherche consomme des crédits n8n (modèle, recherche web, lecture de p
 | `v1.html`, `api-bridge.js`, `mcp-bridge.js` | Ancienne version |
 | `mcp-server/server.mjs` | Exemple de serveur MCP local |
 
+## Armoires de la bibliothèque
+
+**Bibliothèque → Armoires** range les informations par secteur (l’armoire), puis par rayon (entreprises, clients, fournisseurs, problèmes, événements, études et savoirs), puis par livre (une entreprise, un problème…). Chaque livre affiche ses informations dans un tableau : type (fait, déduction, idée à tester), état (à vérifier, vérifié, rejeté), intérêt sur 10, date, et le détail avec ses sources. Un résultat reçu dans **Applications → Piloter** se range avec le bouton « Ranger dans une armoire ». Les données vivent dans une base séparée (`kivinos_armoires_v1`) et sont incluses dans les sauvegardes.
+
 ## Sécurité
 
 - **Coffre à clés** (Paramètres → Sécurité & stockage) : les clés API, jetons et en-têtes HTTP des connecteurs sont chiffrés en AES-GCM 256, avec une clé dérivée d’une phrase secrète par PBKDF2-SHA256 (600 000 itérations). La phrase secrète n’est enregistrée nulle part ; les clés ne sont déchiffrées qu’en mémoire, le temps de la session. Si vous oubliez la phrase secrète, il faut ressaisir les clés. Le coffre se verrouille seul après 15 minutes sans activité (réglable).

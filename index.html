@@ -734,6 +734,35 @@
     }
     .table th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 
+    /* Armoires de la bibliothèque */
+    .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 14px; color: var(--muted); font-size: 0.9em; }
+    .crumbs button, .link-btn { background: none; border: 0; padding: 8px 0; font: inherit; color: var(--accent); cursor: pointer; text-align: left; }
+    .link-btn { font-weight: 600; min-width: 170px; }
+    .crumbs button:hover, .link-btn:hover { text-decoration: underline; }
+    .arm-head { justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .arm-tools { margin-bottom: 16px; flex-wrap: wrap; }
+    .arm-tools .input { flex: 1 1 260px; }
+    .arm-tools .select { flex: 1 1 160px; width: auto; }
+    .arm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .arm-list { display: grid; gap: 8px; }
+    .arm-card {
+      display: flex; flex-direction: column; gap: 6px; padding: 16px; text-align: left; font: inherit; cursor: pointer; overflow-wrap: anywhere;
+      background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md);
+    }
+    .arm-card:hover { border-color: var(--accent); }
+    .arm-card span { color: var(--muted); font-size: 0.86em; }
+    .arm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0 0 16px; }
+    .arm-stats div { padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .arm-stats dt { color: var(--muted); font-size: 0.84em; }
+    .arm-stats dd { margin: 2px 0 0; font-size: 1.5em; font-weight: 700; }
+    .arm-table { padding: 4px 6px; }
+    .arm-table td { vertical-align: middle; }
+    .arm-detail td { background: var(--bg); }
+    .nowrap { white-space: nowrap; }
+    .value-bar { display: inline-block; width: 60px; height: 8px; border-radius: 4px; background: var(--border-strong); overflow: hidden; vertical-align: middle; }
+    .value-bar span { display: block; height: 100%; background: var(--accent); }
+    .value-num { color: var(--muted); font-size: 0.9em; }
+
     /* Code preview */
     .code-out {
       background: var(--code-bg);
@@ -1013,11 +1042,19 @@
             <div class="row" style="justify-content:space-between;margin-bottom:14px;">
               <div>
                 <h1 class="page-title">Bibliothèque</h1>
-                <p class="page-sub" style="margin-bottom:0;">Fiches persistées dans IndexedDB avec historique des révisions.</p>
+                <p class="page-sub" style="margin-bottom:0;">Vos fiches, et vos armoires rangées par secteur : entreprises, clients, fournisseurs, problèmes.</p>
               </div>
               <button id="btnNewCard" class="btn btn-primary">Nouvelle fiche</button>
             </div>
 
+            <div class="tabs" role="tablist" aria-label="Bibliothèque">
+              <button type="button" class="tab-btn active" role="tab" data-lib-tab="cards" aria-selected="true">Fiches</button>
+              <button type="button" class="tab-btn" role="tab" data-lib-tab="arm" aria-selected="false">Armoires</button>
+            </div>
+
+            <div data-lib-panel="arm" hidden><div id="armBox"></div></div>
+
+            <div data-lib-panel="cards">
             <div class="card">
               <div class="grid-2">
                 <div class="field" style="margin-bottom:0;">
@@ -1033,6 +1070,7 @@
 
             <div id="libBackupBanner"></div>
             <div id="libList" style="margin-top:16px;"></div>
+            </div>
           </div>
         </div>
       </section>

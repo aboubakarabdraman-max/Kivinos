@@ -970,7 +970,7 @@
   let mcpRpcSeq = 1;
   const MCP_TOOL_TIMEOUT_MS = 300000; // un outil peut être un agent n8n qui cherche et lit plusieurs documents
   const MCP_PROTOCOL_VERSION = "2024-11-05";
-  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.5.1" };
+  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.6.0" };
 
   function mcpError(message, status = 0, extra = {}) {
     const e = new Error(message);
@@ -1599,7 +1599,7 @@
         SECRET_FIELDS.forEach(f => { delete copy[f]; });
         return copy;
       });
-      const payload = { app: "KIVINOS", exportedAt: nowMs(), keysIncluded: false, connectors: conns, pilotShortcuts: PilotStore.shortcuts, data: DataStore.data };
+      const payload = { app: "KIVINOS", exportedAt: nowMs(), keysIncluded: false, connectors: conns, pilotShortcuts: PilotStore.shortcuts, armoires: ArmStore.dump(), data: DataStore.data };
       const name = `kivinos-sauvegarde-${todayIso()}.json`;
       const fh = await root.getFileHandle(name, { create: true });
       const w = await fh.createWritable();
@@ -2092,7 +2092,7 @@
     document.getElementById("btnTopNew").style.display = view === "console" ? "inline-flex" : "none";
     closeMenu();
     if (view === "console") { refreshConsoleSelectors(); renderConsole(); }
-    if (view === "library") renderLibrary();
+    if (view === "library") setLibTab(libTab);
     if (view === "groups") renderGroups();
     if (view === "models") renderConnectors("models");
     if (view === "apps") { setAppsTab(appsTab); syncToolsSettingsUi(); }
@@ -3140,6 +3140,7 @@
             ${renderToolTrace(r.toolTrace)}
             <div class="row" style="margin-top:12px;">
               ${r.text ? `<button type="button" class="btn btn-sm btn-primary" data-r="card">Créer une fiche</button>
+              <button type="button" class="btn btn-sm" data-r="arm">Ranger dans une armoire</button>
               <button type="button" class="btn btn-sm" data-r="copy">Copier</button>
               <button type="button" class="btn btn-sm" data-r="fwd">Envoyer vers une autre application</button>` : ""}
               ${r.status !== "running" ? `<button type="button" class="btn btn-sm" data-r="again">Reprendre</button>
@@ -3149,6 +3150,7 @@
         el.ontoggle = () => { if (el.open) pilotOpen.add(r.id); else pilotOpen.delete(r.id); };
         const on = (k, fn) => { const b = el.querySelector(`[data-r="${k}"]`); if (b) b.onclick = fn; };
         on("card", () => openCardEditor(null, r.text));
+        on("arm", () => openInfoEditor(null, { content: r.text, title: (r.text.match(/^#\s+(.+)$/m) || [])[1] || "", author: r.title.slice(0, 80) }));
         on("copy", () => copyText(r.text));
         on("fwd", () => openForwardModal(r.text));
         on("again", () => pilotFill(r));
@@ -3643,6 +3645,416 @@
       title: `Historique — ${card.title}`,
       bodyEl: body,
       buttons: [{ label: "Fermer", onClick: closeModal }]
+    });
+  }
+
+  /* =====================================================================
+     9 bis. ARMOIRES DE LA BIBLIOTHÈQUE (Bibliothèque → Armoires)
+     Secteur (armoire) → rayon (entreprises, clients...) → livre (une entreprise,
+     un problème...) → informations, affichées en tableau. Base à part
+     (kivinos_armoires_v1) : les fiches existantes ne sont pas touchées.
+     Les champs « kind », « status » et « value » suivent le travail des agents :
+     ce qui est affirmé, ce que le vérificateur en dit, et l'intérêt trouvé.
+     ===================================================================== */
+  const SHELVES = [
+    ["entreprises", "Entreprises", "une entreprise"],
+    ["clients", "Clients", "un type de client"],
+    ["fournisseurs", "Fournisseurs", "un fournisseur"],
+    ["problemes", "Problèmes", "un problème"],
+    ["evenements", "Événements", "un événement"],
+    ["savoirs", "Études et savoirs", "un sujet"]
+  ];
+  const INFO_KINDS = { fait: "Fait", deduction: "Déduction", idee: "Idée à tester" };
+  const INFO_STATUS = { a_verifier: ["À vérifier", "warn"], verifie: ["Vérifié", "ok"], rejete: ["Rejeté", "err"] };
+  const DEFAULT_SECTORS = ["Marché en général", "Technologie", "Agriculture et alimentation", "Industrie", "Commerce et distribution", "Tourisme", "Santé", "Éducation et formation", "Énergie et eau", "Finance", "Transport et logistique", "Immobilier et construction"];
+  const ARM_STORES = ["sectors", "books", "infos"];
+  const ARM_ROWS = 100;
+
+  const ArmStore = {
+    _db: null,
+    sectors: [], books: [], infos: [],
+    async init() {
+      let fresh = false;
+      try {
+        this._db = await new Promise((resolve, reject) => {
+          const req = indexedDB.open("kivinos_armoires_v1", 1);
+          req.onupgradeneeded = () => { fresh = true; ARM_STORES.forEach(s => req.result.createObjectStore(s, { keyPath: "id" })); };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        for (const s of ARM_STORES) {
+          this[s] = await new Promise((resolve, reject) => {
+            const r = this._db.transaction(s, "readonly").objectStore(s).getAll();
+            r.onsuccess = () => resolve(r.result || []);
+            r.onerror = () => reject(r.error);
+          });
+        }
+      } catch { this._db = null; fresh = !this.sectors.length; }
+      if (fresh) await this.seed();
+    },
+    async seed() {
+      await this.putMany("sectors", DEFAULT_SECTORS.map((name, i) => ({ id: `sec_${i + 1}`, name, at: nowMs() })));
+    },
+    async _write(store, fn) {
+      if (!this._db) return;
+      await new Promise((resolve, reject) => {
+        const tx = this._db.transaction(store, "readwrite");
+        fn(tx.objectStore(store));
+        tx.oncomplete = () => resolve();
+        tx.onerror = tx.onabort = () => reject(tx.error || new Error("Écriture impossible (espace de stockage plein ?)"));
+      });
+    },
+    async putMany(store, items) {
+      await this._write(store, st => items.forEach(x => st.put(x)));
+      const byId = new Map(this[store].map(x => [x.id, x]));
+      items.forEach(x => byId.set(x.id, x));
+      this[store] = [...byId.values()];
+    },
+    async removeMany(store, ids) {
+      const gone = new Set(ids);
+      await this._write(store, st => gone.forEach(id => st.delete(id)));
+      this[store] = this[store].filter(x => !gone.has(x.id));
+    },
+    async removeBooks(ids) {
+      const gone = new Set(ids);
+      await this.removeMany("infos", this.infos.filter(x => gone.has(x.bookId)).map(x => x.id));
+      await this.removeMany("books", ids);
+    },
+    async reset() {
+      for (const s of ARM_STORES) await this.removeMany(s, this[s].map(x => x.id));
+      await this.seed();
+    },
+    dump() { return { sectors: this.sectors, books: this.books, infos: this.infos }; }
+  };
+
+  /* Restaure les armoires d'une sauvegarde. Une ligne mal formée, ou rattachée à rien, est ignorée. */
+  async function importArmoires(raw) {
+    if (!raw || typeof raw !== "object") return;
+    const rows = (s) => (Array.isArray(raw[s]) ? raw[s] : []).filter(x => x && typeof x === "object" && typeof x.id === "string" && x.id);
+    const txt = (v, max) => String(v ?? "").slice(0, max);
+    const sectors = rows("sectors").map(x => ({ id: x.id, name: txt(x.name, 80) || "Secteur", at: txt(x.at, 40) }));
+    await ArmStore.putMany("sectors", sectors);
+    const secIds = new Set(ArmStore.sectors.map(x => x.id));
+    await ArmStore.putMany("books", rows("books").filter(x => secIds.has(x.sectorId) && SHELVES.some(s => s[0] === x.shelf))
+      .map(x => ({ id: x.id, sectorId: x.sectorId, shelf: x.shelf, name: txt(x.name, 160) || "Sans nom", city: txt(x.city, 80), summary: txt(x.summary, 4000), at: txt(x.at, 40) })));
+    const bookIds = new Set(ArmStore.books.map(x => x.id));
+    await ArmStore.putMany("infos", rows("infos").filter(x => bookIds.has(x.bookId)).map(cleanInfo));
+  }
+
+  function cleanInfo(x) {
+    const txt = (v, max) => String(v ?? "").trim().slice(0, max);
+    const n = Number(x.value);
+    return {
+      id: x.id, bookId: x.bookId, title: txt(x.title, 240) || "Information sans titre", content: txt(x.content, 60000),
+      kind: Object.hasOwn(INFO_KINDS, x.kind) ? x.kind : "fait", status: Object.hasOwn(INFO_STATUS, x.status) ? x.status : "a_verifier",
+      value: Number.isFinite(n) ? Math.min(10, Math.max(0, Math.round(n))) : 0,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : "", city: txt(x.city, 80), sources: txt(x.sources, 4000), author: txt(x.author, 80), at: txt(x.at, 40)
+    };
+  }
+
+  let libTab = "cards";                                  // "cards" (fiches) ou "arm" (armoires)
+  const arm = { sectorId: "", shelf: "", bookId: "", q: "", kind: "", status: "", sort: "value", max: ARM_ROWS };
+  const armOpen = new Set();
+
+  function setLibTab(tab) {
+    libTab = tab;
+    document.querySelectorAll("[data-lib-tab]").forEach(b => {
+      b.classList.toggle("active", b.dataset.libTab === tab);
+      b.setAttribute("aria-selected", String(b.dataset.libTab === tab));
+    });
+    document.querySelectorAll("[data-lib-panel]").forEach(p => { p.hidden = p.dataset.libPanel !== tab; });
+    document.getElementById("btnNewCard").hidden = tab !== "cards";
+    if (tab === "arm") renderArmoires();
+    else renderLibrary();
+  }
+
+  function armGo(next) {
+    Object.assign(arm, { sectorId: "", shelf: "", bookId: "", q: "", kind: "", status: "", sort: "value", max: ARM_ROWS }, next);
+    armOpen.clear();
+    renderArmoires();
+    document.querySelector("#view-library .scroll-area").scrollTop = 0;
+  }
+
+  const byName = (a, b) => a.name.localeCompare(b.name, "fr");
+  const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+  const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const shelfName = (id) => (SHELVES.find(s => s[0] === id) || ["", ""])[1];
+  const statusBadge = (s) => `<span class="badge ${INFO_STATUS[s][1]}">${INFO_STATUS[s][0]}</span>`;
+  const valueBar = (n) => `<span class="value-bar" role="img" aria-label="Intérêt ${n} sur 10"><span style="width:${n * 10}%"></span></span> <span class="value-num">${n}/10</span>`;
+
+  function renderArmoires() {
+    const box = document.getElementById("armBox");
+    const sector = ArmStore.sectors.find(x => x.id === arm.sectorId);
+    const book = ArmStore.books.find(x => x.id === arm.bookId);
+    const crumbs = [["Armoires", {}]];
+    if (sector) crumbs.push([sector.name, { sectorId: sector.id }]);
+    if (sector && arm.shelf) crumbs.push([shelfName(arm.shelf), { sectorId: sector.id, shelf: arm.shelf }]);
+    if (book) crumbs.push([book.name, null]);
+    box.innerHTML = `
+      ${ArmStore._db ? "" : `<div class="alert-box warn">Ce navigateur refuse l'enregistrement : les armoires seront perdues à la fermeture de la page. Quittez la navigation privée.</div>`}
+      ${crumbs.length > 1 ? `<nav class="crumbs" aria-label="Où je suis">${crumbs.map(([n], i) => i === crumbs.length - 1 ? `<span aria-current="page">${escapeHtml(n)}</span>` : `<button type="button" data-crumb="${i}">${escapeHtml(n)}</button><span aria-hidden="true">›</span>`).join("")}</nav>` : ""}
+      <div id="armBody"></div>`;
+    box.querySelectorAll("[data-crumb]").forEach(b => { b.onclick = () => armGo(crumbs[Number(b.dataset.crumb)][1]); });
+    const body = document.getElementById("armBody");
+    if (book) renderBook(body, book);
+    else if (sector && arm.shelf) renderShelf(body, sector);
+    else if (sector) renderSector(body, sector);
+    else renderSectors(body);
+  }
+
+  function renderSectors(body) {
+    const count = new Map(), infoCount = new Map(), bookSec = new Map();
+    ArmStore.books.forEach(b => { bookSec.set(b.id, b.sectorId); count.set(b.sectorId, (count.get(b.sectorId) || 0) + 1); });
+    ArmStore.infos.forEach(i => { const s = bookSec.get(i.bookId); infoCount.set(s, (infoCount.get(s) || 0) + 1); });
+    body.innerHTML = `
+      <div class="row arm-tools">
+        <input id="armSearch" class="input" type="search" placeholder="Chercher une entreprise, un problème, une information..." aria-label="Chercher dans toutes les armoires" value="${escapeHtml(arm.q)}" />
+        <button type="button" class="btn" data-a="sector">+ Secteur</button>
+        <button type="button" class="btn btn-primary" data-a="info">+ Information</button>
+      </div>
+      <div id="armHits"></div>
+      <div id="armGrid" class="arm-grid">${ArmStore.sectors.slice().sort(byName).map(s => `
+        <button type="button" class="arm-card" data-sector="${escapeHtml(s.id)}">
+          <strong>${escapeHtml(s.name)}</strong>
+          <span>${count.get(s.id) ? `${plural(count.get(s.id), "livre", "livres")} • ${plural(infoCount.get(s.id) || 0, "information", "informations")}` : "Vide"}</span>
+        </button>`).join("")}</div>`;
+    body.querySelectorAll("[data-sector]").forEach(b => { b.onclick = () => armGo({ sectorId: b.dataset.sector }); });
+    body.querySelector('[data-a="sector"]').onclick = () => openSectorEditor(null);
+    body.querySelector('[data-a="info"]').onclick = () => openInfoEditor(null);
+    const input = body.querySelector("#armSearch");
+    const search = () => {
+      arm.q = input.value;
+      const terms = fold(arm.q).split(/\s+/).filter(Boolean);
+      document.getElementById("armGrid").hidden = terms.length > 0;
+      const hits = document.getElementById("armHits");
+      if (!terms.length) { hits.innerHTML = ""; return; }
+      const match = (...parts) => { const t = fold(parts.join(" ")); return terms.every(x => t.includes(x)); };
+      const found = new Map();
+      ArmStore.books.forEach(b => { if (match(b.name, b.city, b.summary)) found.set(b.id, ""); });
+      ArmStore.infos.forEach(i => { if (!found.get(i.bookId) && match(i.title, i.content, i.city)) found.set(i.bookId, i.title); });
+      const books = ArmStore.books.filter(b => found.has(b.id)).sort(byName);
+      hits.innerHTML = books.length ? `<div class="arm-list">${books.slice(0, ARM_ROWS).map(b => `
+        <button type="button" class="arm-card" data-book="${escapeHtml(b.id)}"><strong>${escapeHtml(b.name)}</strong>
+        <span>${escapeHtml(ArmStore.sectors.find(s => s.id === b.sectorId)?.name || "")} › ${escapeHtml(shelfName(b.shelf))}${found.get(b.id) ? ` — ${escapeHtml(found.get(b.id))}` : ""}</span></button>`).join("")}</div>${books.length > ARM_ROWS ? `<p class="card-desc">${books.length - ARM_ROWS} autres résultats : précisez votre recherche.</p>` : ""}`
+        : `<div class="empty-state"><h3>Rien trouvé</h3><p class="card-desc">Essayez un autre mot.</p></div>`;
+      hits.querySelectorAll("[data-book]").forEach(x => {
+        x.onclick = () => { const b = ArmStore.books.find(y => y.id === x.dataset.book); armGo({ sectorId: b.sectorId, shelf: b.shelf, bookId: b.id }); };
+      });
+    };
+    input.oninput = search;
+    search();
+  }
+
+  function renderSector(body, sector) {
+    const books = ArmStore.books.filter(b => b.sectorId === sector.id);
+    body.innerHTML = `
+      <div class="row arm-head"><h2 class="page-title">${escapeHtml(sector.name)}</h2>
+        <div class="row"><button type="button" class="btn btn-sm" data-a="edit">Renommer</button><button type="button" class="btn btn-sm btn-danger" data-a="del">Supprimer</button></div></div>
+      <div class="arm-grid">${SHELVES.map(([id, name]) => { const n = books.filter(b => b.shelf === id).length; return `
+        <button type="button" class="arm-card" data-shelf="${id}"><strong>${name}</strong><span>${n ? plural(n, "livre", "livres") : "Vide"}</span></button>`; }).join("")}</div>`;
+    body.querySelectorAll("[data-shelf]").forEach(b => { b.onclick = () => armGo({ sectorId: sector.id, shelf: b.dataset.shelf }); });
+    body.querySelector('[data-a="edit"]').onclick = () => openSectorEditor(sector);
+    body.querySelector('[data-a="del"]').onclick = () => armConfirm(`Supprimer le secteur « ${sector.name} » ?`,
+      books.length ? `Ses ${plural(books.length, "livre", "livres")} et toutes leurs informations seront effacés.` : "Ce secteur est vide.",
+      async () => {
+        await ArmStore.removeBooks(books.map(b => b.id));
+        await ArmStore.removeMany("sectors", [sector.id]);
+        await logAudit("ARMOIRES", `Secteur supprimé : ${sector.name}`);
+        armGo({});
+      });
+  }
+
+  function renderShelf(body, sector) {
+    const shelf = SHELVES.find(s => s[0] === arm.shelf);
+    const stats = new Map();
+    ArmStore.infos.forEach(i => {
+      const s = stats.get(i.bookId) || { n: 0, ok: 0, best: 0 };
+      s.n++; if (i.status === "verifie") s.ok++; if (i.status !== "rejete") s.best = Math.max(s.best, i.value);
+      stats.set(i.bookId, s);
+    });
+    const all = ArmStore.books.filter(b => b.sectorId === sector.id && b.shelf === arm.shelf).sort(byName);
+    body.innerHTML = `
+      <div class="row arm-head"><h2 class="page-title">${shelf[1]}</h2><button type="button" class="btn btn-primary" data-a="add">+ Ajouter ${shelf[2]}</button></div>
+      ${all.length ? `<div class="field"><input id="armFilter" class="input" type="search" placeholder="Filtrer par nom ou par ville..." aria-label="Filtrer" /></div>` : ""}
+      <div id="armRows"></div>`;
+    body.querySelector('[data-a="add"]').onclick = () => openBookEditor(null, sector.id, arm.shelf);
+    const rows = document.getElementById("armRows");
+    if (!all.length) { rows.innerHTML = `<div class="empty-state"><h3>Ce rayon est vide</h3><p class="card-desc">Ajoutez ${shelf[2]} pour commencer à y ranger des informations.</p></div>`; return; }
+    const draw = (q = "") => {
+      const list = all.filter(b => fold(`${b.name} ${b.city}`).includes(fold(q)));
+      rows.innerHTML = `<div class="table-wrap card arm-table"><table class="table"><thead><tr><th>Nom</th><th>Ville</th><th>Informations</th><th>Vérifiées</th><th>Meilleur intérêt</th></tr></thead><tbody>
+        ${list.slice(0, arm.max).map(b => { const s = stats.get(b.id) || { n: 0, ok: 0, best: 0 }; return `<tr><td><button type="button" class="link-btn" data-book="${escapeHtml(b.id)}">${escapeHtml(b.name)}</button></td><td>${escapeHtml(b.city || "—")}</td><td>${s.n}</td><td>${s.ok}</td><td class="nowrap">${s.n ? valueBar(s.best) : "—"}</td></tr>`; }).join("")}
+        </tbody></table></div>${list.length > arm.max ? `<button type="button" class="btn" data-a="more">Afficher la suite (${list.length - arm.max})</button>` : ""}`;
+      rows.querySelectorAll("[data-book]").forEach(x => { x.onclick = () => armGo({ sectorId: sector.id, shelf: arm.shelf, bookId: x.dataset.book }); });
+      const more = rows.querySelector('[data-a="more"]');
+      if (more) more.onclick = () => { arm.max += ARM_ROWS; draw(q); };
+    };
+    body.querySelector("#armFilter").oninput = (e) => { arm.max = ARM_ROWS; draw(e.target.value); };
+    draw();
+  }
+
+  function renderBook(body, book) {
+    const all = ArmStore.infos.filter(i => i.bookId === book.id);
+    const n = (fn) => all.filter(fn).length;
+    const list = all.filter(i => (!arm.kind || i.kind === arm.kind) && (!arm.status || i.status === arm.status))
+      .sort((a, b) => arm.sort === "date" ? (b.date || "").localeCompare(a.date || "") : arm.sort === "recent" ? b.at.localeCompare(a.at) : b.value - a.value || b.at.localeCompare(a.at));
+    const opts = (o, cur, label) => `<option value="">${label}</option>` + Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${Array.isArray(v) ? v[0] : v}</option>`).join("");
+    body.innerHTML = `
+      <div class="row arm-head"><div><h2 class="page-title">${escapeHtml(book.name)}</h2>${book.city ? `<p class="page-sub" style="margin:0;">${escapeHtml(book.city)}</p>` : ""}</div>
+        <div class="row"><button type="button" class="btn btn-sm" data-a="edit">Modifier</button><button type="button" class="btn btn-sm btn-danger" data-a="del">Supprimer</button><button type="button" class="btn btn-primary" data-a="add">+ Information</button></div></div>
+      ${book.summary ? `<div class="card msg-body">${renderMarkdownSafe(book.summary)}</div>` : ""}
+      <dl class="arm-stats">
+        <div><dt>Informations</dt><dd>${all.length}</dd></div>
+        <div><dt>Vérifiées</dt><dd>${n(i => i.status === "verifie")}</dd></div>
+        <div><dt>À vérifier</dt><dd>${n(i => i.status === "a_verifier")}</dd></div>
+        <div><dt>Idées à tester</dt><dd>${n(i => i.kind === "idee")}</dd></div>
+      </dl>
+      ${all.length ? `<div class="row arm-tools">
+        <select id="armKind" class="select" aria-label="Type">${opts(INFO_KINDS, arm.kind, "Tous les types")}</select>
+        <select id="armStatus" class="select" aria-label="État">${opts(INFO_STATUS, arm.status, "Tous les états")}</select>
+        <select id="armSort" class="select" aria-label="Trier">${[["value", "Plus intéressantes d'abord"], ["recent", "Ajoutées récemment"], ["date", "Date de l'événement"]].map(([k, v]) => `<option value="${k}" ${k === arm.sort ? "selected" : ""}>${v}</option>`).join("")}</select>
+      </div>` : ""}
+      ${list.length ? `<div class="table-wrap card arm-table"><table class="table"><thead><tr><th>Information</th><th>Type</th><th>État</th><th>Intérêt</th><th>Date</th></tr></thead><tbody>
+        ${list.slice(0, arm.max).map(i => `<tr><td><button type="button" class="link-btn" data-info="${escapeHtml(i.id)}" aria-expanded="${armOpen.has(i.id)}">${escapeHtml(i.title)}</button></td><td class="nowrap">${INFO_KINDS[i.kind]}</td><td>${statusBadge(i.status)}</td><td class="nowrap">${valueBar(i.value)}</td><td class="nowrap">${escapeHtml(i.date ? i.date.split("-").reverse().join("/") : "—")}</td></tr>
+        ${armOpen.has(i.id) ? `<tr class="arm-detail"><td colspan="5"><div class="msg-body">${renderMarkdownSafe(i.content) || "<p>Aucun détail.</p>"}</div>
+          <div class="card-desc"><strong>Sources</strong>${i.sources ? `<div class="msg-body">${renderMarkdownSafe(i.sources)}</div>` : " : aucune, à vérifier"}</div>
+          <p class="card-desc">${[i.city, i.author && `Ajouté par ${i.author}`, i.at.slice(0, 16)].filter(Boolean).map(escapeHtml).join(" • ")}</p>
+          <div class="row">${i.status !== "verifie" ? `<button type="button" class="btn btn-sm" data-st="verifie" data-id="${escapeHtml(i.id)}">Marquer vérifiée</button>` : `<button type="button" class="btn btn-sm" data-st="a_verifier" data-id="${escapeHtml(i.id)}">Remettre à vérifier</button>`}
+          ${i.status !== "rejete" ? `<button type="button" class="btn btn-sm" data-st="rejete" data-id="${escapeHtml(i.id)}">Rejeter</button>` : ""}
+          <button type="button" class="btn btn-sm" data-mod="${escapeHtml(i.id)}">Modifier</button><button type="button" class="btn btn-sm btn-danger" data-rm="${escapeHtml(i.id)}">Supprimer</button></div></td></tr>` : ""}`).join("")}
+        </tbody></table></div>${list.length > arm.max ? `<button type="button" class="btn" data-a="more">Afficher la suite (${list.length - arm.max})</button>` : ""}`
+        : `<div class="empty-state"><h3>${all.length ? "Aucune information avec ces filtres" : "Aucune information"}</h3><p class="card-desc">${all.length ? "Changez les filtres pour les voir." : "Ajoutez une information, ou rangez ici un résultat reçu dans Applications → Piloter."}</p></div>`}`;
+    const on = (a, fn) => { const b = body.querySelector(`[data-a="${a}"]`); if (b) b.onclick = fn; };
+    const find = (id) => ArmStore.infos.find(x => x.id === id);
+    on("add", () => openInfoEditor(null, { book }));
+    on("edit", () => openBookEditor(book, book.sectorId, book.shelf));
+    on("more", () => { arm.max += ARM_ROWS; renderArmoires(); });
+    on("del", () => armConfirm(`Supprimer « ${book.name} » ?`, all.length ? `Ses ${plural(all.length, "information sera effacée", "informations seront effacées")}.` : "Ce livre est vide.", async () => {
+      await ArmStore.removeBooks([book.id]);
+      await logAudit("ARMOIRES", `Livre supprimé : ${book.name}`);
+      armGo({ sectorId: book.sectorId, shelf: book.shelf });
+    }));
+    [["armKind", "kind"], ["armStatus", "status"], ["armSort", "sort"]].forEach(([id, key]) => {
+      const s = document.getElementById(id);
+      if (s) s.onchange = () => { arm[key] = s.value; arm.max = ARM_ROWS; renderArmoires(); };
+    });
+    body.querySelectorAll("[data-info]").forEach(b => {
+      b.onclick = () => { const id = b.dataset.info; if (!armOpen.delete(id)) armOpen.add(id); renderArmoires(); document.querySelector(`[data-info="${CSS.escape(id)}"]`)?.focus(); };
+    });
+    body.querySelectorAll("[data-st]").forEach(b => {
+      b.onclick = async () => { await ArmStore.putMany("infos", [{ ...find(b.dataset.id), status: b.dataset.st }]); renderArmoires(); };
+    });
+    body.querySelectorAll("[data-mod]").forEach(b => { b.onclick = () => openInfoEditor(find(b.dataset.mod)); });
+    body.querySelectorAll("[data-rm]").forEach(b => {
+      b.onclick = () => armConfirm("Supprimer cette information ?", find(b.dataset.rm).title, async () => { await ArmStore.removeMany("infos", [b.dataset.rm]); renderArmoires(); });
+    });
+  }
+
+  function armConfirm(title, text, fn) {
+    openModal({
+      title, bodyHtml: `<p class="card-desc">${escapeHtml(text)}</p>`,
+      buttons: [{ label: "Annuler", onClick: closeModal }, { label: "Supprimer", className: "btn btn-danger", onClick: async () => { closeModal(); await armTry(fn); } }]
+    });
+  }
+
+  async function armTry(fn) {
+    try { await fn(); return true; } catch (e) { toast(`Enregistrement impossible : ${e.message}`, 6000); return false; }
+  }
+
+  function openSectorEditor(sector) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `<div class="field"><label for="secName">Nom du secteur</label><input id="secName" class="input" maxlength="80" value="${escapeHtml(sector?.name || "")}" /></div><div id="secErr"></div>`;
+    openModal({
+      title: sector ? "Renommer le secteur" : "Nouveau secteur", bodyEl: wrap,
+      buttons: [{ label: "Annuler", onClick: closeModal }, {
+        label: "Enregistrer", className: "btn btn-primary", onClick: async () => {
+          const name = wrap.querySelector("#secName").value.trim();
+          const twin = ArmStore.sectors.some(s => s.id !== sector?.id && fold(s.name) === fold(name));
+          if (!name || twin) { wrap.querySelector("#secErr").innerHTML = `<div class="alert-box err">${name ? "Ce secteur existe déjà." : "Écrivez un nom."}</div>`; return; }
+          if (await armTry(() => ArmStore.putMany("sectors", [{ id: sector?.id || uid("sec"), name, at: sector?.at || nowMs() }]))) { closeModal(); renderArmoires(); }
+        }
+      }]
+    });
+  }
+
+  function openBookEditor(book, sectorId, shelf) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      <div class="field"><label for="bkName">Nom</label><input id="bkName" class="input" maxlength="160" value="${escapeHtml(book?.name || "")}" /></div>
+      <div class="field"><label for="bkCity">Ville (facultatif)</label><input id="bkCity" class="input" maxlength="80" value="${escapeHtml(book?.city || "")}" /></div>
+      <div class="field"><label for="bkSum">Présentation (facultatif)</label><textarea id="bkSum" class="textarea" maxlength="4000">${escapeHtml(book?.summary || "")}</textarea></div><div id="bkErr"></div>`;
+    openModal({
+      title: book ? "Modifier" : `${shelfName(shelf)} : ajouter`, bodyEl: wrap,
+      buttons: [{ label: "Annuler", onClick: closeModal }, {
+        label: "Enregistrer", className: "btn btn-primary", onClick: async () => {
+          const name = wrap.querySelector("#bkName").value.trim();
+          const twin = name && findBook(sectorId, shelf, name);
+          if (!name || (twin && twin.id !== book?.id)) { wrap.querySelector("#bkErr").innerHTML = `<div class="alert-box err">${name ? "Ce nom existe déjà dans ce rayon." : "Écrivez un nom."}</div>`; return; }
+          const next = { id: book?.id || uid("bk"), sectorId, shelf, name, city: wrap.querySelector("#bkCity").value.trim(), summary: wrap.querySelector("#bkSum").value.trim(), at: book?.at || nowMs() };
+          if (await armTry(() => ArmStore.putMany("books", [next]))) { closeModal(); armGo({ sectorId, shelf, bookId: next.id }); StorageGuard.requestOnceAfterUserAction(); }
+        }
+      }]
+    });
+  }
+
+  function findBook(sectorId, shelf, name) {
+    return ArmStore.books.find(b => b.sectorId === sectorId && b.shelf === shelf && fold(b.name) === fold(name));
+  }
+
+  /* Ajoute ou modifie une information. Sans livre connu, l'utilisateur choisit où la ranger ; un nom nouveau crée le livre. */
+  function openInfoEditor(info, { book = null, content = "", title = "", author = "Vous" } = {}) {
+    const i = info || { title, content, kind: "fait", status: "a_verifier", value: 5, date: "", city: "", sources: extractUrls(content).join("\n") };
+    const home = book || (info && ArmStore.books.find(b => b.id === info.bookId));
+    if (!home && !ArmStore.sectors.length) { toast("Créez d'abord un secteur dans Bibliothèque → Armoires."); return; }
+    const pick = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${Array.isArray(v) ? v[0] : v}</option>`).join("");
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `
+      ${home ? "" : `<div class="grid-2">
+        <div class="field"><label for="inSec">Secteur</label><select id="inSec" class="select">${ArmStore.sectors.slice().sort(byName).map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join("")}</select></div>
+        <div class="field"><label for="inShelf">Rayon</label><select id="inShelf" class="select">${SHELVES.map(s => `<option value="${s[0]}">${s[1]}</option>`).join("")}</select></div></div>
+      <div class="field"><label for="inBook">Livre (nom de l'entreprise, du problème, du sujet...)</label><input id="inBook" class="input" maxlength="160" list="inBooks" autocomplete="off" /><datalist id="inBooks"></datalist></div>`}
+      <div class="field"><label for="inTitle">L'information en une phrase</label><input id="inTitle" class="input" maxlength="240" value="${escapeHtml(i.title)}" /></div>
+      <div class="grid-3">
+        <div class="field"><label for="inKind">Type</label><select id="inKind" class="select">${pick(INFO_KINDS, i.kind)}</select></div>
+        <div class="field"><label for="inStatus">État</label><select id="inStatus" class="select">${pick(INFO_STATUS, i.status)}</select></div>
+        <div class="field"><label for="inValue">Intérêt (0 à 10)</label><input id="inValue" class="input" type="number" min="0" max="10" value="${i.value}" /></div>
+        <div class="field"><label for="inDate">Date de l'événement</label><input id="inDate" class="input" type="date" value="${escapeHtml(i.date)}" /></div>
+        <div class="field"><label for="inCity">Ville</label><input id="inCity" class="input" maxlength="80" value="${escapeHtml(i.city)}" /></div>
+      </div>
+      <div class="field"><label for="inContent">Détail</label><textarea id="inContent" class="textarea" style="min-height:160px;">${escapeHtml(i.content)}</textarea></div>
+      <div class="field"><label for="inSrc">Sources (une adresse par ligne)</label><textarea id="inSrc" class="textarea">${escapeHtml(i.sources)}</textarea></div>
+      <div id="inErr"></div>`;
+    const el = (id) => wrap.querySelector(`#${id}`);
+    if (!home) {
+      const names = () => { el("inBooks").innerHTML = ArmStore.books.filter(b => b.sectorId === el("inSec").value && b.shelf === el("inShelf").value).sort(byName).map(b => `<option value="${escapeHtml(b.name)}"></option>`).join(""); };
+      el("inSec").onchange = el("inShelf").onchange = names;
+      names();
+    }
+    openModal({
+      title: info ? "Modifier l'information" : "Ranger une information", bodyEl: wrap,
+      buttons: [{ label: "Annuler", onClick: closeModal }, {
+        label: "Enregistrer", className: "btn btn-primary", onClick: async () => {
+          const missing = !home && !el("inBook").value.trim() ? "Écrivez le nom du livre où ranger l'information." : !el("inTitle").value.trim() ? "Écrivez l'information en une phrase." : "";
+          if (missing) { el("inErr").innerHTML = `<div class="alert-box err">${missing}</div>`; el("inErr").scrollIntoView({ block: "nearest" }); return; }
+          const done = await armTry(async () => {
+            let b = home || findBook(el("inSec").value, el("inShelf").value, el("inBook").value.trim());
+            if (!b) {
+              b = { id: uid("bk"), sectorId: el("inSec").value, shelf: el("inShelf").value, name: el("inBook").value.trim(), city: "", summary: "", at: nowMs() };
+              await ArmStore.putMany("books", [b]);
+            }
+            await ArmStore.putMany("infos", [cleanInfo({
+              id: info?.id || uid("inf"), bookId: b.id, title: el("inTitle").value, content: el("inContent").value, kind: el("inKind").value, status: el("inStatus").value,
+              value: el("inValue").value, date: el("inDate").value, city: el("inCity").value, sources: el("inSrc").value, author: info?.author || author, at: info?.at || nowMs()
+            })]);
+            await logAudit("ARMOIRES", `Information ${info ? "modifiée" : "rangée"} dans « ${b.name} »`);
+          });
+          if (!done) return;
+          closeModal();
+          toast("Information rangée");
+          if (currentView === "library" && libTab === "arm") renderArmoires();
+          StorageGuard.requestOnceAfterUserAction();
+        }
+      }]
     });
   }
 
@@ -4185,7 +4597,7 @@
       return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
     },
     userCardCount() {
-      return DataStore.data.cards.filter(c => c.id !== "card_exemple").length;
+      return DataStore.data.cards.filter(c => c.id !== "card_exemple").length + ArmStore.infos.length;
     },
     backupDue() {
       if (!this.userCardCount()) return false;
@@ -4220,6 +4632,7 @@
       keysIncluded: includeKeys,
       connectors: conns,
       pilotShortcuts: PilotStore.shortcuts,
+      armoires: ArmStore.dump(),
       data: DataStore.data
     };
     downloadFile(`kivinos-sauvegarde-${todayIso()}.json`, JSON.stringify(payload, null, 2), "application/json");
@@ -4567,6 +4980,7 @@
 
     // Bibliothèque
     document.getElementById("btnNewCard").onclick = () => openCardEditor(null);
+    document.querySelectorAll("[data-lib-tab]").forEach(b => { b.onclick = () => setLibTab(b.dataset.libTab); });
     document.getElementById("libSearch").oninput = renderLibrary;
     document.getElementById("libGroupFilter").onchange = renderLibrary;
 
@@ -4683,6 +5097,7 @@
                   const sc = cleanImportedShortcut(raw);
                   if (sc) await PilotStore.put("shortcuts", sc);
                 }
+                await armTry(() => importArmoires(parsed.armoires));
                 closeModal();
                 refreshConsoleSelectors();
                 renderConsole();
@@ -4710,6 +5125,7 @@
               for (const s of STORES) await DataStore.clearStore(s);
               await PilotStore.clear("requests");
               await PilotStore.clear("shortcuts");
+              await armTry(() => ArmStore.reset());
               Vault.lock();
               localStorage.removeItem(LS_CONNECTORS);
               localStorage.removeItem(LS_VAULT);
@@ -4752,6 +5168,7 @@
     renderAllLogos();
     await DataStore.init();
     await PilotStore.init();
+    await ArmStore.init();
     bindEvents();
     updateSidebarSummary();
     refreshConsoleSelectors();
