@@ -2,6 +2,9 @@
 <html lang="fr" data-theme="charcoal">
 <head>
   <meta charset="UTF-8" />
+  <!-- Cette page partage son adresse, donc son stockage, avec la nouvelle version : un script étranger chargé ici
+       pourrait lire les clés de KIVINOS. La politique ci-dessous n'autorise que les scripts du dépôt. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>KIVINOS — Studio de Savoir Évolutif</title>
   <meta name="theme-color" content="#131314" />
@@ -15,23 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    if (window.tailwind) {
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-              display: ['Cinzel', 'serif'],
-              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <script>if (window.top !== window.self) { window.stop(); document.documentElement.textContent = "Par sécurité, KIVINOS ne s'affiche pas à l'intérieur d'un autre site."; }</script>
   <style>
     /* =========================================================================
        THÈMES KIVINOS STUDIO (Charcoal Mat par défaut, Albâtre, Océan, Ambre)
@@ -259,6 +246,9 @@
       }
     }
   </style>
+  <!-- Tailwind compilé et hébergé ici : plus aucun script venu d'un autre site (voir vendor/v1/README.txt).
+       Placé après les styles ci-dessus, comme le faisait la version en ligne. -->
+  <link rel="stylesheet" href="./vendor/v1/tailwind.css" />
 </head>
 <body class="h-screen flex overflow-hidden text-sm">
 
@@ -1334,10 +1324,10 @@
       if (!window.kivinosPdfJsPromise) {
         window.kivinosPdfJsPromise = new Promise((resolve, reject) => {
           const script = document.createElement('script');
-          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+          script.src = './vendor/pdfjs/pdf.min.js';
           script.onload = () => {
             if (!window.pdfjsLib) return reject(new Error('PDF.js chargé, mais la bibliothèque est indisponible.'));
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.js';
             resolve(window.pdfjsLib);
           };
           script.onerror = () => reject(new Error('Impossible de charger PDF.js. Vérifiez la connexion Internet puis réessayez.'));
@@ -1369,7 +1359,7 @@
             addAuditLog('RECTIFICATION', 'Agent 1', 'magicBytesDetect', 'N/A', file.name, 'RECTIFIÉ', note);
           }
           const pdfjs = await ensurePdfJs();
-          const pdf = await pdfjs.getDocument({ data: buf }).promise;
+          const pdf = await pdfjs.getDocument({ data: buf, isEvalSupported: false }).promise;
           const pages = [];
           for (let i = 1; i <= Math.min(pdf.numPages, 40); i++) {
             const p = await pdf.getPage(i);
@@ -1482,10 +1472,10 @@
         try {
           const key = db.settings.geminiApiKey.trim();
           const model = (db.settings.geminiModel || 'gemini-2.5-flash').trim();
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
           const resp = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
             body: JSON.stringify({ contents: [{ parts: [{ text: `Résume et structure clairement en français :\n\n${promptText}` }] }] })
           });
           if (resp.ok) {
@@ -2445,11 +2435,11 @@
       }
 
       const startedAt = performance.now();
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
       try {
         const resp = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: 'Test de connexion KIVINOS. Réponds uniquement par: KIVINOS_API_OK' }] }]
           })
@@ -2495,9 +2485,9 @@
 
       const startedAt = performance.now();
       try {
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`, {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models`, {
           method: 'GET',
-          headers: { 'Accept': 'application/json' }
+          headers: { 'Accept': 'application/json', 'x-goog-api-key': key }
         });
         let data = null;
         try { data = await resp.json(); } catch (_) {}
@@ -3035,7 +3025,7 @@
         let text = '';
         if (ext === 'pdf') {
           const pdfjs = await ensurePdfJs();
-          const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+          const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
           const pages = [];
           for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
             const page = await pdf.getPage(pageNumber);
@@ -3165,10 +3155,10 @@
         const key = (db.settings.geminiApiKey || '').trim();
         const model = (db.settings.geminiModel || 'gemini-2.5-flash').trim();
         if (!key) throw new Error('Clé API Gemini manquante dans Paramètres → Cerveau IA.');
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
         const data = await consoleRequestJson(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: [{ role: 'user', parts: [{ text: prompt }] }]
@@ -3547,13 +3537,13 @@
       if (!consoleJsPdfPromise) {
         consoleJsPdfPromise = new Promise((resolve, reject) => {
           const script = document.createElement('script');
-          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+          script.src = './vendor/v1/jspdf.umd.min.js';
           script.onload = () => {
             const JsPdf = window.jspdf?.jsPDF || window.jsPDF;
             if (JsPdf) resolve(JsPdf);
             else reject(new Error('jsPDF chargé, mais la bibliothèque est indisponible.'));
           };
-          script.onerror = () => reject(new Error('Impossible de charger jsPDF depuis cdnjs.'));
+          script.onerror = () => reject(new Error('Impossible de charger jsPDF.'));
           document.head.appendChild(script);
         });
       }

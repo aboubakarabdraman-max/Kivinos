@@ -12,6 +12,7 @@
   const LS_VAULT = "kivinos_key_vault_v1";          // Coffre à clés chiffré (AES-GCM)
   const LS_LAST_BACKUP = "kivinos_last_backup_v1";  // Date du dernier export JSON
   const LS_PERSIST_ASKED = "kivinos_persist_asked_v1";
+  const LS_AUTOLOCK = "kivinos_vault_autolock_min_v1"; // Verrouillage automatique du coffre (minutes, 0 = jamais)
   const SECRET_FIELDS = ["apiKey", "token", "headersJson"];
   const BACKUP_REMINDER_DAYS = 7;
 
@@ -100,19 +101,65 @@
     document.getElementById("modalOverlay").classList.remove("open");
   }
 
+  /* Lien cliquable sûr : http(s) uniquement, sans identifiants dans l'adresse, et sans transmettre
+     l'adresse de KIVINOS. Si le texte du lien n'est pas l'adresse, le vrai site est affiché à côté :
+     une réponse d'IA ou une page piégée ne peut pas déguiser une destination.
+     « url » et « label » sont déjà échappés ; renvoie null si l'adresse est refusée. */
+  function safeLinkHtml(url, label = "") {
+    const plain = url.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    let u;
+    try { u = new URL(plain); } catch { return null; }
+    if ((u.protocol !== "https:" && u.protocol !== "http:") || u.username || u.password) return null;
+    const a = `<a href="${escapeHtml(u.href)}" target="_blank" rel="noopener noreferrer nofollow">${label || url}</a>`;
+    return label && label !== url ? `${a} <span class="link-host">(${escapeHtml(u.host)})</span>` : a;
+  }
+
+  /* Adresses http(s) citées dans un texte, sans doublon (pour le champ « Sources » d'une fiche). */
+  function extractUrls(text, max = 12) {
+    const out = [];
+    for (const m of String(text || "").matchAll(/https?:\/\/[^\s<>"`\]()]+(?:\([^\s()]*\)[^\s<>"`\])]*)*/g)) {
+      const u = m[0].replace(/[.,;:!?*'’»]+$/, "");
+      if (!out.includes(u)) out.push(u);
+      if (out.length >= max) break;
+    }
+    return out;
+  }
+
   /* Rendu Markdown sécurisé (anti-XSS strict : échappement AVANT mise en forme) */
   function renderMarkdownSafe(raw) {
-    const safe = escapeHtml(raw || "");
+    const safe = escapeHtml(raw || "").replace(/[\uE000\uE001]/g, "");
     const blocks = [];
     const s = safe.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
       const idx = blocks.length;
       blocks.push(`<pre><code>${code}</code></pre>`);
       return `@@BLK_${idx}@@`;
     });
-    const inline = (t) => t
-      .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+    // Code et liens sont mis de côté (caractères privés U+E000/E001) pour que la mise en forme ne les touche pas.
+    const inline = (t) => {
+      const kept = [];
+      const keep = (html) => `\uE000${kept.push(html) - 1}\uE001`;
+      return t
+        .replace(/`([^`]+)`/g, (_, code) => keep(`<code>${code}</code>`))
+        .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)*)\)/g, (m, label, url) => {
+          const html = label.includes("\uE000") ? null : safeLinkHtml(url, label);
+          return html ? keep(html) : m;
+        })
+        .replace(/https?:\/\/(?:(?!&lt;|&gt;|&quot;)[^\s\uE000\uE001])+/g, (m) => {
+          let url = m;
+          let tail = "";
+          for (;;) {
+            const end = url.match(/(?:&#39;|[.,;:!?*\]»’])$/) || (url.endsWith(")") && url.split(")").length > url.split("(").length ? [")"] : null);
+            if (!end || /&(?:amp|#39);$/.test(url) && end[0] === ";") break;
+            url = url.slice(0, -end[0].length);
+            tail = end[0] + tail;
+          }
+          const html = safeLinkHtml(url);
+          return html ? keep(html) + tail : m;
+        })
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+        .replace(/\uE000(\d+)\uE001/g, (_, i) => kept[Number(i)] ?? "");
+    };
     const lines = s.split("\n");
     const out = [];
     let inUl = false;
@@ -584,6 +631,7 @@
       this.salt = salt;
       this.iter = iter;
       this.unlocked = true;
+      AutoLock.touch();
       // Nettoyage des secrets de connecteurs supprimés pendant que le coffre était verrouillé
       const ids = new Set(readConnectorsRaw().map(c => c.id));
       let pruned = false;
@@ -617,6 +665,37 @@
       writeConnectorsRaw(restored);         // 1. clés remises en clair
       localStorage.removeItem(LS_VAULT);    // 2. coffre supprimé ensuite
       this.lock();
+    }
+  };
+
+  /* Verrouillage automatique : sans activité, les clés déchiffrées sont effacées de la mémoire. */
+  const AutoLock = {
+    CHOICES: [5, 15, 30, 60, 0],
+    last: Date.now(),
+    minutes() {
+      const raw = localStorage.getItem(LS_AUTOLOCK);
+      const n = Number(raw);
+      return raw !== null && this.CHOICES.includes(n) ? n : 15;
+    },
+    setMinutes(n) { localStorage.setItem(LS_AUTOLOCK, String(this.CHOICES.includes(n) ? n : 15)); },
+    touch() { this.last = Date.now(); },
+    check() {
+      const min = this.minutes();
+      if (!min || !Vault.isEnabled() || !Vault.isUnlocked() || isBusy) return;
+      if (Date.now() - this.last < min * 60000) return;
+      Vault.lock();
+      // Une fenêtre qui affiche une clé est fermée ; une fiche en cours de saisie reste ouverte.
+      if (document.querySelector("#modalBody input[type=password]")) closeModal();
+      logAudit("SECURITE", `Coffre à clés verrouillé automatiquement après ${min} min sans activité`);
+      toast("Coffre à clés verrouillé (aucune activité)", 5000);
+      renderSecurityPanel();
+    },
+    start() {
+      // On vérifie d'abord : au réveil de l'ordinateur, le premier clic ne doit pas prolonger une session expirée.
+      const onActivity = () => { this.check(); this.touch(); };
+      ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, onActivity, { capture: true, passive: true }));
+      document.addEventListener("visibilitychange", () => this.check());
+      setInterval(() => this.check(), 20000);
     }
   };
 
@@ -736,6 +815,56 @@
     }
   };
 
+  /* ---------- Import d'une sauvegarde ----------
+     Une sauvegarde est un fichier : elle peut venir de quelqu'un d'autre. Un connecteur importé ne reprend
+     donc JAMAIS les clés déjà enregistrées si sa destination change, et il ne peut pas se déclarer lui-même
+     « lecture seule » ni s'accorder l'écriture dans un dossier. */
+  function connectorDest(c) {
+    const norm = (u) => String(u || "").trim().replace(/\/+$/, "");
+    const base = norm(c?.baseUrl) || (c?.type === "gemini" ? "https://generativelanguage.googleapis.com/v1beta" : "");
+    return JSON.stringify([c?.type || "", norm(c?.url), base]);
+  }
+
+  function mergeImportedConnector(imported, current) {
+    const same = !!current && connectorDest(imported) === connectorDest(current);
+    const next = { ...imported };
+    delete next.sealed;
+    SECRET_FIELDS.forEach(f => {
+      next[f] = typeof next[f] === "string" ? next[f] : "";
+      if (!next[f] && same) next[f] = String(current[f] || "");
+    });
+    if (same && current.sealed) next.sealed = true;
+    next.name = String(next.name || "Connecteur importé").slice(0, 200);
+    next.status = same ? current.status || "untested" : "untested";
+    next.lastError = same ? current.lastError || "" : "";
+    next.lastMs = same ? Number(current.lastMs) || 0 : 0;
+    next.tools = same && Array.isArray(current.tools) ? current.tools : [];
+    next.resources = [];
+    next.readOnly = same ? current.readOnly === true : false;
+    next.allowWrite = same ? current.allowWrite === true : false;
+    return next;
+  }
+
+  /* Ne garde que les éléments utilisables d'une sauvegarde (un élément mal formé bloquerait l'affichage). */
+  function cleanImportedItem(store, item) {
+    if (!item || typeof item !== "object" || Array.isArray(item) || typeof item.id !== "string" || !item.id) return null;
+    const it = { ...item };
+    const list = (v) => (Array.isArray(v) ? v : []);
+    if (store === "cards") {
+      it.title = String(it.title ?? "Fiche sans titre");
+      it.content = String(it.content ?? "");
+      it.tags = list(it.tags).map(String);
+      it.revisions = list(it.revisions).filter(r => r && typeof r === "object");
+    } else if (store === "groups") {
+      it.name = String(it.name ?? "Groupe");
+      it.agents = list(it.agents).filter(a => a && typeof a === "object" && typeof a.id === "string");
+    } else if (store === "chats") {
+      if (it.role !== "user" && it.role !== "ai") return null;
+      it.text = String(it.text ?? "");
+    }
+    return it;
+  }
+
   /* ---------- Ollama : API native (/api/chat) ----------
      L'API native permet de régler, à chaque appel, la mémoire de contexte (num_ctx)
      et la réflexion (think). L'API compatible OpenAI ne règle pas num_ctx : avec les
@@ -811,8 +940,9 @@
      la session HTTP échoue (« Server not initialized »). En mode automatique, KIVINOS bascule
      alors sur SSE, où l'identifiant de session voyage dans l'adresse, donc lisible. */
   let mcpRpcSeq = 1;
+  const MCP_TOOL_TIMEOUT_MS = 300000; // un outil peut être un agent n8n qui cherche et lit plusieurs documents
   const MCP_PROTOCOL_VERSION = "2024-11-05";
-  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.3.3" };
+  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.4.0" };
 
   function mcpError(message, status = 0, extra = {}) {
     const e = new Error(message);
@@ -1021,7 +1151,7 @@
   }
 
   /* Exécution unifiée réelle vers n'importe quel connecteur */
-  async function executeConnector(conn, { systemPrompt = "", prompt = "", title = "", group = "", cards = [], mcpTool = "", mcpArgs = {} } = {}) {
+  async function executeConnector(conn, { systemPrompt = "", prompt = "", title = "", group = "", cards = [], mcpTool = "", mcpArgs = {}, readable = false } = {}) {
     if (!conn) return { ok: false, status: 0, error: "Aucun connecteur sélectionné." };
     if (Vault.isEnabled() && !Vault.isUnlocked() && conn.sealed) {
       const unlocked = await requestVaultUnlock();
@@ -1192,10 +1322,15 @@
           await logAudit("CONNECTEUR", `MCP vérifié (${conn.name})`, `${tools.length} outil(s) | ${transport === "sse" ? "SSE" : "HTTP"} | ${ms} ms`);
           return { ok: true, status: 200, ms, model: `MCP (${tools.length} outils · ${transport === "sse" ? "SSE" : "HTTP"})`, tools, resources, text: JSON.stringify({ tools, resources }, null, 2) };
         } else {
-          const { result, transport } = await mcpWithSession(conn, (session) => session.request("tools/call", { name: mcpTool, arguments: mcpArgs || {} }));
+          const { result, transport } = await mcpWithSession(conn, (session) => session.request("tools/call", { name: mcpTool, arguments: mcpArgs || {} }, MCP_TOOL_TIMEOUT_MS));
           const ms = Math.round(performance.now() - t0);
           Connectors.setStatus(conn.id, "verified", { sessionId: null, mcpTransportUsed: transport, lastError: "", lastMs: ms });
           await logAudit("CONNECTEUR", `MCP tools/call ${mcpTool} (${conn.name})`, `${transport === "sse" ? "SSE" : "HTTP"} | ${ms} ms`);
+          if (readable) {
+            const text = unwrapSingleText(mcpResultToText(JSON.stringify(result)));
+            if (result?.isError) return { ok: false, status: 0, ms, error: text || "L'outil a renvoyé une erreur." };
+            return { ok: true, status: 200, ms, model: `MCP:${mcpTool}`, text };
+          }
           return { ok: true, status: 200, ms, model: `MCP:${mcpTool}`, text: JSON.stringify(result, null, 2) };
         }
       }
@@ -1553,6 +1688,34 @@
     } catch { return String(raw || ""); }
   }
 
+  /* n8n emballe souvent une réponse texte : [{"fiche":"…"}] ou {"output":"…"}. Quand il n'y a qu'un seul
+     élément et un seul champ, on affiche directement son texte ; sinon rien n'est modifié. */
+  const TEXT_WRAPPERS = ["fiche", "text", "output", "response", "result", "json"];
+  function unwrapSingleText(text) {
+    let v;
+    try { v = JSON.parse(text); } catch { return text; }
+    for (let i = 0; i < 6 && v && typeof v === "object"; i++) {
+      const keys = Object.keys(v);
+      if (keys.length !== 1 || !(Array.isArray(v) || TEXT_WRAPPERS.includes(keys[0]))) return text;
+      v = v[keys[0]];
+    }
+    return typeof v === "string" && v.trim() ? v : text;
+  }
+
+  /* Appel direct d'un outil MCP avec un simple texte : on le place dans le champ que l'outil attend
+     (premier champ texte obligatoire, sinon un nom courant, sinon le premier champ texte). */
+  function mcpArgsFromPrompt(conn, toolName, prompt) {
+    const tool = (conn?.tools || []).find(t => t && t.name === toolName);
+    const props = tool?.inputSchema?.properties;
+    if (!props || typeof props !== "object" || !Object.keys(props).length) return { query: prompt, text: prompt, prompt };
+    const isText = (k) => { const t = props[k]?.type; return !t || t === "string" || (Array.isArray(t) && t.includes("string")); };
+    const names = Object.keys(props).filter(isText);
+    const required = (Array.isArray(tool.inputSchema.required) ? tool.inputSchema.required : []).filter(k => names.includes(k));
+    const usual = ["query", "question", "requete", "prompt", "message", "texte", "text", "input", "q"].find(k => names.includes(k));
+    const key = (usual && (!required.length || required.includes(usual)) ? usual : required[0]) || usual || names[0];
+    return key ? { [key]: prompt } : {};
+  }
+
   /* Rassemble les outils de toutes les applications connectées. */
   async function collectTools() {
     const tools = [];
@@ -1610,7 +1773,7 @@
     return tools;
   }
 
-  /* Fenêtre d'accord, au-dessus de tout le reste. Résout "once", "all" ou false. */
+  /* Fenêtre d'accord, au-dessus de tout le reste. Résout "once", "tool" (cet outil, pour la demande en cours) ou false. */
   function requestToolApproval({ label, args, readOnly, kind }) {
     return new Promise((resolve) => {
       const argsText = JSON.stringify(args ?? {}, null, 2);
@@ -1630,14 +1793,14 @@
           <p class="field-hint">Vérifiez surtout les destinataires, les dates et les contenus. Refuser est sans risque : l'IA continuera sans cette action.</p>
           <div class="modal-foot">
             <button type="button" class="btn btn-danger" data-t="no">Refuser</button>
-            <button type="button" class="btn" data-t="all">Autoriser pour toute cette demande</button>
+            <button type="button" class="btn" data-t="tool">Autoriser cet outil pour cette demande</button>
             <button type="button" class="btn btn-primary" data-t="once">Autoriser une fois</button>
           </div>
         </div>`;
       document.body.appendChild(overlay);
       const finish = (v) => { overlay.remove(); resolve(v); };
       overlay.querySelector('[data-t="no"]').onclick = () => finish(false);
-      overlay.querySelector('[data-t="all"]').onclick = () => finish("all");
+      overlay.querySelector('[data-t="tool"]').onclick = () => finish("tool");
       overlay.querySelector('[data-t="once"]').onclick = () => finish("once");
       setTimeout(() => overlay.querySelector('[data-t="no"]').focus(), 30);
     });
@@ -1653,10 +1816,10 @@
       : t.kind === "folder" ? `${t.connName} · ${t.op}`
       : `${t.connName} (webhook)`;
     let decision = "auto";
-    if (!(approval.all || (t.readOnly && getToolsCfg().autoReadOnly))) {
+    if (!(approval.tools.has(fname) || (t.readOnly && getToolsCfg().autoReadOnly))) {
       decision = await requestToolApproval({ label, args, readOnly: t.readOnly, kind: t.kind });
     }
-    if (decision === "all") approval.all = true;
+    if (decision === "tool") approval.tools.add(fname); // cet outil seulement : autoriser une recherche n'autorise pas un envoi
     if (!decision) {
       trace.push({ tool: label, args, status: "refuse" });
       await logAudit("OUTIL", `Refusé par l'utilisateur : ${label}`);
@@ -1691,7 +1854,7 @@
     }
     trace.push({ tool: label, args, status: decision === "auto" ? "auto" : "autorise", detail: `${r.ms} ms` });
     await logAudit("OUTIL", `${decision === "auto" ? "Exécuté automatiquement (lecture seule)" : "Exécuté avec accord"} : ${label}`, `${r.ms} ms`);
-    const text = t.kind === "mcp" ? mcpResultToText(r.text) : String(r.text || "");
+    const text = t.kind === "mcp" ? unwrapSingleText(mcpResultToText(r.text)) : String(r.text || "");
     return text.length > TOOL_RESULT_MAX_CHARS ? `${text.slice(0, TOOL_RESULT_MAX_CHARS)}\n[… résultat tronqué]` : text;
   }
 
@@ -1712,7 +1875,7 @@
       return r.ok ? { ...r, toolTrace: [], notice: "Aucune application connectée : réponse sans outils." } : r;
     }
     const trace = [];
-    const approval = { all: false };
+    const approval = { tools: new Set() };
     const sys = `${systemPrompt ? systemPrompt + "\n\n" : ""}${TOOL_SYSTEM_NOTE}`;
     const fail = async (status, msg) => {
       const ms = Math.round(performance.now() - t0);
@@ -1954,7 +2117,7 @@
 
   function statusBadgeHtml(c) {
     if (c.status === "verified") {
-      return `<span class="badge ok">Vérifié (${c.lastMs ?? 0} ms)</span>`;
+      return `<span class="badge ok">Vérifié (${Number(c.lastMs) || 0} ms)</span>`;
     }
     if (c.status === "error") {
       return `<span class="badge err">Erreur</span>`;
@@ -2005,6 +2168,7 @@
           ? `<div class="alert-box warn" data-warn="ollama-no-model" style="margin-bottom:12px;">${escapeHtml(OLLAMA_NO_MODEL_MSG)}</div>`
           : c.status === "error" && c.lastError ? `<div class="alert-box err" style="margin-bottom:12px;">${escapeHtml(c.lastError)}</div>` : ""}
         ${ollamaUnreachableOnThisDevice(c) && !(c.status === "error" && String(c.lastError || "").includes("localhost désigne")) ? `<div class="alert-box warn" data-warn="ollama-phone" style="margin-bottom:12px;">${escapeHtml(PHONE_LOCAL_MSG)}</div>` : ""}
+        ${c.type === "mcp" && !c.sealed && !hasAnySecret(pickSecrets(c)) && !isLocalAddress(c.url) ? `<div class="alert-box warn" data-warn="mcp-no-token" style="margin-bottom:12px;">Ce serveur est en ligne et répond <strong>sans jeton</strong> : toute personne qui connaît son adresse peut utiliser ses outils, et vos crédits. Dans n8n, réglez « Authentication » sur <strong>Bearer auth</strong>, puis collez le même jeton ici avec « Modifier ».</div>` : ""}
         ${(c.type === "mcp" || c.type === "folder") && (c.tools || []).length ? `<div class="chip-list">${c.tools.map(t => `<span class="chip">${escapeHtml(t.name)}</span>`).join("")}</div>` : ""}
         <div class="row">
           <button class="btn btn-primary btn-sm" data-act="test">Tester réellement</button>
@@ -2616,7 +2780,7 @@
         const el = document.createElement("div");
         el.className = "msg-ai";
         if (m.isError) {
-          el.innerHTML = `<div class="alert-box err" style="margin-top:0;"><strong>Erreur (${escapeHtml(m.model || "Connecteur")}${m.status ? ` — HTTP ${m.status}` : ""})</strong><div style="margin-top:6px;">${escapeHtml(m.error)}</div></div>${renderToolTrace(m.toolTrace)}`;
+          el.innerHTML = `<div class="alert-box err" style="margin-top:0;"><strong>Erreur (${escapeHtml(m.model || "Connecteur")}${m.status ? ` — HTTP ${Number(m.status) || 0}` : ""})</strong><div style="margin-top:6px;">${escapeHtml(m.error)}</div></div>${renderToolTrace(m.toolTrace)}`;
         } else {
           el.innerHTML = `
             ${m.notice ? `<div class="field-hint" style="margin:0 0 8px;">${escapeHtml(m.notice)}</div>` : ""}
@@ -2624,7 +2788,7 @@
             ${renderToolTrace(m.toolTrace)}
             <div class="row" style="margin-top:12px;">
               <span class="badge ok">${escapeHtml(m.model || "Réponse")}</span>
-              <span class="badge">${m.ms ?? 0} ms</span>
+              <span class="badge">${Number(m.ms) || 0} ms</span>
             </div>
             <div class="row" style="margin-top:10px;">
               <button class="btn btn-sm" data-a="copy">Copier</button>
@@ -2658,6 +2822,14 @@
     window.print();
   }
 
+  const STUDY_MODE_NOTE = [
+    "Tu fais de la recherche secondaire : tu trouves des études, rapports et synthèses déjà publiés par des experts ou des organismes reconnus.",
+    "Si un outil lance un agent de recherche documentaire, appelle-le une seule fois avec la question complète, puis rends sa fiche en gardant ses sources et ses limites. Sinon, utilise les outils de recherche puis de lecture de page disponibles.",
+    "N'écris que des faits présents dans les résultats d'outils, chacun suivi de son numéro de source [n]. N'invente jamais une étude, un auteur, une date, un chiffre ou une adresse. Si une source n'a été vue que par son résumé, dis-le.",
+    "Si tu n'as aucun outil de recherche ou si les outils échouent, dis-le clairement et ne cite aucune étude de mémoire.",
+    "Format Markdown, en français : # Titre, ## En bref, ## Ce que disent les études, ## Limites, ## Sources (auteur, titre, année, adresse complète)."
+  ].join("\n");
+
   async function handleConsoleSend() {
     if (isBusy) return;
     const conn = Connectors.get(document.getElementById("conConnector").value);
@@ -2675,6 +2847,7 @@
       resumer: "Résume le contenu fourni en français avec une idée centrale et les points essentiels.",
       actions: "Extrais les points clés et un plan d'action concret numéroté.",
       fiche: "Structure la réponse comme une fiche de connaissances Markdown prête à archiver (Titre, Résumé, Sections clés, Tags).",
+      etudes: STUDY_MODE_NOTE,
       outil: ""
     };
 
@@ -2694,7 +2867,8 @@
     btn.textContent = "Envoi...";
 
     try {
-      const useTools = document.getElementById("conUseTools")?.checked;
+      // Une recherche d'études sans outil ne donnerait que des souvenirs du modèle : on active les outils (accord demandé à chaque appel).
+      const useTools = document.getElementById("conUseTools")?.checked || (mode === "etudes" && TOOL_MODEL_TYPES.includes(conn.type));
       let res;
       if (useTools && TOOL_MODEL_TYPES.includes(conn.type)) {
         btn.textContent = "L'IA travaille...";
@@ -2702,14 +2876,16 @@
       } else {
         if (useTools) toast("Les outils fonctionnent avec un modèle Ollama, Gemini ou compatible OpenAI : envoi sans outils.", 4500);
         const mcpTool = conn.type === "mcp" ? document.getElementById("conMcpTool").value : "";
-        const mcpArgs = mcpTool ? { query: fullPrompt, text: fullPrompt, prompt: fullPrompt } : {};
+        const mcpArgs = mcpTool ? mcpArgsFromPrompt(conn, mcpTool, fullPrompt) : {};
+        if (mcpTool) btn.textContent = "Outil en cours...";
         res = await executeConnector(conn, {
           systemPrompt: sysMap[mode] || "",
           prompt: fullPrompt,
           title: rawPrompt.slice(0, 60),
           group: "Console",
           mcpTool,
-          mcpArgs
+          mcpArgs,
+          readable: true
         });
       }
       await DataStore.put("chats", res.ok
@@ -2846,7 +3022,7 @@
 
   function openCardEditor(existing, prefillContent = "") {
     const isEdit = !!existing;
-    const c = existing || { id: uid("card"), title: "", groupId: DataStore.data.groups[0]?.id || "", tags: [], sources: "", content: prefillContent, revisions: [] };
+    const c = existing || { id: uid("card"), title: "", groupId: DataStore.data.groups[0]?.id || "", tags: [], sources: extractUrls(prefillContent).join(" ; "), content: prefillContent, revisions: [] };
     const wrap = document.createElement("div");
     wrap.innerHTML = `
       <div class="field"><label>Titre</label><input id="edTitle" class="input" value="${escapeHtml(c.title)}" /></div>
@@ -3168,7 +3344,7 @@
     let mcpArgs = {};
     if (conn.type === "mcp") {
       try { mcpArgs = JSON.parse(agent.mcpArgs || "{}"); } catch {}
-      if (!Object.keys(mcpArgs).length) mcpArgs = { query: prompt, prompt };
+      if (!Object.keys(mcpArgs).length) mcpArgs = mcpArgsFromPrompt(conn, agent.mcpTool, prompt);
     }
 
     const res = await executeConnector(conn, {
@@ -3177,7 +3353,8 @@
       title: `${group.name} — ${agent.name}`,
       group: group.name,
       mcpTool: agent.mcpTool || "",
-      mcpArgs
+      mcpArgs,
+      readable: true
     });
 
     if (!res.ok) {
@@ -3201,7 +3378,7 @@
         title: `${agent.name} — ${group.name}`,
         groupId: group.id,
         tags: ["agent", group.name],
-        sources: agent.lastMeta,
+        sources: [agent.lastMeta, ...extractUrls(res.text)].join(" ; "),
         content: res.text,
         createdAt: nowMs(),
         updatedAt: nowMs(),
@@ -3638,7 +3815,7 @@
       buttons = `<button type="button" class="btn btn-primary" data-sec="unlock">Déverrouiller</button>`;
     } else {
       badge = `<span class="badge ok">Activé — déverrouillé</span>`;
-      text = `${protectedCount} connecteur(s) protégé(s) par AES-GCM 256. Le coffre se reverrouille à la fermeture ou au rechargement de la page.`;
+      text = `${protectedCount} connecteur(s) protégé(s) par AES-GCM 256. Le coffre se reverrouille à la fermeture ou au rechargement de la page, et après une période sans activité.`;
       buttons = `
         <button type="button" class="btn" data-sec="lock">Verrouiller maintenant</button>
         <button type="button" class="btn" data-sec="change">Changer la phrase secrète</button>
@@ -3661,6 +3838,11 @@
         </div>
         <p class="card-desc" style="margin:0 0 14px;">${escapeHtml(text)}</p>
         <div class="row">${buttons}</div>
+        ${Vault.isEnabled() ? `
+        <div class="field" style="margin:14px 0 0;max-width:420px;">
+          <label for="secAutoLock">Verrouiller automatiquement sans activité</label>
+          <select id="secAutoLock" class="select">${AutoLock.CHOICES.map(n => `<option value="${n}" ${n === AutoLock.minutes() ? "selected" : ""}>${n ? `Après ${n} minutes` : "Jamais (déconseillé)"}</option>`).join("")}</select>
+        </div>` : ""}
       </div>
 
       <div class="card">
@@ -3699,6 +3881,12 @@
         <div class="row"><button type="button" class="btn" data-sec="update">Rechercher une mise à jour</button></div>
       </div>`;
 
+    const autoSel = box.querySelector("#secAutoLock");
+    if (autoSel) autoSel.onchange = async () => {
+      AutoLock.setMinutes(Number(autoSel.value));
+      await logAudit("SECURITE", `Verrouillage automatique du coffre : ${AutoLock.minutes() ? AutoLock.minutes() + " min" : "jamais"}`);
+      toast("Réglage enregistré");
+    };
     const on = (k, fn) => { const b = box.querySelector(`[data-sec="${k}"]`); if (b) b.onclick = fn; };
     on("enable", () => openVaultPassphraseModal("enable"));
     on("change", () => openVaultPassphraseModal("change"));
@@ -3945,22 +4133,35 @@
       const f = e.target.files[0]; if (!f) return;
       try {
         const parsed = JSON.parse(await f.text());
-        if (!parsed.data) throw new Error("Format de sauvegarde invalide.");
+        if (!parsed || typeof parsed.data !== "object" || !parsed.data) throw new Error("Format de sauvegarde invalide.");
         openModal({
           title: "Importer cette sauvegarde ?",
-          bodyHtml: `<p class="card-desc">Remplace ou fusionne vos fiches, groupes et connecteurs locaux.</p>`,
+          bodyHtml: `<p class="card-desc">Remplace ou fusionne vos fiches, groupes et connecteurs locaux. N'importez qu'une sauvegarde que vous avez faite vous-même.</p>
+            <p class="card-desc">Vos clés déjà enregistrées sont conservées, sauf si la sauvegarde change l'adresse du connecteur.</p>`,
           buttons: [
             { label: "Annuler", onClick: closeModal },
             {
               label: "Importer (fusion)", className: "btn btn-primary",
               onClick: async () => {
                 for (const s of STORES) {
-                  for (const item of (parsed.data[s] || [])) await DataStore.put(s, item);
+                  for (const raw of (Array.isArray(parsed.data[s]) ? parsed.data[s] : [])) {
+                    const item = cleanImportedItem(s, raw);
+                    if (item) await DataStore.put(s, item);
+                  }
                 }
                 if (Array.isArray(parsed.connectors)) {
                   let conns = parsed.connectors
-                    .filter(c => c && typeof c === "object" && c.id && c.type)
+                    .filter(c => c && typeof c === "object" && typeof c.id === "string" && c.id && Object.hasOwn(TYPE_LABELS, c.type))
                     .map(c => { const copy = { ...c }; delete copy.sealed; return copy; });
+                  // Coffre verrouillé : la clé rangée pour un connecteur ne doit pas suivre s'il change de destination.
+                  const redirects = (c) => { const cur = Connectors.get(c.id); return !!cur && connectorDest(cur) !== connectorDest(c); };
+                  if (conns.some(redirects) && Vault.isEnabled() && !Vault.isUnlocked()) {
+                    await requestVaultUnlock("Cette sauvegarde change l'adresse d'un connecteur déjà enregistré : déverrouillez le coffre pour continuer. Sinon, ce connecteur ne sera pas importé.");
+                    if (!Vault.isUnlocked()) {
+                      conns = conns.filter(c => !redirects(c));
+                      toast("Connecteurs dont l'adresse change : non importés (coffre verrouillé).", 5000);
+                    }
+                  }
                   const carriesSecrets = conns.some(c => hasAnySecret(pickSecrets(c)));
                   if (carriesSecrets && Vault.isEnabled() && !Vault.isUnlocked()) {
                     const unlocked = await requestVaultUnlock("Cette sauvegarde contient des clés : déverrouillez le coffre pour les y ranger chiffrées.");
@@ -3969,7 +4170,7 @@
                       toast("Connecteurs importés sans leurs clés (coffre resté verrouillé).", 4500);
                     }
                   }
-                  conns.forEach(c => Connectors.upsert(c));
+                  conns.forEach(c => Connectors.upsert(mergeImportedConnector(c, Connectors.get(c.id))));
                 }
                 closeModal();
                 refreshConsoleSelectors();
@@ -4003,6 +4204,7 @@
               localStorage.removeItem(LS_FALLBACK_DB);
               localStorage.removeItem(LS_LAST_BACKUP);
               localStorage.removeItem(LS_PERSIST_ASKED);
+              localStorage.removeItem(LS_AUTOLOCK);
               location.reload();
             }
           }
@@ -4014,7 +4216,24 @@
     document.getElementById("modalOverlay").onclick = (e) => { if (e.target.id === "modalOverlay") closeModal(); };
   }
 
+  /* KIVINOS refuse de fonctionner dans le cadre (iframe) d'un autre site : celui-ci pourrait superposer
+     de faux boutons et vous faire cliquer sur « Autoriser » sans le voir. (La règle CSP frame-ancestors
+     n'est pas disponible sur GitHub Pages, qui ne permet pas de régler les en-têtes.) */
+  function refuseFraming() {
+    if (window.top === window.self) return false;
+    document.body.textContent = "";
+    const p = document.createElement("p");
+    p.style.cssText = "padding:24px;font-family:system-ui,sans-serif;";
+    p.textContent = "Par sécurité, KIVINOS ne s'affiche pas à l'intérieur d'un autre site. ";
+    const a = document.createElement("a");
+    a.href = location.href; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Ouvrir KIVINOS";
+    p.appendChild(a);
+    document.body.appendChild(p);
+    return true;
+  }
+
   async function boot() {
+    if (refuseFraming()) return;
     applyTheme(localStorage.getItem(LS_THEME) || "charcoal");
     applyFontSize(localStorage.getItem(LS_FONT) || "17px");
     renderAllLogos();
@@ -4024,6 +4243,7 @@
     refreshConsoleSelectors();
     renderConsole();
     registerServiceWorker();
+    AutoLock.start();
     if (StorageGuard.backupDue()) {
       const d = StorageGuard.daysSinceBackup();
       toast(d === null ? "Pensez à exporter une sauvegarde de vos fiches (Bibliothèque)" : `Dernière sauvegarde il y a ${d} jour(s) — pensez à exporter vos fiches`, 5000);

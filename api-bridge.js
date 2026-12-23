@@ -40,7 +40,7 @@
 
   async function askGemini({ systemPrompt, userPrompt, config }) {
     if (!config.geminiKey) throw new Error("Clé API Gemini manquante dans Paramètres → API & MCP.");
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.geminiModel)}:generateContent?key=${encodeURIComponent(config.geminiKey)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.geminiModel)}:generateContent`;
     const body = {
       contents: [{ role: "user", parts: [{ text: userPrompt }] }]
     };
@@ -49,7 +49,7 @@
     }
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": config.geminiKey },
       body: JSON.stringify(body)
     });
     const data = await res.json();

@@ -42,7 +42,7 @@ Depuis la v2.3.2, KIVINOS refuse d’enregistrer un modèle Ollama sans nom de m
 
 Dans **Applications**, ajoutez un serveur MCP ou un webhook. Dans la **Console**, cochez **Outils** : le modèle choisi (Ollama, Gemini ou compatible OpenAI) voit alors les outils de toutes vos applications et peut proposer de les utiliser.
 
-- **Chaque appel demande votre accord**, avec les paramètres exacts : *Refuser*, *Autoriser une fois* ou *Autoriser pour toute cette demande*. Une option permet d’autoriser automatiquement les outils déclarés « lecture seule » (par le serveur MCP, ou par vous pour un webhook).
+- **Chaque appel demande votre accord**, avec les paramètres exacts : *Refuser*, *Autoriser une fois* ou *Autoriser cet outil pour cette demande*. Ce dernier choix ne vaut que pour l’outil affiché : autoriser une recherche n’autorise pas un envoi d’email. Une option permet d’autoriser automatiquement les outils déclarés « lecture seule » (par le serveur MCP, ou par vous pour un webhook).
 - Pour un webhook, le champ **Ce que fait cette application** est le seul texte que l’IA lit pour décider quand l’utiliser : décrivez-y précisément le texte attendu.
 - Sous chaque réponse, **Outils utilisés** liste les appels, leurs paramètres et leur statut ; chaque appel est aussi inscrit dans le journal.
 - Au plus 6 étapes d’outils par demande ; les résultats sont tronqués à 12 000 caractères.
@@ -70,6 +70,18 @@ L’essai de n8n Cloud dure 14 jours. L’édition Community, installée sur vot
 
 Pour relier votre compte Google, n8n installé chez vous a besoin de son propre identifiant OAuth, gratuit, créé dans Google Cloud Console, avec l’adresse de retour `http://localhost:5678/rest/oauth2-credential/callback`. Tant que l’application Google reste en mode « Test », Google révoque l’accès au bout de 7 jours : il faut alors reconnecter le compte dans n8n.
 
+### Recherche d’études avec un agent n8n
+
+Un agent n8n fait la recherche secondaire : il cherche des études d’experts et des rapports déjà publiés dans HAL, Crossref, la Banque mondiale et le web, lit les meilleurs, et renvoie une fiche en français où chaque fait porte sa source. Un workflow n8n « MCP Server Trigger » expose cet agent à KIVINOS par un seul outil, `recherche_documentaire`.
+
+1. Dans n8n, ouvrez l’agent, choisissez l’identifiant de son modèle IA, faites un essai, puis publiez-le.
+2. Ouvrez le workflow qui le lance. Dans le nœud **MCP Server Trigger**, créez l’identifiant **Bearer auth** (un long jeton que vous inventez), puis publiez.
+3. Dans KIVINOS : **Applications → Ajouter une application → Serveur MCP**, collez l’URL de production et le jeton, puis **Tester réellement**.
+4. Dans la **Console**, choisissez cette application et l’outil, écrivez la question, puis **Envoyer**. Une recherche peut durer jusqu’à 5 minutes. Avec un modèle IA, choisissez plutôt **Mode : Recherche d’études** : il lance l’agent après votre accord.
+5. **Créer fiche** range le résultat dans la bibliothèque et remplit le champ « Sources » avec les adresses citées.
+
+Chaque recherche consomme des crédits n8n (modèle, recherche web, lecture de pages). La question est envoyée à des sites externes : n’y mettez pas d’information personnelle. Vérifiez toujours les sources importantes : un agent peut mal résumer une étude.
+
 ## Structure
 
 | Fichier | Rôle |
@@ -78,15 +90,21 @@ Pour relier votre compte Google, n8n installé chez vous a besoin de son propre 
 | `app.js` | Toute la logique de l’application |
 | `sw.js` | Service worker : fonctionnement hors ligne |
 | `vendor/pdfjs/` | pdf.js 3.11.174 hébergé localement (licence Apache 2.0) |
+| `vendor/v1/` | Styles compilés et jsPDF 4.2.1, utilisés seulement par `v1.html` |
 | `v1.html`, `api-bridge.js`, `mcp-bridge.js` | Ancienne version |
 | `mcp-server/server.mjs` | Exemple de serveur MCP local |
 
 ## Sécurité
 
-- **Coffre à clés** (Paramètres → Sécurité & stockage) : les clés API, jetons et en-têtes HTTP des connecteurs sont chiffrés en AES-GCM 256, avec une clé dérivée d’une phrase secrète par PBKDF2-SHA256 (600 000 itérations). La phrase secrète n’est enregistrée nulle part ; les clés ne sont déchiffrées qu’en mémoire, le temps de la session. Si vous oubliez la phrase secrète, il faut ressaisir les clés.
+- **Coffre à clés** (Paramètres → Sécurité & stockage) : les clés API, jetons et en-têtes HTTP des connecteurs sont chiffrés en AES-GCM 256, avec une clé dérivée d’une phrase secrète par PBKDF2-SHA256 (600 000 itérations). La phrase secrète n’est enregistrée nulle part ; les clés ne sont déchiffrées qu’en mémoire, le temps de la session. Si vous oubliez la phrase secrète, il faut ressaisir les clés. Le coffre se verrouille seul après 15 minutes sans activité (réglable).
 - **Clé Gemini** : envoyée dans l’en-tête `x-goog-api-key`, jamais dans l’URL.
 - **Politique de sécurité du contenu (CSP)** : seuls les scripts de KIVINOS s’exécutent ; les appels réseau sont limités à `https://` et aux serveurs locaux (`http://localhost`, `http://127.0.0.1`, par exemple pour Ollama).
-- **Aucun CDN** : pdf.js est servi depuis le dépôt.
+- **Aucun script venu d’un autre site** : pdf.js, jsPDF et les styles sont servis depuis le dépôt, y compris pour `v1.html`. Cette page partage l’adresse, donc le stockage, de la nouvelle version : un script étranger chargé là aurait pu lire les clés de KIVINOS. Elle garde seulement les polices de Google Fonts, et sa CSP autorise les scripts intégrés à la page, dont son code dépend.
+- **Import de sauvegarde** : un connecteur importé ne reprend les clés déjà enregistrées que si son adresse est inchangée, et il ne peut pas se déclarer « lecture seule » lui-même. N’importez que vos propres sauvegardes.
+- **Liens** : dans les réponses et les fiches, seuls les liens `http(s)` sont cliquables, et le vrai site est affiché à côté du texte du lien.
+- **Cadres** : KIVINOS refuse de s’afficher à l’intérieur d’un autre site.
+- **Serveurs MCP en ligne** : KIVINOS signale ceux qui répondent sans jeton. Toute personne qui en connaît l’adresse pourrait les utiliser, et consommer vos crédits.
+- **`mcp-server/server.mjs`** : écoute seulement sur l’ordinateur (`127.0.0.1`), exige un jeton (tiré au sort si `KIVINOS_MCP_TOKEN` n’est pas défini) et n’accepte que les sites listés dans `KIVINOS_MCP_ORIGINS`.
 
 ## Données, sauvegardes et hors ligne
 
