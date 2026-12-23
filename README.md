@@ -92,7 +92,7 @@ Un agent n8n fait la recherche secondaire : il cherche des études d’experts e
 1. Le workflow n8n « KIVINOS — Recherche d’études (agent) » contient l’agent. Il utilise les crédits n8n pour son modèle IA : aucun identifiant à créer. Il n’a pas d’adresse publique, seul un autre de vos workflows peut l’appeler.
 2. Le workflow « KIVINOS — Outils en ligne (MCP) » l’expose par l’outil `recherche_documentaire`.
 3. Dans KIVINOS : **Mes applications**, puis **Tester réellement** sur la carte n8n pour recharger la liste des actions.
-4. **Piloter**, action « Recherche documentaire », écrivez la question, puis **Envoyer la demande** (5 minutes au plus). Avec un modèle IA, vous pouvez aussi choisir **Mode : Recherche d’études** dans la **Console** : il lance l’agent après votre accord.
+4. **Piloter**, action « Recherche documentaire », écrivez la question, puis **Envoyer la demande** (3 minutes au plus). Avec un modèle IA, vous pouvez aussi choisir **Mode : Recherche d’études** dans la **Console** : il lance l’agent après votre accord.
 5. **Créer une fiche** range le résultat dans la bibliothèque et remplit le champ « Sources » avec les adresses citées.
 
 Chaque recherche consomme des crédits n8n (modèle, recherche web, lecture de pages). La question est envoyée à des sites externes : n’y mettez pas d’information personnelle. Vérifiez toujours les sources importantes : un agent peut mal résumer une étude.
