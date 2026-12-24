@@ -3667,6 +3667,77 @@
   const INFO_KINDS = { fait: "Fait", deduction: "Déduction", idee: "Idée à tester" };
   const INFO_STATUS = { a_verifier: ["À vérifier", "warn"], verifie: ["Vérifié", "ok"], rejete: ["Rejeté", "err"] };
   const DEFAULT_SECTORS = ["Marché en général", "Technologie", "Agriculture et alimentation", "Industrie", "Commerce et distribution", "Tourisme", "Santé", "Éducation et formation", "Énergie et eau", "Finance", "Transport et logistique", "Immobilier et construction"];
+  /* Page d'une entreprise : 20 cases. Les 12 premières sont les éléments étudiés par les agents
+     (on clique, on lit les réponses) ; les suivantes sont seulement affichées.
+     Chaque question porte un numéro « élément.question » (ex. 2.4), gardé dans le champ « section » d'une information. */
+  const COMPANY_PARTS = [
+    { name: "Analyse de la demande", items: [
+      ["Segmentation du marché", "Identification et découpage du marché en segments homogènes selon des critères démographiques, géographiques, psychographiques et comportementaux. Chaque segment est caractérisé par ses spécificités propres afin d'en comprendre la structure et la dynamique."],
+      ["Comportements d'achat", "Analyse approfondie des parcours d'achat, des leviers de décision, des fréquences d'achat, des canaux privilégiés et des facteurs influençant le choix final du consommateur. Cette analyse s'appuie sur l'observation des comportements réels exprimés sur les réseaux sociaux et les espaces de discussion en ligne."],
+      ["Besoins des clients", "Recensement exhaustif des besoins exprimés et implicites des consommateurs, qu'ils soient fonctionnels, émotionnels ou sociaux. Identification des points de friction et des attentes non satisfaites."],
+      ["Pouvoir d'achat", "Évaluation de la capacité financière des différents segments cibles, analyse de la sensibilité au prix, des revenus disponibles et des arbitrages effectués par les consommateurs entre différentes catégories de dépenses."],
+      ["Tendances de consommation", "Identification des évolutions comportementales en cours : nouvelles habitudes d'achat, montée en puissance de certaines valeurs (durabilité, expérience, personnalisation), et mutations des attentes vis-à-vis des marques."]
+    ], method: "Lecture et analyse qualitative de l'ensemble des commentaires publiés sur les réseaux sociaux des entreprises étudiées. Pour chaque client, sont relevés : le contenu du commentaire, le nombre d'abonnés du compte (indicateur d'influence), et la nature de l'interaction. Le même protocole est appliqué aux comptes des concurrents. Le volume de données collectées est corrélé à la taille du marché : un marché de grande envergure mobilise davantage d'entreprises, ce qui génère un corpus de commentaires plus dense et permet une analyse plus fine." },
+    { name: "Offre et concurrence", items: [
+      ["Concurrents directs", "Identification et analyse des entreprises proposant une offre identique ou très similaire sur le même marché cible. Étude de leur positionnement, de leur part de marché et de leur stratégie commerciale."],
+      ["Concurrents indirects", "Identification des acteurs répondant au même besoin fondamental par des moyens différents ou s'adressant à des segments adjacents."],
+      ["Produits et services substituts", "Recensement des solutions alternatives susceptibles de remplacer l'offre étudiée, même si elles appartiennent à des secteurs différents."],
+      ["Différenciation", "Analyse des leviers de différenciation effectivement déployés par chaque acteur : innovation produit, expérience client, service après-vente, image de marque, prix, accessibilité."],
+      ["Forces et faiblesses", "Pour chaque concurrent identifié, établissement d'un diagnostic structuré des atouts et des fragilités, fondé sur des éléments factuels et vérifiables."]
+    ], method: "Recherche exhaustive de toute information relative à l'entreprise cible et à ses concurrents, couvrant à la fois le passé et le présent. Sont pris en compte : la présence géographique (nombre de marchés desservis), les publications journalistiques, les classements sectoriels, les communiqués de presse, ainsi que toute information liée aux dirigeants et aux collaborateurs. Pour chaque entreprise, sont analysés l'ensemble des produits et services lancés, avec un focus particulier sur les succès et les échecs commerciaux, afin d'en comprendre les causes sous-jacentes et d'en déduire les forces et faiblesses de chaque initiative.\n\nLes campagnes publicitaires sont étudiées individuellement et comparées entre elles, ainsi qu'avec des campagnes similaires menées sur d'autres marchés internationaux. Par exemple, une publicité réussie avec un influenceur dans le secteur étudié sera comparée à une publicité de même nature mais dans un secteur différent, afin d'isoler les facteurs de réussite ou d'échec liés au public cible, au choix de l'influenceur, au message véhiculé ou au contexte sectoriel." },
+    { name: "Obstacles internes et externes", items: [
+      ["Obstacles internes", "Identification des freins propres à l'entreprise : capacités organisationnelles, ressources humaines, compétences techniques, culture d'entreprise, processus internes, et contraintes financières susceptibles de limiter le déploiement de la stratégie."],
+      ["Obstacles externes", "Identification des barrières extérieures à l'entreprise : réglementations, barrières à l'entrée, dynamiques concurrentielles, évolutions technologiques disruptives, et facteurs macro-économiques pouvant entraver le développement sur le marché."]
+    ] },
+    { name: "L'offre irrésistible", items: [
+      ["Déconstruction élément par élément", "L'offre est décomposée en ses composantes fondamentales (produit, service, expérience, prix, accessibilité, image, relation client). Chaque élément est analysé individuellement pour évaluer sa contribution à la valeur perçue par le client."],
+      ["Offres à succès et à échec", "Analyse comparative d'entreprises ayant réussi à créer une offre à forte valeur ajoutée face à d'autres ayant échoué, afin d'identifier les mécanismes différenciants. L'objectif est de comprendre pourquoi certaines entreprises ont résolu un problème client de manière durable et efficace, tandis que d'autres n'y sont pas parvenues."],
+      ["Test de réaction du marché", "Observation des réactions du marché face à deux types de situations : d'une part, une entreprise qui innove et crée une nouvelle offre ; d'autre part, une entreprise concurrente qui adopte une stratégie d'inaction face à cette même opportunité. Cette comparaison permet d'évaluer l'impact réel de l'innovation sur la dynamique de marché. Le nombre de cas étudiés est adapté en fonction de la disponibilité de situations comparables, en veillant à ce que les contextes de marché soient suffisamment similaires pour garantir la pertinence de la comparaison."]
+    ] },
+    { name: "Analyse PESTEL", items: [
+      ["Politique", "Stabilité politique, politiques publiques, incitations fiscales, subventions, réglementations sectorielles."],
+      ["Économique", "Croissance du PIB, taux d'inflation, taux de chômage, taux de change, pouvoir d'achat global."],
+      ["Socioculturel", "Démographie, évolution des modes de vie, valeurs sociétales, éducation, attitudes envers la consommation."],
+      ["Technologique", "Niveau d'innovation, infrastructures numériques, automatisation, obsolescence technologique, R&D."],
+      ["Environnemental", "Réglementations environnementales, conscience écologique des consommateurs, durabilité des ressources, empreinte carbone."],
+      ["Légal", "Cadre juridique, normes de sécurité, droit de la concurrence, protection des données, droit du travail."]
+    ], method: "Chaque facteur PESTEL est comparé avec sa configuration dans des marchés similaires situés dans d'autres pays. Cette approche comparative internationale permet d'identifier les spécificités nationales, d'anticiper les évolutions probables et d'évaluer les opportunités et menaces spécifiques au marché étudié." },
+    { name: "Fournisseurs et négociation", items: [
+      ["Cartographie des fournisseurs", "Identification de l'ensemble des fournisseurs stratégiques, critiques et secondaires nécessaires au fonctionnement de la chaîne de valeur."],
+      ["Pouvoir de négociation", "Évaluation de la dépendance relative entre l'entreprise et ses fournisseurs. Analyse des facteurs déterminant le rapport de force : concentration des fournisseurs, substituabilité des intrants, coût de changement de fournisseur, importance du volume d'achat pour le fournisseur."],
+      ["Risques d'approvisionnement", "Identification des vulnérabilités de la chaîne d'approvisionnement et des scénarios de rupture potentielle."]
+    ] },
+    { name: "Distribution, logistique et accessibilité", items: [
+      ["Canaux de distribution", "Inventaire et analyse des canaux utilisés par l'entreprise et ses concurrents : vente directe, distribution indirecte, e-commerce, places de marché, réseaux de distribution physique, partenariats commerciaux."],
+      ["Logistique", "Évaluation des capacités logistiques : gestion des stocks, délais de livraison, coûts de transport, localisation des entrepôts, optimisation des flux."],
+      ["Accessibilité", "Mesure de la facilité avec laquelle les clients finaux peuvent accéder à l'offre, en tenant compte de la couverture géographique, de la disponibilité numérique, et des barrières physiques ou économiques."]
+    ], method: "Comparaison systématique avec les pratiques observées sur des marchés similaires, tant au niveau national qu'international. Pour chaque canal identifié, sont analysés les motivations stratégiques sous-jacentes à son adoption, ainsi que ses forces et ses faiblesses relatives au regard des objectifs de l'entreprise et des attentes des consommateurs." },
+    { name: "Analyse des prix", items: [
+      ["Niveau de prix", "Positionnement tarifaire de l'entreprise et de ses concurrents sur l'ensemble des gammes de produits et services. Établissement de la grille tarifaire comparative."],
+      ["Sensibilité au prix", "Mesure de l'élasticité-prix de la demande pour chaque segment cible. Identification des seuils de prix acceptables et des zones de friction."],
+      ["Stratégies tarifaires concurrentes", "Analyse des modèles de prix déployés par la concurrence : prix de pénétration, prix de skimming, prix psychologiques, tarification dynamique, freemium, abonnement, bundling."]
+    ], method: "Benchmark tarifaire avec des marchés similaires à l'échelle nationale et internationale, afin de positionner le marché étudié dans un contexte élargi et d'identifier les écarts justifiés ou non par la valeur perçue." },
+    { name: "Taille du marché", items: [
+      ["TAM : marché total", "Définition de la taille totale du marché adressable, c'est-à-dire le chiffre d'affaires maximal théorique accessible si l'entreprise détenait 100 % de parts de marché sur l'ensemble des segments géographiques et clients potentiels.\n\n**Calcul :** estimation fondée sur des données sectorielles publiques, des rapports d'études de marché, des statistiques officielles, et des données de vente agrégées des acteurs du secteur."],
+      ["SAM : marché accessible", "Délimitation du marché adressable réaliste, correspondant au sous-ensemble du TAM sur lequel l'entreprise peut effectivement intervenir compte tenu de ses contraintes géographiques, de sa capacité opérationnelle et de sa pertinence produit.\n\n**Calcul :** filtrage du TAM selon les zones de couverture effective, les segments cibles prioritaires, et les canaux de distribution maîtrisés."],
+      ["SOM : marché capturable", "Estimation du marché réellement capturable à court et moyen terme, compte tenu de la présence concurrentielle, des ressources de l'entreprise, et de sa capacité à convertir les prospects.\n\n**Calcul :** application d'un taux de pénétration réaliste au SAM, fondé sur les parts de marché actuelles des leaders, les barrières à l'entrée identifiées, et les objectifs de croissance projetés."]
+    ], method: "L'analyse de la taille du marché est systématiquement comparée avec celle de marchés similaires à l'international, afin de calibrer les estimations et d'en valider la cohérence par rapport à des réalités sectorielles éprouvées." },
+    { name: "Tendances du marché", items: [
+      ["Dynamique globale", "Diagnostic de la phase de cycle de vie du marché : croissance, stagnation, maturité ou déclin. Identification des moteurs et freins de la dynamique observée."],
+      ["Innovations", "Recensement des innovations produit, service, technologique ou modèle d'affaire émergentes sur le marché. Évaluation de leur potentiel disruptif et de leur vitesse d'adoption."],
+      ["Saisonnalité", "Identification des variations cycliques de l'activité : pics saisonniers, périodes creuses, effets calendaires, et facteurs climatiques ou culturels influençant la demande."]
+    ], method: "Comparaison avec les tendances observées sur des marchés similaires au niveau national et international, afin de distinguer les spécificités locales des dynamiques structurelles du secteur." },
+    { name: "SWOT et marketing mix (4P)", items: [
+      ["Matrice SWOT", "- **Forces** : avantages concurrentiels durables et ressources distinctives de l'entreprise.\n- **Faiblesses** : lacunes organisationnelles, compétitives ou financières à corriger.\n- **Opportunités** : leviers de croissance et facteurs externes favorables exploitables.\n- **Menaces** : risques externes susceptibles de fragiliser la position de l'entreprise."],
+      ["Marketing mix (4P)", "- **Produit** : caractéristiques, avantages, différenciation, cycle de vie.\n- **Prix** : positionnement tarifaire, stratégie de fixation, perception valeur-prix.\n- **Place (distribution)** : canaux, couverture, logistique, accessibilité.\n- **Promotion** : communication, publicité, relations publiques, marketing digital."]
+    ], method: "Pour chaque marché similaire étudié à l'international, une matrice SWOT et un marketing mix 4P sont élaborés, permettant une comparaison transversale et l'identification des schémas récurrents de succès ou d'échec." },
+    { name: "Hypothèses et stratégie", items: [
+      ["Formulation des hypothèses", "À l'issue de l'ensemble des analyses précédentes, sont dégagées des hypothèses de valeur claires, mesurables et directement confrontables au marché. Chaque hypothèse énonce une croyance fondée sur les données collectées, relative à un besoin client, une opportunité de marché, ou un avantage compétitif potentiel."],
+      ["Angles de reformulation", "- **Secteur** : quelle est la position optimale de l'entreprise au sein de la structure du secteur ?\n- **Client** : quelle proposition de valeur résonne le plus fortement avec les segments cibles identifiés ?\n- **Produit** : quelles fonctionnalités, bénéfices ou innovations doivent être au cœur de l'offre ?\n- **Concurrent** : quelle stratégie de différenciation ou de contournement face aux acteurs établis ?\n- **Crise** : quels sont les scénarios de résilience et d'adaptation en cas de rupture du marché ?\n- **Position** : quelle image et quel positionnement l'entreprise doit-elle construire ou consolider ?"]
+    ] }
+  ];
+  const COMPANY_FIXED = ["Notre entreprise", "", "", "", "", "", "", ""];       // cases sans détail ; "" = nom à définir
+  const COMPANY_SECTIONS = new Set(COMPANY_PARTS.flatMap((p, i) => p.items.map((_, j) => `${i + 1}.${j + 1}`)));
   const ARM_STORES = ["sectors", "books", "infos"];
   const ARM_ROWS = 100;
 
@@ -3747,13 +3818,14 @@
     return {
       id: x.id, bookId: x.bookId, title: txt(x.title, 240) || "Information sans titre", content: txt(x.content, 60000),
       kind: Object.hasOwn(INFO_KINDS, x.kind) ? x.kind : "fait", status: Object.hasOwn(INFO_STATUS, x.status) ? x.status : "a_verifier",
+      section: COMPANY_SECTIONS.has(x.section) ? x.section : "",
       value: Number.isFinite(n) ? Math.min(10, Math.max(0, Math.round(n))) : 0,
       date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : "", city: txt(x.city, 80), sources: txt(x.sources, 4000), author: txt(x.author, 80), at: txt(x.at, 40)
     };
   }
 
   let libTab = "cards";                                  // "cards" (fiches) ou "arm" (armoires)
-  const arm = { sectorId: "", shelf: "", bookId: "", q: "", kind: "", status: "", sort: "value", max: ARM_ROWS };
+  const arm = { sectorId: "", shelf: "", bookId: "", part: 0, q: "", kind: "", status: "", sort: "value", max: ARM_ROWS };
   const armOpen = new Set();
 
   function setLibTab(tab) {
@@ -3769,7 +3841,7 @@
   }
 
   function armGo(next) {
-    Object.assign(arm, { sectorId: "", shelf: "", bookId: "", q: "", kind: "", status: "", sort: "value", max: ARM_ROWS }, next);
+    Object.assign(arm, { sectorId: "", shelf: "", bookId: "", part: 0, q: "", kind: "", status: "", sort: "value", max: ARM_ROWS }, next);
     armOpen.clear();
     renderArmoires();
     document.querySelector("#view-library .scroll-area").scrollTop = 0;
@@ -3789,14 +3861,17 @@
     const crumbs = [["Armoires", {}]];
     if (sector) crumbs.push([sector.name, { sectorId: sector.id }]);
     if (sector && arm.shelf) crumbs.push([shelfName(arm.shelf), { sectorId: sector.id, shelf: arm.shelf }]);
-    if (book) crumbs.push([book.name, null]);
+    const part = book && book.shelf === "entreprises" ? COMPANY_PARTS[arm.part - 1] : null;
+    if (book) crumbs.push([book.name, { sectorId: book.sectorId, shelf: book.shelf, bookId: book.id }]);
+    if (part) crumbs.push([part.name, null]);
     box.innerHTML = `
       ${ArmStore._db ? "" : `<div class="alert-box warn">Ce navigateur refuse l'enregistrement : les armoires seront perdues à la fermeture de la page. Quittez la navigation privée.</div>`}
       ${crumbs.length > 1 ? `<nav class="crumbs" aria-label="Où je suis">${crumbs.map(([n], i) => i === crumbs.length - 1 ? `<span aria-current="page">${escapeHtml(n)}</span>` : `<button type="button" data-crumb="${i}">${escapeHtml(n)}</button><span aria-hidden="true">›</span>`).join("")}</nav>` : ""}
       <div id="armBody"></div>`;
     box.querySelectorAll("[data-crumb]").forEach(b => { b.onclick = () => armGo(crumbs[Number(b.dataset.crumb)][1]); });
     const body = document.getElementById("armBody");
-    if (book) renderBook(body, book);
+    if (part) renderCompanyPart(body, book, part);
+    else if (book) renderBook(body, book);
     else if (sector && arm.shelf) renderShelf(body, sector);
     else if (sector) renderSector(body, sector);
     else renderSectors(body);
@@ -3893,9 +3968,55 @@
     draw();
   }
 
+  const infoActionsHtml = (i) => `<div class="row">${i.status !== "verifie" ? `<button type="button" class="btn btn-sm" data-st="verifie" data-id="${escapeHtml(i.id)}">Marquer vérifiée</button>` : `<button type="button" class="btn btn-sm" data-st="a_verifier" data-id="${escapeHtml(i.id)}">Remettre à vérifier</button>`}
+          ${i.status !== "rejete" ? `<button type="button" class="btn btn-sm" data-st="rejete" data-id="${escapeHtml(i.id)}">Rejeter</button>` : ""}
+          <button type="button" class="btn btn-sm" data-mod="${escapeHtml(i.id)}">Modifier</button><button type="button" class="btn btn-sm btn-danger" data-rm="${escapeHtml(i.id)}">Supprimer</button></div>`;
+
+  /* Numéros des questions qui ont au moins une réponse non rejetée. */
+  const answeredSections = (infos) => new Set(infos.filter(i => i.section && i.status !== "rejete").map(i => i.section));
+
+  function companyGridHtml(infos) {
+    const done = answeredSections(infos);
+    const first = COMPANY_PARTS.length + 1;
+    return `<div class="arm-grid arm-company">${COMPANY_PARTS.map((p, i) => {
+      const n = p.items.filter((_, j) => done.has(`${i + 1}.${j + 1}`)).length;
+      return `<button type="button" class="arm-card" data-part="${i + 1}"><small>${i + 1}</small><strong>${escapeHtml(p.name)}</strong>
+        <span class="arm-foot">${n ? `${plural(n, "réponse", "réponses")} sur ${p.items.length}` : "Pas encore de réponse"}<span class="value-bar" aria-hidden="true"><span style="width:${Math.round(n / p.items.length * 100)}%"></span></span></span></button>`;
+    }).join("")}${COMPANY_FIXED.map((name, i) => `<div class="arm-card arm-fixed"><small>${first + i}</small><strong>${escapeHtml(name || "À définir")}</strong><span class="arm-foot">Sans détail</span></div>`).join("")}</div>`;
+  }
+
+  /* Un des 12 éléments : chaque question, ce qu'on y cherche, et les réponses lisibles tout de suite. */
+  function renderCompanyPart(body, book, part) {
+    const infos = ArmStore.infos.filter(i => i.bookId === book.id && (i.section || "").split(".")[0] === String(arm.part))
+      .sort((a, b) => (a.status === "rejete") - (b.status === "rejete") || (b.status === "verifie") - (a.status === "verifie") || b.value - a.value);
+    const go = (n) => armGo({ sectorId: book.sectorId, shelf: book.shelf, bookId: book.id, part: n });
+    body.innerHTML = `
+      <div class="row arm-head"><div><h2 class="page-title">${arm.part}. ${escapeHtml(part.name)}</h2><p class="page-sub" style="margin:0;">${escapeHtml(book.name)}</p></div></div>
+      ${part.method ? `<details class="card arm-method"><summary>Méthode de collecte</summary><div class="msg-body">${renderMarkdownSafe(part.method)}</div></details>` : ""}
+      ${part.items.map(([name, text], j) => {
+        const id = `${arm.part}.${j + 1}`;
+        const mine = infos.filter(i => i.section === id);
+        return `<section class="card arm-question"><div class="row arm-head"><h3>${id} ${escapeHtml(name)}</h3><button type="button" class="btn btn-sm" data-answer="${id}" aria-label="Ajouter une réponse à ${id}">+ Réponse</button></div>
+          <div class="msg-body arm-ask">${renderMarkdownSafe(text)}</div>
+          ${mine.map(i => `<article class="arm-answer"><h4>${escapeHtml(i.title)}</h4>
+            <p class="row">${statusBadge(i.status)}<span class="badge">${INFO_KINDS[i.kind]}</span><span class="nowrap">${valueBar(i.value)}</span></p>
+            ${i.content ? `<div class="msg-body">${renderMarkdownSafe(i.content)}</div>` : ""}
+            <div class="card-desc"><strong>Sources</strong>${i.sources ? `<div class="msg-body">${renderMarkdownSafe(i.sources)}</div>` : " : aucune, à vérifier"}</div>
+            <p class="card-desc">${[i.date.split("-").reverse().join("/"), i.city, i.author && `Ajouté par ${i.author}`].filter(Boolean).map(escapeHtml).join(" • ")}</p>
+            ${infoActionsHtml(i)}</article>`).join("") || `<p class="arm-none">Pas encore de réponse.</p>`}</section>`;
+      }).join("")}
+      <div class="row arm-head">${arm.part > 1 ? `<button type="button" class="btn" data-go="${arm.part - 1}">‹ ${escapeHtml(COMPANY_PARTS[arm.part - 2].name)}</button>` : "<span></span>"}
+        ${arm.part < COMPANY_PARTS.length ? `<button type="button" class="btn" data-go="${arm.part + 1}">${escapeHtml(COMPANY_PARTS[arm.part].name)} ›</button>` : ""}</div>`;
+    body.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => go(Number(b.dataset.go)); });
+    body.querySelectorAll("[data-answer]").forEach(b => { b.onclick = () => openInfoEditor(null, { book, section: b.dataset.answer }); });
+    bindInfoActions(body);
+  }
+
   function renderBook(body, book) {
-    const all = ArmStore.infos.filter(i => i.bookId === book.id);
-    const n = (fn) => all.filter(fn).length;
+    const every = ArmStore.infos.filter(i => i.bookId === book.id);
+    const company = book.shelf === "entreprises";
+    const all = company ? every.filter(i => !i.section) : every;      // les réponses aux 12 éléments sont lues dans leur case
+    const n = (fn) => every.filter(fn).length;
     const list = all.filter(i => (!arm.kind || i.kind === arm.kind) && (!arm.status || i.status === arm.status))
       .sort((a, b) => arm.sort === "date" ? (b.date || "").localeCompare(a.date || "") : arm.sort === "recent" ? b.at.localeCompare(a.at) : b.value - a.value || b.at.localeCompare(a.at));
     const opts = (o, cur, label) => `<option value="">${label}</option>` + Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${Array.isArray(v) ? v[0] : v}</option>`).join("");
@@ -3904,11 +4025,13 @@
         <div class="row"><button type="button" class="btn btn-sm" data-a="edit">Modifier</button><button type="button" class="btn btn-sm btn-danger" data-a="del">Supprimer</button><button type="button" class="btn btn-primary" data-a="add">+ Information</button></div></div>
       ${book.summary ? `<div class="card msg-body">${renderMarkdownSafe(book.summary)}</div>` : ""}
       <dl class="arm-stats">
-        <div><dt>Informations</dt><dd>${all.length}</dd></div>
+        ${company ? `<div><dt>Questions répondues</dt><dd>${answeredSections(every).size}/${COMPANY_SECTIONS.size}</dd></div>` : `<div><dt>Informations</dt><dd>${every.length}</dd></div>`}
         <div><dt>Vérifiées</dt><dd>${n(i => i.status === "verifie")}</dd></div>
         <div><dt>À vérifier</dt><dd>${n(i => i.status === "a_verifier")}</dd></div>
         <div><dt>Idées à tester</dt><dd>${n(i => i.kind === "idee")}</dd></div>
       </dl>
+      ${company ? companyGridHtml(every) : ""}
+      ${company && all.length ? `<h3 class="arm-sub">Autres informations</h3>` : ""}
       ${all.length ? `<div class="row arm-tools">
         <select id="armKind" class="select" aria-label="Type">${opts(INFO_KINDS, arm.kind, "Tous les types")}</select>
         <select id="armStatus" class="select" aria-label="État">${opts(INFO_STATUS, arm.status, "Tous les états")}</select>
@@ -3919,17 +4042,15 @@
         ${armOpen.has(i.id) ? `<tr class="arm-detail"><td colspan="5"><div class="msg-body">${renderMarkdownSafe(i.content) || "<p>Aucun détail.</p>"}</div>
           <div class="card-desc"><strong>Sources</strong>${i.sources ? `<div class="msg-body">${renderMarkdownSafe(i.sources)}</div>` : " : aucune, à vérifier"}</div>
           <p class="card-desc">${[i.city, i.author && `Ajouté par ${i.author}`, i.at.slice(0, 16)].filter(Boolean).map(escapeHtml).join(" • ")}</p>
-          <div class="row">${i.status !== "verifie" ? `<button type="button" class="btn btn-sm" data-st="verifie" data-id="${escapeHtml(i.id)}">Marquer vérifiée</button>` : `<button type="button" class="btn btn-sm" data-st="a_verifier" data-id="${escapeHtml(i.id)}">Remettre à vérifier</button>`}
-          ${i.status !== "rejete" ? `<button type="button" class="btn btn-sm" data-st="rejete" data-id="${escapeHtml(i.id)}">Rejeter</button>` : ""}
-          <button type="button" class="btn btn-sm" data-mod="${escapeHtml(i.id)}">Modifier</button><button type="button" class="btn btn-sm btn-danger" data-rm="${escapeHtml(i.id)}">Supprimer</button></div></td></tr>` : ""}`).join("")}
+          ${infoActionsHtml(i)}</td></tr>` : ""}`).join("")}
         </tbody></table></div>${list.length > arm.max ? `<button type="button" class="btn" data-a="more">Afficher la suite (${list.length - arm.max})</button>` : ""}`
-        : `<div class="empty-state"><h3>${all.length ? "Aucune information avec ces filtres" : "Aucune information"}</h3><p class="card-desc">${all.length ? "Changez les filtres pour les voir." : "Ajoutez une information, ou rangez ici un résultat reçu dans Applications → Piloter."}</p></div>`}`;
+        : company && !all.length ? "" : `<div class="empty-state"><h3>${all.length ? "Aucune information avec ces filtres" : "Aucune information"}</h3><p class="card-desc">${all.length ? "Changez les filtres pour les voir." : "Ajoutez une information, ou rangez ici un résultat reçu dans Applications → Piloter."}</p></div>`}`;
     const on = (a, fn) => { const b = body.querySelector(`[data-a="${a}"]`); if (b) b.onclick = fn; };
-    const find = (id) => ArmStore.infos.find(x => x.id === id);
+    body.querySelectorAll("[data-part]").forEach(b => { b.onclick = () => armGo({ sectorId: book.sectorId, shelf: book.shelf, bookId: book.id, part: Number(b.dataset.part) }); });
     on("add", () => openInfoEditor(null, { book }));
     on("edit", () => openBookEditor(book, book.sectorId, book.shelf));
     on("more", () => { arm.max += ARM_ROWS; renderArmoires(); });
-    on("del", () => armConfirm(`Supprimer « ${book.name} » ?`, all.length ? `Ses ${plural(all.length, "information sera effacée", "informations seront effacées")}.` : "Ce livre est vide.", async () => {
+    on("del", () => armConfirm(`Supprimer « ${book.name} » ?`, every.length ? `Ses ${plural(every.length, "information sera effacée", "informations seront effacées")}.` : "Ce livre est vide.", async () => {
       await ArmStore.removeBooks([book.id]);
       await logAudit("ARMOIRES", `Livre supprimé : ${book.name}`);
       armGo({ sectorId: book.sectorId, shelf: book.shelf });
@@ -3941,6 +4062,11 @@
     body.querySelectorAll("[data-info]").forEach(b => {
       b.onclick = () => { const id = b.dataset.info; if (!armOpen.delete(id)) armOpen.add(id); renderArmoires(); document.querySelector(`[data-info="${CSS.escape(id)}"]`)?.focus(); };
     });
+    bindInfoActions(body);
+  }
+
+  function bindInfoActions(body) {
+    const find = (id) => ArmStore.infos.find(x => x.id === id);
     body.querySelectorAll("[data-st]").forEach(b => {
       b.onclick = async () => { await ArmStore.putMany("infos", [{ ...find(b.dataset.id), status: b.dataset.st }]); renderArmoires(); };
     });
@@ -4002,8 +4128,8 @@
   }
 
   /* Ajoute ou modifie une information. Sans livre connu, l'utilisateur choisit où la ranger ; un nom nouveau crée le livre. */
-  function openInfoEditor(info, { book = null, content = "", title = "", author = "Vous" } = {}) {
-    const i = info || { title, content, kind: "fait", status: "a_verifier", value: 5, date: "", city: "", sources: extractUrls(content).join("\n") };
+  function openInfoEditor(info, { book = null, content = "", title = "", author = "Vous", section = "" } = {}) {
+    const i = info || { title, content, section, kind: "fait", status: "a_verifier", value: 5, date: "", city: "", sources: extractUrls(content).join("\n") };
     const home = book || (info && ArmStore.books.find(b => b.id === info.bookId));
     if (!home && !ArmStore.sectors.length) { toast("Créez d'abord un secteur dans Bibliothèque → Armoires."); return; }
     const pick = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${Array.isArray(v) ? v[0] : v}</option>`).join("");
@@ -4013,6 +4139,7 @@
         <div class="field"><label for="inSec">Secteur</label><select id="inSec" class="select">${ArmStore.sectors.slice().sort(byName).map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join("")}</select></div>
         <div class="field"><label for="inShelf">Rayon</label><select id="inShelf" class="select">${SHELVES.map(s => `<option value="${s[0]}">${s[1]}</option>`).join("")}</select></div></div>
       <div class="field"><label for="inBook">Livre (nom de l'entreprise, du problème, du sujet...)</label><input id="inBook" class="input" maxlength="160" list="inBooks" autocomplete="off" /><datalist id="inBooks"></datalist></div>`}
+      <div class="field" id="inPartField"><label for="inPart">Élément de l'entreprise</label><select id="inPart" class="select"><option value="">Aucun (autres informations)</option>${COMPANY_PARTS.map((p, a) => `<optgroup label="${a + 1}. ${escapeHtml(p.name)}">${p.items.map(([name], b) => `<option value="${a + 1}.${b + 1}" ${i.section === `${a + 1}.${b + 1}` ? "selected" : ""}>${a + 1}.${b + 1} ${escapeHtml(name)}</option>`).join("")}</optgroup>`).join("")}</select></div>
       <div class="field"><label for="inTitle">L'information en une phrase</label><input id="inTitle" class="input" maxlength="240" value="${escapeHtml(i.title)}" /></div>
       <div class="grid-3">
         <div class="field"><label for="inKind">Type</label><select id="inKind" class="select">${pick(INFO_KINDS, i.kind)}</select></div>
@@ -4025,8 +4152,12 @@
       <div class="field"><label for="inSrc">Sources (une adresse par ligne)</label><textarea id="inSrc" class="textarea">${escapeHtml(i.sources)}</textarea></div>
       <div id="inErr"></div>`;
     const el = (id) => wrap.querySelector(`#${id}`);
+    const shelfNow = () => home ? home.shelf : el("inShelf").value;
+    el("inPartField").hidden = shelfNow() !== "entreprises";
     if (!home) {
-      const names = () => { el("inBooks").innerHTML = ArmStore.books.filter(b => b.sectorId === el("inSec").value && b.shelf === el("inShelf").value).sort(byName).map(b => `<option value="${escapeHtml(b.name)}"></option>`).join(""); };
+      const names = () => {
+        el("inPartField").hidden = shelfNow() !== "entreprises";
+        el("inBooks").innerHTML = ArmStore.books.filter(b => b.sectorId === el("inSec").value && b.shelf === el("inShelf").value).sort(byName).map(b => `<option value="${escapeHtml(b.name)}"></option>`).join(""); };
       el("inSec").onchange = el("inShelf").onchange = names;
       names();
     }
@@ -4043,7 +4174,7 @@
               await ArmStore.putMany("books", [b]);
             }
             await ArmStore.putMany("infos", [cleanInfo({
-              id: info?.id || uid("inf"), bookId: b.id, title: el("inTitle").value, content: el("inContent").value, kind: el("inKind").value, status: el("inStatus").value,
+              id: info?.id || uid("inf"), bookId: b.id, title: el("inTitle").value, content: el("inContent").value, section: b.shelf === "entreprises" ? el("inPart").value : "", kind: el("inKind").value, status: el("inStatus").value,
               value: el("inValue").value, date: el("inDate").value, city: el("inCity").value, sources: el("inSrc").value, author: info?.author || author, at: info?.at || nowMs()
             })]);
             await logAudit("ARMOIRES", `Information ${info ? "modifiée" : "rangée"} dans « ${b.name} »`);

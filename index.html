@@ -751,6 +751,20 @@
     }
     .arm-card:hover { border-color: var(--accent); }
     .arm-card span { color: var(--muted); font-size: 0.86em; }
+    .arm-card small { color: var(--muted); font-weight: 600; }
+    .arm-company { margin-bottom: 20px; }
+    .arm-company .arm-foot { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 6px; }
+    .arm-company .value-bar { width: 100%; }
+    .arm-fixed, .arm-fixed:hover { cursor: default; background: none; border: 1px dashed var(--border-strong); color: var(--muted); }
+    .arm-sub { margin: 0 0 12px; }
+    .arm-method, .arm-question { margin-bottom: 14px; }
+    .arm-method summary { cursor: pointer; font-weight: 600; }
+    .arm-question h3, .arm-answer h4 { margin: 0; }
+    .arm-question .arm-head { margin-bottom: 6px; }
+    .arm-ask, .arm-none { color: var(--muted); font-size: 0.92em; }
+    .arm-none { margin: 12px 0 0; }
+    .arm-answer { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .arm-answer > .row { margin: 8px 0; flex-wrap: wrap; }
     .arm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0 0 16px; }
     .arm-stats div { padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); }
     .arm-stats dt { color: var(--muted); font-size: 0.84em; }
