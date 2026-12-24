@@ -3818,14 +3818,14 @@
     return {
       id: x.id, bookId: x.bookId, title: txt(x.title, 240) || "Information sans titre", content: txt(x.content, 60000),
       kind: Object.hasOwn(INFO_KINDS, x.kind) ? x.kind : "fait", status: Object.hasOwn(INFO_STATUS, x.status) ? x.status : "a_verifier",
-      section: COMPANY_SECTIONS.has(x.section) ? x.section : "",
+      section: COMPANY_SECTIONS.has(x.section) ? x.section : "", data: txt(x.data, 4000),
       value: Number.isFinite(n) ? Math.min(10, Math.max(0, Math.round(n))) : 0,
       date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : "", city: txt(x.city, 80), sources: txt(x.sources, 4000), author: txt(x.author, 80), at: txt(x.at, 40)
     };
   }
 
   let libTab = "cards";                                  // "cards" (fiches) ou "arm" (armoires)
-  const arm = { sectorId: "", shelf: "", bookId: "", part: 0, q: "", kind: "", status: "", sort: "value", max: ARM_ROWS };
+  const arm = { sectorId: "", shelf: "", bookId: "", part: 0, demo: "", q: "", kind: "", status: "", sort: "value", max: ARM_ROWS };
   const armOpen = new Set();
 
   function setLibTab(tab) {
@@ -3841,7 +3841,7 @@
   }
 
   function armGo(next) {
-    Object.assign(arm, { sectorId: "", shelf: "", bookId: "", part: 0, q: "", kind: "", status: "", sort: "value", max: ARM_ROWS }, next);
+    Object.assign(arm, { sectorId: "", shelf: "", bookId: "", part: 0, demo: "", q: "", kind: "", status: "", sort: "value", max: ARM_ROWS }, next);
     armOpen.clear();
     renderArmoires();
     document.querySelector("#view-library .scroll-area").scrollTop = 0;
@@ -3857,12 +3857,12 @@
   function renderArmoires() {
     const box = document.getElementById("armBox");
     const sector = ArmStore.sectors.find(x => x.id === arm.sectorId);
-    const book = ArmStore.books.find(x => x.id === arm.bookId);
+    const book = arm.demo ? DEMO_BOOK : ArmStore.books.find(x => x.id === arm.bookId);
     const crumbs = [["Armoires", {}]];
     if (sector) crumbs.push([sector.name, { sectorId: sector.id }]);
     if (sector && arm.shelf) crumbs.push([shelfName(arm.shelf), { sectorId: sector.id, shelf: arm.shelf }]);
     const part = book && book.shelf === "entreprises" ? COMPANY_PARTS[arm.part - 1] : null;
-    if (book) crumbs.push([book.name, { sectorId: book.sectorId, shelf: book.shelf, bookId: book.id }]);
+    if (book) crumbs.push([book.name, arm.demo ? { demo: arm.demo } : { sectorId: book.sectorId, shelf: book.shelf, bookId: book.id }]);
     if (part) crumbs.push([part.name, null]);
     box.innerHTML = `
       ${ArmStore._db ? "" : `<div class="alert-box warn">Ce navigateur refuse l'enregistrement : les armoires seront perdues à la fermeture de la page. Quittez la navigation privée.</div>`}
@@ -3949,10 +3949,11 @@
     });
     const all = ArmStore.books.filter(b => b.sectorId === sector.id && b.shelf === arm.shelf).sort(byName);
     body.innerHTML = `
-      <div class="row arm-head"><h2 class="page-title">${shelf[1]}</h2><button type="button" class="btn btn-primary" data-a="add">+ Ajouter ${shelf[2]}</button></div>
+      <div class="row arm-head"><h2 class="page-title">${shelf[1]}</h2><div class="row">${arm.shelf === "entreprises" ? `<button type="button" class="btn" data-demo="up">Voir un exemple</button>` : ""}<button type="button" class="btn btn-primary" data-a="add">+ Ajouter ${shelf[2]}</button></div></div>
       ${all.length ? `<div class="field"><input id="armFilter" class="input" type="search" placeholder="Filtrer par nom ou par ville..." aria-label="Filtrer" /></div>` : ""}
       <div id="armRows"></div>`;
     body.querySelector('[data-a="add"]').onclick = () => openBookEditor(null, sector.id, arm.shelf);
+    bindDemo(body);
     const rows = document.getElementById("armRows");
     if (!all.length) { rows.innerHTML = `<div class="empty-state"><h3>Ce rayon est vide</h3><p class="card-desc">Ajoutez ${shelf[2]} pour commencer à y ranger des informations.</p></div>`; return; }
     const draw = (q = "") => {
@@ -3975,54 +3976,366 @@
   /* Numéros des questions qui ont au moins une réponse non rejetée. */
   const answeredSections = (infos) => new Set(infos.filter(i => i.section && i.status !== "rejete").map(i => i.section));
 
-  function companyGridHtml(infos) {
-    const done = answeredSections(infos);
-    const first = COMPANY_PARTS.length + 1;
-    return `<div class="arm-grid arm-company">${COMPANY_PARTS.map((p, i) => {
-      const n = p.items.filter((_, j) => done.has(`${i + 1}.${j + 1}`)).length;
-      return `<button type="button" class="arm-card" data-part="${i + 1}"><small>${i + 1}</small><strong>${escapeHtml(p.name)}</strong>
-        <span class="arm-foot">${n ? `${plural(n, "réponse", "réponses")} sur ${p.items.length}` : "Pas encore de réponse"}<span class="value-bar" aria-hidden="true"><span style="width:${Math.round(n / p.items.length * 100)}%"></span></span></span></button>`;
-    }).join("")}${COMPANY_FIXED.map((name, i) => `<div class="arm-card arm-fixed"><small>${first + i}</small><strong>${escapeHtml(name || "À définir")}</strong><span class="arm-foot">Sans détail</span></div>`).join("")}</div>`;
+  /* =====================================================================
+     9 ter. TABLEAUX DE BORD D'UNE ENTREPRISE
+     Chaque réponse peut porter des chiffres (champ « data »), une ligne par chiffre :
+       Nom : valeur            ou     Nom : valeur | ancienne valeur
+     Chaque question a son dessin (VIZ). Rien n'est dessiné sans chiffres : une case vide reste vide.
+     Le troisième terme dit si une hausse est bonne (1), mauvaise (-1), neutre (0), ou « self » :
+     bonne pour l'entreprise étudiée, mauvaise pour les autres.
+     ===================================================================== */
+  const VIZ = {
+    "1.1": ["split", 0], "1.2": ["bars", 0], "1.3": ["bars", 0], "1.4": ["bars", 1], "1.5": ["diverge", 0],
+    "2.1": ["bars", "self"], "2.2": ["bars", "self"], "2.3": ["risk", -1], "2.4": ["meters", 1], "2.5": ["diverge", 1],
+    "3.1": ["risk", -1], "3.2": ["risk", -1],
+    "4.1": ["meters", 1], "4.2": ["diverge", 0], "4.3": ["line", 1],
+    "5.1": ["kpi", 0], "5.2": ["kpi", 0], "5.3": ["kpi", 0], "5.4": ["kpi", 0], "5.5": ["kpi", 0], "5.6": ["kpi", 0],
+    "6.1": ["split", 0], "6.2": ["balance", "self"], "6.3": ["risk", -1],
+    "7.1": ["split", 0], "7.2": ["kpi", 0], "7.3": ["meters", 1],
+    "8.1": ["dots", 0], "8.2": ["line", 0], "8.3": ["bars", 0],
+    "9.1": ["kpi", 1], "9.2": ["kpi", 1], "9.3": ["kpi", 1],
+    "10.1": ["line", 1], "10.2": ["meters", 0], "10.3": ["columns", 0],
+    "11.1": ["swot", 0], "11.2": ["meters", 1], "12.1": ["meters", 0], "12.2": ["meters", 0]
+  };
+  const PART_LEAD = { 3: "3.2", 6: "6.2" };                       // question dessinée en petit sur la page de l'entreprise (sinon la première)
+  const DEMO_BOOK = { id: "demo", shelf: "entreprises", sectorId: "", name: "Atlas Fraîcheur", city: "Casablanca", summary: "" };
+  const DEMO = {
+    "1.1": ["Quatre groupes de clients", "Familles : 41 % | 38 %\nJeunes actifs : 27 % | 24 %\nCafés et hôtels : 20 % | 25 %\nÉcoles : 12 % | 13 %"],
+    "1.2": ["Ce qui décide l'achat", "Goût : 38 %\nPrix : 27 %\nAvis des proches : 19 %\nEmballage : 10 %\nPublicité : 6 %"],
+    "1.3": ["Les besoins les plus cités", "Moins de sucre : 46 %\nLivraison rapide : 31 %\nPetit format : 24 %\nBouteille consignée : 13 %"],
+    "1.4": ["Budget boisson par mois", "Cafés et hôtels : 2 400 MAD | 2 100 MAD\nFamilles : 310 MAD | 290 MAD\nJeunes actifs : 180 MAD | 165 MAD"],
+    "1.5": ["Ce qui monte et ce qui baisse", "Sans sucre ajouté : +18 %\nAchat en ligne : +12 %\nGrand format : -7 %\nSodas : -11 %"],
+    "2.1": ["Parts de marché", "Concurrent A : 34 % | 36 %\nAtlas Fraîcheur : 22 % | 17 %\nConcurrent B : 19 % | 21 %\nAutres : 25 % | 26 %"],
+    "2.2": ["Ceux qui répondent au même besoin", "Eaux aromatisées : 18 %\nCafés à emporter : 14 %\nThé glacé : 9 %"],
+    "2.3": ["Risque d'être remplacé", "Jus maison : 7/10 | 8/10\nCompléments vitaminés : 4/10 | 5/10\nFruits frais : 3/10 | 3/10"],
+    "2.4": ["Ce qui nous rend différents", "Goût : 8/10 | 7/10\nImage : 7/10 | 5/10\nService : 6/10 | 5/10\nPrix : 5/10 | 5/10"],
+    "2.5": ["Forces et faiblesses face aux concurrents", "Fraîcheur : +8 | +6\nLivraison : +4 | +2\nNotoriété : -3 | -5\nPrix : -4 | -5"],
+    "3.1": ["Freins dans l'entreprise", "Trésorerie : 5/10 | 7/10\nMachines : 6/10 | 7/10\nRecrutement : 3/10 | 4/10"],
+    "3.2": ["Freins autour de l'entreprise", "Prix des fruits : 8/10 | 9/10\nNormes sanitaires : 4/10 | 5/10\nNouveaux concurrents : 6/10 | 6/10"],
+    "4.1": ["La valeur, pièce par pièce", "Produit : 8/10 | 7/10\nExpérience : 7/10 | 5/10\nImage : 7/10 | 5/10\nService : 6/10 | 5/10\nAccès : 6/10 | 4/10\nPrix : 5/10 | 5/10"],
+    "4.2": ["Offres qui ont marché, offres ratées", "Pack famille : +24 %\nAbonnement bureau : +15 %\nCanette : -9 %\nÉdition limitée : -14 %"],
+    "4.3": ["Ventes après la nouvelle offre", "Janv. : 100\nFévr. : 104\nMars : 118\nAvr. : 127\nMai : 139\nJuin : 146"],
+    "5.1": ["Politique", "Impact : +3 | +1\nAides au secteur : 2"], "5.2": ["Économique", "Impact : -4 | -6\nHausse des prix : 2,1 %\nCroissance : 3,4 %"],
+    "5.3": ["Socioculturel", "Impact : +7 | +5\nIntérêt pour le sain : 61 %"], "5.4": ["Technologique", "Impact : +5 | +2\nCommandes en ligne : 23 %"],
+    "5.5": ["Environnemental", "Impact : -6 | -7\nEau par litre : 3,2 L"], "5.6": ["Légal", "Impact : -2 | -3\nNormes à suivre : 5"],
+    "6.1": ["D'où viennent les achats", "Fruits : 52 %\nBouteilles : 28 %\nÉtiquettes : 12 %\nTransport : 8 %"],
+    "6.2": ["Qui tient la négociation", "Entreprise : 56 % | 44 %\nFournisseurs : 44 % | 56 %"],
+    "6.3": ["Risques de rupture", "Oranges hors saison : 7/10 | 9/10\nBouteilles importées : 5/10 | 6/10\nPanne de camion : 2/10 | 3/10"],
+    "7.1": ["Où se vendent les produits", "Épiceries : 44 %\nSupermarchés : 31 %\nCafés : 16 %\nEn ligne : 9 %"],
+    "7.2": ["La logistique en chiffres", "Délai de livraison : 2 jours\nCoût de transport : 7 %\nEntrepôts : 3"],
+    "7.3": ["Clients qui peuvent acheter facilement", "Casablanca : 82 % | 74 %\nRabat : 64 % | 51 %\nMarrakech : 47 % | 33 %\nOujda : 18 % | 12 %"],
+    "8.1": ["Prix d'un litre", "Concurrent A : 14 MAD\nAtlas Fraîcheur : 17 MAD\nConcurrent B : 19 MAD\nJus importé : 26 MAD"],
+    "8.2": ["Clients qui achètent encore selon le prix", "12 MAD : 88 %\n14 MAD : 79 %\n16 MAD : 66 %\n18 MAD : 45 %\n20 MAD : 24 %"],
+    "8.3": ["Méthodes de prix des concurrents", "Promotions : 48 %\nPrix d'appel : 27 %\nPacks : 18 %\nAbonnement : 7 %"],
+    "9.1": ["Marché total", "TAM : 4,2 Md MAD | 3,9 Md MAD"], "9.2": ["Marché accessible", "SAM : 1,3 Md MAD | 1,1 Md MAD"], "9.3": ["Marché capturable", "SOM : 210 M MAD | 160 M MAD"],
+    "10.1": ["Taille du marché par année", "2021 : 2,9 Md MAD\n2022 : 3,1 Md MAD\n2023 : 3,4 Md MAD\n2024 : 3,6 Md MAD\n2025 : 3,9 Md MAD\n2026 : 4,2 Md MAD"],
+    "10.2": ["Innovations et vitesse d'adoption", "Pressage à froid : 7/10\nVente en ligne : 6/10\nBouteille végétale : 3/10"],
+    "10.3": ["Ventes selon le mois", "J : 61\nF : 64\nM : 82\nA : 90\nM : 104\nJ : 131\nJ : 152\nA : 158\nS : 118\nO : 92\nN : 76\nD : 72"],
+    "11.1": ["SWOT", "Force : fraîcheur reconnue\nForce : livraison en 2 jours\nFaiblesse : petite notoriété\nFaiblesse : trésorerie serrée\nOpportunité : demande sans sucre\nOpportunité : vente en ligne\nMenace : prix des fruits\nMenace : nouvelles marques"],
+    "11.2": ["Les 4P", "Produit : 8/10 | 7/10\nPrix : 5/10 | 5/10\nDistribution : 6/10 | 4/10\nPromotion : 6/10 | 4/10"],
+    "12.1": ["Confiance dans chaque hypothèse", "Le sans sucre attire les familles : 7/10\nLes bureaux veulent un abonnement : 5/10\nLa consigne fidélise : 3/10"],
+    "12.2": ["L'angle le plus prometteur", "Client : 8/10\nProduit : 7/10\nPosition : 6/10\nConcurrent : 5/10\nSecteur : 4/10\nCrise : 3/10"]
+  };
+
+  /* « 1 250,5 M MAD » → { n: 1250500000, unit: "MAD" }. L'échelle (k, M, Md) compte pour le dessin. */
+  function parseNumber(s) {
+    const m = /^([+\-−–]?)\s*(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[.,](\d+))?\s*(.*)$/.exec(String(s).trim());
+    if (!m) return null;
+    let n = Number(`${m[2].replace(/\D/g, "")}.${m[3] || 0}`), unit = m[4].trim();
+    const scale = [[/^(?:Mds?|milliards?)(?=\s|$)/, 1e9], [/^(?:M|millions?)(?=\s|$)/, 1e6], [/^(?:k|K|mille|milliers?)(?=\s|$)/, 1e3]].find(([re]) => re.test(unit));
+    if (scale) { n *= scale[1]; unit = unit.replace(scale[0], "").trim(); }
+    return { n: m[1] && m[1] !== "+" ? -n : n, unit };
   }
 
-  /* Un des 12 éléments : chaque question, ce qu'on y cherche, et les réponses lisibles tout de suite. */
+  function parseFigures(text) {
+    return String(text || "").split("\n").map(line => {
+      const cut = line.indexOf(":");
+      if (cut < 1) return null;
+      const [raw, before = ""] = line.slice(cut + 1).split("|").map(x => x.trim());
+      const label = line.slice(0, cut).trim(), now = parseNumber(raw), old = parseNumber(before);
+      return label && raw ? { label, raw, n: now ? now.n : null, unit: now ? now.unit : "", prev: now && old && old.unit === now.unit ? old.n : null, prevRaw: before } : null;
+    }).filter(Boolean).slice(0, 24);
+  }
+
+  /* La réponse qui dessine une question : une vérifiée d'abord, sinon la plus récente. Une réponse rejetée ne dessine rien. */
+  function figuresOf(infos, id) {
+    const info = infos.filter(i => i.section === id && i.status !== "rejete" && parseFigures(i.data).length)
+      .sort((a, b) => (b.status === "verifie") - (a.status === "verifie") || b.at.localeCompare(a.at))[0];
+    return info ? { info, rows: parseFigures(info.data) } : null;
+  }
+
+  const isSelf = (label, book) => fold(label) === fold(book.name) || ["entreprise", "notre entreprise", "l'entreprise"].includes(fold(label));
+  const isImpact = (r) => fold(r.label) === "impact";
+
+  /* Nombre d'indicateurs qui progressent ou reculent, du point de vue de l'entreprise. */
+  function trendOf(infos, ids, book) {
+    const t = { up: 0, down: 0 };
+    const add = (d) => { if (d > 0) t.up++; else if (d < 0) t.down++; };
+    ids.forEach(id => {
+      const f = figuresOf(infos, id);
+      if (!f) return;
+      const [kind, pol] = VIZ[id], nums = f.rows.filter(r => r.n !== null);
+      if (kind === "line") { if (pol && nums.length > 1) add((nums[nums.length - 1].n - nums[0].n) * pol); return; }
+      nums.filter(r => r.prev !== null).forEach(r => add((r.n - r.prev) * (id.startsWith("5.") ? Number(isImpact(r)) : pol === "self" ? (isSelf(r.label, book) ? 1 : -1) : pol)));
+    });
+    return t;
+  }
+  const trendBadge = (t) => t.up > t.down ? `<span class="badge ok">▲ Progresse</span>` : t.down > t.up ? `<span class="badge err">▼ Recule</span>` : t.up ? `<span class="badge">= Partagé</span>` : "";
+
+  function deltaHtml(r, pol, book) {
+    if (r.prev === null || r.n === r.prev) return "";
+    const d = r.n - r.prev, good = d * (pol === "self" ? (isSelf(r.label, book) ? 1 : -1) : pol);
+    const points = !r.unit || r.unit === "%" || r.unit.startsWith("/") || !r.prev;
+    const size = (points ? Math.abs(d) : Math.abs(d / r.prev) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+    return `<span class="vz-delta ${good > 0 ? "up" : good < 0 ? "down" : ""}" title="Avant : ${escapeHtml(r.prevRaw)}">${d > 0 ? "▲" : "▼"} ${size}${points ? (r.unit !== "%" ? "" : Math.abs(d) >= 2 ? " pts" : " pt") : " %"}</span>`;
+  }
+
+  /* Dessins. Chacun reçoit { rows, book, pol, mini } et rend du HTML ; « mini » = version réduite pour la page de l'entreprise. */
+  const pct = (x) => `${Math.max(0, Math.min(100, x)).toFixed(1)}%`;
+  const compact = (n) => n.toLocaleString("fr-FR", { notation: Math.abs(n) >= 1e4 ? "compact" : "standard", maximumFractionDigits: 1 });
+  const vzRow = (r, c, bar, extra = "") => `<li class="vz-row"><span class="vz-name">${escapeHtml(r.label)}</span><span class="vz-num">${extra}${escapeHtml(r.raw)}${c.mini ? "" : deltaHtml(r, c.pol, c.book)}</span>${bar}</li>`;
+  const vzList = (c, rows, fn, few = 3) => {
+    let list = c.mini ? rows.slice(0, few) : rows;
+    const own = rows.find(r => isSelf(r.label, c.book));
+    if (own && !list.includes(own)) list = [...list.slice(0, few - 1), own];         // l'entreprise reste visible même en petit
+    return `<ul class="vz-list">${list.map(fn).join("")}</ul>`;
+  };
+  const tip = (r) => `tabindex="0" role="img" aria-label="${escapeHtml(`${r.label} : ${r.raw}`)}" data-tip="${escapeHtml(r.raw)}" data-tip-name="${escapeHtml(r.label)}"`;
+
+  const DRAW = {
+    bars(c) {
+      const rows = c.rows.slice().sort((a, b) => b.n - a.n), max = Math.max(...rows.map(r => r.n), 0) || 1, own = rows.some(r => isSelf(r.label, c.book));
+      return vzList(c, rows, r => vzRow(r, c, `<span class="vz-bar"><i class="${own && !isSelf(r.label, c.book) ? "soft" : ""}" style="width:${pct(r.n / max * 100)}"></i></span>`));
+    },
+    split(c) {
+      const sum = c.rows.reduce((s, r) => s + Math.max(0, r.n), 0);
+      if (c.rows.length > 6 || c.rows.some(r => r.n < 0) || !sum || (c.rows[0].unit === "%" && Math.abs(sum - 100) > 2)) return DRAW.bars(c);
+      return `<div class="vz-split" aria-hidden="true">${c.rows.map((r, i) => r.n ? `<i style="flex-grow:${r.n / sum * 100};background:var(--vz-${i + 1})"></i>` : "").join("")}</div>
+        ${vzList(c, c.rows, (r, i) => `<li class="vz-row"><span class="vz-name"><b class="vz-key" style="background:var(--vz-${i + 1})"></b>${escapeHtml(r.label)}</span><span class="vz-num">${escapeHtml(r.raw)}${c.mini ? "" : deltaHtml(r, c.pol, c.book)}</span></li>`, 4)}`;
+    },
+    scale(rows) { const u = rows[0].unit; return u === "%" ? 100 : /^\/\s*\d+$/.test(u) ? Number(u.slice(1)) || 10 : rows.every(r => r.n <= 10) ? 10 : Math.max(...rows.map(r => r.n), 1); },
+    meters(c) { const max = DRAW.scale(c.rows); return vzList(c, c.rows, r => vzRow(r, c, `<span class="vz-bar track"><i style="width:${pct(r.n / max * 100)}"></i></span>`)); },
+    risk(c) {
+      const max = DRAW.scale(c.rows), level = (x) => x >= 0.7 ? ["bad", "▲ Fort"] : x >= 0.4 ? ["mid", "◆ Moyen"] : ["low", "● Faible"];
+      return vzList(c, c.rows.slice().sort((a, b) => b.n - a.n), r => { const [k, name] = level(r.n / max); return vzRow(r, c, `<span class="vz-bar track"><i class="${k}" style="width:${pct(r.n / max * 100)}"></i></span>`, `<span class="vz-level">${name}</span>`); });
+    },
+    diverge(c) {
+      const max = Math.max(...c.rows.map(r => Math.abs(r.n))) || 1;
+      return vzList(c, c.rows.slice().sort((a, b) => b.n - a.n), r => vzRow(r, c, `<span class="vz-div"><i class="${r.n < 0 ? "neg" : "pos"}" style="width:${pct(Math.abs(r.n) / max * 50)}"></i></span>`));
+    },
+    dots(c) {
+      const max = Math.max(...c.rows.map(r => r.n), 0) * 1.04 || 1, own = c.rows.some(r => isSelf(r.label, c.book));
+      return vzList(c, c.rows.slice().sort((a, b) => a.n - b.n), r => vzRow(r, c, `<span class="vz-dot"><i class="${own && !isSelf(r.label, c.book) ? "soft" : ""}" style="left:${pct(r.n / max * 100)}"></i></span>`));
+    },
+    kpi(c) {
+      const rows = c.rows.length > 1 ? c.rows.filter(r => !isImpact(r)) : c.rows;
+      return `<ul class="vz-kpi">${rows.slice(0, c.mini ? 2 : 12).map(r => `<li><strong>${escapeHtml(r.raw)}</strong><span>${escapeHtml(r.label)}</span>${c.mini ? "" : deltaHtml(r, c.pol, c.book)}</li>`).join("")}</ul>`;
+    },
+    plot(c, body) {                                               // cadre commun aux courbes et aux colonnes
+      const W = 270, H = c.mini ? 90 : 165, L = c.mini ? 6 : 40, R = c.mini ? 8 : 16, T = 22, B = c.mini ? 6 : 22, ns = c.rows.map(r => r.n);
+      const lo = Math.min(0, ...ns), hi = Math.max(0, ...ns), step = (hi - lo) / 2 || 1, y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1));
+      const slot = (W - L - R) / c.rows.length, x = (i) => L + slot * (i + 0.5), every = Math.ceil(c.rows.length * Math.max(...c.rows.map(r => r.label.length)) * 6.5 / (W - L - R));
+      const grid = c.mini ? "" : [lo, lo + step, hi].map(v => `<line class="vz-grid-line" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${escapeHtml(compact(v))}</text>`).join("");
+      const names = c.mini ? "" : c.rows.map((r, i) => i % every ? "" : `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${escapeHtml(r.label.slice(0, 14))}</text>`).join("");
+      const zones = c.mini ? "" : c.rows.map((r, i) => `<g class="vz-zone" ${tip(r)}><rect x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}" fill="transparent"/><line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}"/></g>`).join("");
+      return `<svg class="vz-svg" viewBox="0 0 ${W} ${H}" ${c.mini ? `aria-hidden="true"` : ""}>${grid}${body({ x, y, slot, lo, L, R, W, H, B })}${names}${zones}</svg>`;
+    },
+    line(c) {
+      if (c.rows.length < 2) return DRAW.kpi(c);
+      return DRAW.plot(c, ({ x, y, W }) => {
+        const pts = c.rows.map((r, i) => `${x(i).toFixed(1)},${y(r.n).toFixed(1)}`), e = c.rows.length - 1, last = c.rows[e];
+        return `<path class="vz-area" d="M${x(0)},${y(0)} L${pts.join(" L")} L${x(e)},${y(0)} Z"/><polyline class="vz-line" points="${pts.join(" ")}"/><circle class="vz-end" cx="${x(e)}" cy="${y(last.n)}" r="4.5"/>
+          <text class="vz-strong" x="${W - 8}" y="${Math.max(12, y(last.n) - 11)}" text-anchor="end">${escapeHtml(last.raw)}</text>`;
+      });
+    },
+    columns(c) {
+      const avg = c.rows.reduce((s, r) => s + r.n, 0) / c.rows.length, top = c.rows.reduce((a, r, i) => r.n > c.rows[a].n ? i : a, 0);
+      return DRAW.plot(c, ({ x, y, slot, L, R, W }) => {
+        const w = Math.min(22, slot - 3);
+        return c.rows.map((r, i) => { const h = Math.abs(y(0) - y(r.n)), t = Math.min(y(0), y(r.n)), k = Math.min(4, h, w / 2), l = x(i) - w / 2; return `<path class="vz-col ${r.n >= avg ? "" : "soft"}" d="${r.n < 0 ? `M${l},${t}h${w}v${h}h${-w}Z` : `M${l},${t + h}V${t + k}q0,${-k} ${k},${-k}h${w - 2 * k}q${k},0 ${k},${k}V${t + h}Z`}"/>`; }).join("")
+          + (c.mini ? "" : `<line class="vz-ref" x1="${L}" x2="${W - R}" y1="${y(avg)}" y2="${y(avg)}"/><text x="${L + 4}" y="${y(avg) - 5}">Moyenne ${escapeHtml(compact(avg))}</text><text class="vz-strong" x="${x(top)}" y="${y(c.rows[top].n) - 6}" text-anchor="middle">${escapeHtml(c.rows[top].raw)}</text>`);
+      });
+    },
+    balance(c) {
+      if (c.rows.length !== 2 || c.rows.some(r => r.n < 0) || !(c.rows[0].n + c.rows[1].n)) return DRAW.bars(c);
+      const [a, b] = c.rows, sum = a.n + b.n, tilt = (b.n - a.n) / sum * 32, rad = tilt * Math.PI / 180, end = (s) => [135 + s * 86 * Math.cos(rad), 78 + s * 86 * Math.sin(rad)];
+      const side = (r, s) => { const [x, y] = end(s), q = 12 + 20 * Math.sqrt(r.n / sum); return `<circle class="${isSelf(r.label, c.book) ? "vz-me" : "vz-other"}" cx="${x}" cy="${y - q - 1}" r="${q}" ${c.mini ? "" : tip(r)}/><text class="vz-strong" x="${135 + s * 86}" y="142" text-anchor="middle">${escapeHtml(r.raw)}</text><text x="${135 + s * 86}" y="158" text-anchor="middle">${escapeHtml(r.label.slice(0, 22))}</text>`; };
+      return `<svg class="vz-svg" viewBox="0 0 270 164"><path class="vz-foot" d="M135,80 L117,122 H153 Z"/><line class="vz-beam" x1="${end(-1)[0]}" y1="${end(-1)[1]}" x2="${end(1)[0]}" y2="${end(1)[1]}"/>${side(a, -1)}${side(b, 1)}</svg>${c.mini ? "" : `<p class="vz-num">${c.rows.filter((r, i) => c.rows.some(x => isSelf(x.label, c.book)) ? isSelf(r.label, c.book) : !i).map(r => deltaHtml(r, c.pol, c.book)).join("")}</p>`}`;
+    },
+    swot(c) {
+      const cells = [["force", "Forces", "+", "pos"], ["faiblesse", "Faiblesses", "−", "neg"], ["opportunite", "Opportunités", "↗", "pos"], ["menace", "Menaces", "!", "neg"]];
+      return `<div class="vz-swot">${cells.map(([key, name, icon, cls]) => { const mine = c.rows.filter(r => fold(r.label).startsWith(key)); return `<section class="${cls}"><h4><span aria-hidden="true">${icon}</span>${name}${c.mini ? ` <b>${mine.length}</b>` : ""}</h4>${c.mini ? "" : `<ul>${mine.map(r => `<li>${escapeHtml(r.raw)}</li>`).join("") || "<li>Rien trouvé</li>"}</ul>`}</section>`; }).join("")}</div>`;
+    }
+  };
+
+  /* Un dessin compare des nombres de même unité. Sinon, les chiffres sont montrés côte à côte, sans barre trompeuse. */
+  function drawFigures(id, rows, book, mini = false) {
+    const [kind, pol] = VIZ[id], c = { rows, book, pol, mini };
+    if (kind === "swot") return DRAW.swot(c);
+    c.rows = rows.filter(r => r.n !== null);
+    if (!c.rows.length) return `<ul class="vz-kpi">${rows.slice(0, mini ? 2 : 12).map(r => `<li><strong class="vz-word">${escapeHtml(r.raw)}</strong><span>${escapeHtml(r.label)}</span></li>`).join("")}</ul>`;
+    const same = c.rows.every(r => r.unit === c.rows[0].unit), negative = c.rows.some(r => r.n < 0);
+    if (!same) return DRAW.kpi(c);
+    return DRAW[negative && ["bars", "meters", "risk", "dots"].includes(kind) ? "diverge" : kind](c);
+  }
+
+  /* PESTEL : une boussole à six branches. Longueur = force de l'impact (−10 à +10). */
+  function compassHtml(infos, mini) {
+    const axes = COMPANY_PARTS[4].items.map(([name], i) => { const r = figuresOf(infos, `5.${i + 1}`)?.rows.find(x => isImpact(x) && x.n !== null); return { label: name, n: r ? Math.max(-10, Math.min(10, r.n)) : null, raw: r ? r.raw : "pas encore" }; });
+    if (axes.every(a => a.n === null)) return "";
+    const R = mini ? 74 : 88, cx = 170, cy = mini ? 80 : 128, at = (deg, r) => [cx + r * Math.sin(deg * Math.PI / 180), cy - r * Math.cos(deg * Math.PI / 180)].map(v => v.toFixed(1));
+    return `<svg class="vz-svg vz-round" viewBox="0 0 340 ${mini ? 160 : 256}" ${mini ? `aria-hidden="true"` : ""}>
+      ${[R, R / 2].map(r => `<circle class="vz-ring" cx="${cx}" cy="${cy}" r="${r}"/>`).join("")}
+      ${axes.map((a, i) => {
+        const mid = i * 60, r = Math.abs(a.n || 0) / 10 * R, s = Math.sin(mid * Math.PI / 180), [lx, ly] = at(mid, R + 14), side = Math.abs(s) < 0.1 ? "middle" : s > 0 ? "start" : "end";
+        const wedge = a.n ? `<path class="${a.n < 0 ? "vz-neg" : "vz-pos"}" d="M${cx},${cy} L${at(mid - 28, r)} A${r},${r} 0 0 1 ${at(mid + 28, r)} Z" ${mini ? "" : tip(a)}/>` : "";
+        return wedge + (mini ? "" : `<text x="${lx}" y="${Number(ly) + (i === 0 ? -8 : i === 3 ? 8 : 0)}" text-anchor="${side}">${escapeHtml(a.label)}<tspan class="vz-strong" x="${lx}" dy="15">${escapeHtml(a.raw)}</tspan></text>`);
+      }).join("")}</svg>${mini ? "" : `<p class="vz-legend"><span><b class="vz-key pos"></b>Opportunité (+)</span><span><b class="vz-key neg"></b>Menace (−)</span></p>`}`;
+  }
+
+  /* Taille du marché : trois cercles emboîtés, dont la surface suit la valeur. */
+  function marketHtml(infos, mini) {
+    const rows = ["9.1", "9.2", "9.3"].map(id => figuresOf(infos, id)?.rows.find(r => r.n !== null));
+    if (rows.some(r => !r || r.n <= 0 || r.unit !== rows[0].unit) || rows[1].n > rows[0].n || rows[2].n > rows[1].n) return "";
+    const R = 74, names = ["Marché total (TAM)", "Marché accessible (SAM)", "Marché capturable (SOM)"];
+    return `<div class="vz-market"><svg class="vz-svg" viewBox="0 0 160 156" ${mini ? `aria-hidden="true"` : ""}>${rows.map((r, i) => { const q = Math.max(3, R * Math.sqrt(r.n / rows[0].n)); return `<circle class="vz-o${i + 1}" cx="80" cy="${152 - q}" r="${q}" ${mini ? "" : tip({ label: names[i], raw: r.raw })}/>`; }).join("")}</svg>
+      <ul class="vz-list">${rows.map((r, i) => `<li class="vz-row"><span class="vz-name"><b class="vz-key o${i + 1}"></b>${mini ? ["TAM", "SAM", "SOM"][i] : names[i]}</span><span class="vz-num">${escapeHtml(r.raw)}${mini ? "" : deltaHtml(r, 1, DEMO_BOOK)}</span></li>`).join("")}</ul></div>`;
+  }
+
+  const partIds = (n) => COMPANY_PARTS[n - 1].items.map((_, j) => `${n}.${j + 1}`);
+
+  /* Le petit dessin d'un élément sur la page de l'entreprise. */
+  function miniHtml(infos, n, book) {
+    const whole = n === 5 ? compassHtml(infos, true) : n === 9 ? marketHtml(infos, true) : "";
+    if (whole) return whole;
+    const id = [PART_LEAD[n], ...partIds(n)].find(x => x && figuresOf(infos, x));
+    return id ? drawFigures(id, figuresOf(infos, id).rows, book, true) : "";
+  }
+
+  /* Le tableau de bord d'un élément : un panneau par question, plus un dessin d'ensemble quand il existe. */
+  function partDashboardHtml(infos, n, book) {
+    const ids = partIds(n), done = ids.filter(id => figuresOf(infos, id));
+    if (!done.length) return `<div class="empty-state"><h3>Le tableau de bord attend ses chiffres</h3><p class="card-desc">Il se dessine dès qu'une réponse contient des chiffres.</p><button type="button" class="btn" data-demo="up">Voir un exemple</button></div>`;
+    const whole = n === 5 ? ["Boussole : ce qui pousse, ce qui freine", compassHtml(infos, false)] : n === 9 ? ["Du marché total au marché capturable", marketHtml(infos, false)] : ["", ""];
+    return `<div class="vz-grid">${whole[1] ? `<section class="card vz-panel wide"><h3>${whole[0]}</h3>${whole[1]}</section>` : ""}
+      ${ids.map((id, j) => {
+        const f = figuresOf(infos, id), name = COMPANY_PARTS[n - 1].items[j][0];
+        if (!f) return `<section class="card vz-panel wait"><h3>${escapeHtml(name)}</h3><p class="arm-none">En attente de chiffres</p></section>`;
+        return `<section class="card vz-panel ${VIZ[id][0] === "swot" ? "wide" : ""}"><h3>${escapeHtml(name)}</h3>${f.info.title === name ? "" : `<p class="vz-sub">${escapeHtml(f.info.title)}</p>`}${drawFigures(id, f.rows, book)}
+          <div class="vz-foot-row">${statusBadge(f.info.status)}<button type="button" class="link-btn" data-see="${escapeHtml(f.info.id)}">Voir la réponse</button></div></section>`;
+      }).join("")}</div>`;
+  }
+
+  /* Entreprise inventée, jamais enregistrée : elle montre les tableaux remplis, en hausse ou en baisse. */
+  function demoInfos(mode) {
+    return Object.entries(DEMO).map(([section, [title, data]], i) => {
+      const [kind, pol] = VIZ[section];
+      let lines = data.split("\n");
+      if (mode === "down" && (pol || section.startsWith("5."))) {
+        const names = lines.map(l => l.split(" : ")[0]), vals = lines.map(l => l.split(" : ")[1]);
+        lines = kind === "line" ? names.map((x, k) => `${x} : ${vals[vals.length - 1 - k]}`) : names.map((x, k) => `${x} : ${vals[k].split(" | ").reverse().join(" | ")}`);
+      }
+      return cleanInfo({ id: `demo_${section}`, bookId: "demo", section, title, data: lines.join("\n"), content: "Ici, l'agent écrit sa réponse : les faits, les « pourquoi », qui est touché, et ce qui manque.", kind: section.startsWith("12.") ? "idee" : "fait", status: i % 3 ? "verifie" : "a_verifier", value: 5 + i % 5, author: "Agent (exemple)", at: "2026-01-01" });
+    });
+  }
+  const companyInfos = (book) => book.id === "demo" ? demoInfos(arm.demo) : ArmStore.infos.filter(i => i.bookId === book.id);
+  const demoBarHtml = () => arm.demo ? `<div class="alert-box warn vz-demo"><span><strong>Exemple.</strong> L'entreprise et les chiffres sont inventés.</span><span class="row">${[["up", "En hausse"], ["down", "En baisse"]].map(([k, n]) => `<button type="button" class="btn btn-sm ${arm.demo === k ? "btn-primary" : ""}" data-demo="${k}" aria-pressed="${arm.demo === k}">${n}</button>`).join("")}<button type="button" class="btn btn-sm" data-demo="">Quitter</button></span></div>` : "";
+  let demoBack = {};                                              // page à retrouver en quittant l'exemple
+  function bindDemo(root) {
+    root.querySelectorAll("[data-demo]").forEach(b => {
+      b.onclick = () => {
+        if (!arm.demo) demoBack = { sectorId: arm.sectorId, shelf: arm.shelf, bookId: arm.bookId, part: arm.part };
+        armGo(b.dataset.demo ? { demo: b.dataset.demo, part: arm.part } : demoBack);
+      };
+    });
+  }
+
+  /* Info-bulle commune à tous les dessins : souris, doigt ou clavier. */
+  (() => {
+    const box = document.createElement("div");
+    box.className = "vz-tip"; box.hidden = true; box.setAttribute("aria-hidden", "true");
+    const value = document.createElement("strong"), name = document.createElement("span");
+    box.append(value, name);
+    document.body.appendChild(box);
+    const show = (e) => {
+      const t = e.target.closest?.("[data-tip]");
+      if (!t) { box.hidden = true; return; }
+      value.textContent = t.dataset.tip; name.textContent = t.dataset.tipName;
+      box.hidden = false;
+      const r = t.getBoundingClientRect(), w = box.offsetWidth;
+      box.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+      box.style.top = `${Math.max(8, r.top - box.offsetHeight - 8)}px`;
+    };
+    document.addEventListener("pointerover", show);
+    document.addEventListener("focusin", show);
+    document.addEventListener("scroll", () => { box.hidden = true; }, true);
+  })();
+
+  function companyGridHtml(infos, book) {
+    const done = answeredSections(infos), first = COMPANY_PARTS.length + 1, all = trendOf(infos, [...COMPANY_SECTIONS], book), sum = all.up + all.down;
+    const word = !sum ? "Pas encore de comparaison" : all.up > all.down ? "▲ L'entreprise progresse" : all.down > all.up ? "▼ L'entreprise recule" : "= Autant de hausses que de baisses";
+    return `<section class="card vz-pulse"><strong>${word}</strong>
+        ${sum ? `<div class="vz-split" aria-hidden="true">${all.up ? `<i class="up" style="flex-grow:${all.up}"></i>` : ""}${all.down ? `<i class="down" style="flex-grow:${all.down}"></i>` : ""}</div>` : ""}
+        <span>${sum ? `${plural(all.up, "indicateur progresse", "indicateurs progressent")}, ${plural(all.down, "recule", "reculent")}` : "Il faut une valeur actuelle et une ancienne valeur pour dire si elle monte ou descend."}</span></section>
+      <div class="arm-company">${COMPANY_PARTS.map((p, i) => {
+      const n = p.items.filter((_, j) => done.has(`${i + 1}.${j + 1}`)).length, t = trendOf(infos, partIds(i + 1), book);
+      return `<button type="button" class="arm-card ${t.down > t.up ? "is-down" : t.up > t.down ? "is-up" : ""}" data-part="${i + 1}"><span class="vz-top"><small>${i + 1}</small>${trendBadge(t)}</span><strong>${escapeHtml(p.name)}</strong>
+        <span class="vz-mini">${miniHtml(infos, i + 1, book)}</span>
+        <span class="arm-foot">${n ? `${plural(n, "réponse", "réponses")} sur ${p.items.length}` : "Pas encore de réponse"}<span class="value-bar" aria-hidden="true"><span style="width:${Math.round(n / p.items.length * 100)}%"></span></span></span></button>`;
+    }).join("")}</div>
+      <div class="arm-fixed-list">${COMPANY_FIXED.map((name, i) => `<div class="arm-card arm-fixed"><small>${first + i}</small><strong>${escapeHtml(name || "À définir")}</strong></div>`).join("")}</div>`;
+  }
+
+  const figuresTable = (i) => { const rows = parseFigures(i.data); return rows.length ? `<div class="table-wrap"><table class="table vz-table"><thead><tr><th>Chiffre</th><th>Valeur</th><th>Avant</th></tr></thead><tbody>${rows.map(r => `<tr><td>${escapeHtml(r.label)}</td><td>${escapeHtml(r.raw)}</td><td>${escapeHtml(r.prevRaw || "—")}</td></tr>`).join("")}</tbody></table></div>` : ""; };
+
+  /* Un des 12 éléments : son tableau de bord, ce qu'il faut retenir, puis le détail des réponses, question par question. */
   function renderCompanyPart(body, book, part) {
-    const infos = ArmStore.infos.filter(i => i.bookId === book.id && (i.section || "").split(".")[0] === String(arm.part))
+    const n = arm.part, ids = partIds(n), demo = book.id === "demo";
+    const infos = companyInfos(book).filter(i => ids.includes(i.section))
       .sort((a, b) => (a.status === "rejete") - (b.status === "rejete") || (b.status === "verifie") - (a.status === "verifie") || b.value - a.value);
-    const go = (n) => armGo({ sectorId: book.sectorId, shelf: book.shelf, bookId: book.id, part: n });
-    body.innerHTML = `
-      <div class="row arm-head"><div><h2 class="page-title">${arm.part}. ${escapeHtml(part.name)}</h2><p class="page-sub" style="margin:0;">${escapeHtml(book.name)}</p></div></div>
+    const live = infos.filter(i => i.status !== "rejete"), done = answeredSections(infos), t = trendOf(infos, ids, book);
+    const missing = part.items.filter((_, j) => !done.has(ids[j]));
+    const go = (k) => armGo(demo ? { demo: arm.demo, part: k } : { sectorId: book.sectorId, shelf: book.shelf, bookId: book.id, part: k });
+    body.innerHTML = `${demoBarHtml()}
+      <div class="row arm-head"><div><h2 class="page-title">${n}. ${escapeHtml(part.name)}</h2><p class="page-sub" style="margin:0;">${escapeHtml(book.name)}</p></div>${trendBadge(t)}</div>
+      <dl class="arm-stats"><div><dt>Questions répondues</dt><dd>${done.size}/${ids.length}</dd></div><div><dt>Vérifiées</dt><dd>${live.filter(i => i.status === "verifie").length}</dd></div><div><dt>▲ Progressent</dt><dd>${t.up}</dd></div><div><dt>▼ Reculent</dt><dd>${t.down}</dd></div></dl>
+      ${partDashboardHtml(infos, n, book)}
+      ${live.length ? `<div class="vz-grid">
+        <section class="card vz-panel"><h3>À retenir</h3><ul class="vz-notes">${live.slice().sort((a, b) => b.value - a.value).slice(0, 3).map(i => `<li><button type="button" class="link-btn" data-see="${escapeHtml(i.id)}">${escapeHtml(i.title)}</button><span class="nowrap">${valueBar(i.value)}</span></li>`).join("")}</ul></section>
+        <section class="card vz-panel"><h3>Ce qui manque</h3>${missing.length || live.some(i => i.status === "a_verifier") ? `<ul class="vz-notes">${missing.map(([name]) => `<li>${escapeHtml(name)} : pas encore de réponse</li>`).join("")}${live.filter(i => i.status === "a_verifier").map(i => `<li>${escapeHtml(i.title)} : à vérifier</li>`).join("")}</ul>` : `<p class="arm-none">Rien : tout est répondu et vérifié.</p>`}</section></div>` : ""}
+      <h3 class="arm-sub">Le détail des réponses</h3>
       ${part.method ? `<details class="card arm-method"><summary>Méthode de collecte</summary><div class="msg-body">${renderMarkdownSafe(part.method)}</div></details>` : ""}
       ${part.items.map(([name, text], j) => {
-        const id = `${arm.part}.${j + 1}`;
-        const mine = infos.filter(i => i.section === id);
-        return `<section class="card arm-question"><div class="row arm-head"><h3>${id} ${escapeHtml(name)}</h3><button type="button" class="btn btn-sm" data-answer="${id}" aria-label="Ajouter une réponse à ${id}">+ Réponse</button></div>
+        const id = ids[j];
+        return `<section class="card arm-question"><div class="row arm-head"><h3>${id} ${escapeHtml(name)}</h3>${demo ? "" : `<button type="button" class="btn btn-sm" data-answer="${id}" aria-label="Ajouter une réponse à ${id}">+ Réponse</button>`}</div>
           <div class="msg-body arm-ask">${renderMarkdownSafe(text)}</div>
-          ${mine.map(i => `<article class="arm-answer"><h4>${escapeHtml(i.title)}</h4>
+          ${infos.filter(i => i.section === id).map(i => `<article class="arm-answer" data-article="${escapeHtml(i.id)}" tabindex="-1"><h4>${escapeHtml(i.title)}</h4>
             <p class="row">${statusBadge(i.status)}<span class="badge">${INFO_KINDS[i.kind]}</span><span class="nowrap">${valueBar(i.value)}</span></p>
-            ${i.content ? `<div class="msg-body">${renderMarkdownSafe(i.content)}</div>` : ""}
-            <div class="card-desc"><strong>Sources</strong>${i.sources ? `<div class="msg-body">${renderMarkdownSafe(i.sources)}</div>` : " : aucune, à vérifier"}</div>
+            ${i.content ? `<div class="msg-body">${renderMarkdownSafe(i.content)}</div>` : ""}${figuresTable(i)}
+            <div class="card-desc"><strong>Sources</strong>${i.sources ? `<div class="msg-body">${renderMarkdownSafe(i.sources)}</div>` : demo ? " : exemple inventé" : " : aucune, à vérifier"}</div>
             <p class="card-desc">${[i.date.split("-").reverse().join("/"), i.city, i.author && `Ajouté par ${i.author}`].filter(Boolean).map(escapeHtml).join(" • ")}</p>
-            ${infoActionsHtml(i)}</article>`).join("") || `<p class="arm-none">Pas encore de réponse.</p>`}</section>`;
+            ${demo ? "" : infoActionsHtml(i)}</article>`).join("") || `<p class="arm-none">Pas encore de réponse.</p>`}</section>`;
       }).join("")}
-      <div class="row arm-head">${arm.part > 1 ? `<button type="button" class="btn" data-go="${arm.part - 1}">‹ ${escapeHtml(COMPANY_PARTS[arm.part - 2].name)}</button>` : "<span></span>"}
-        ${arm.part < COMPANY_PARTS.length ? `<button type="button" class="btn" data-go="${arm.part + 1}">${escapeHtml(COMPANY_PARTS[arm.part].name)} ›</button>` : ""}</div>`;
+      <div class="row arm-head">${n > 1 ? `<button type="button" class="btn" data-go="${n - 1}">‹ ${escapeHtml(COMPANY_PARTS[n - 2].name)}</button>` : "<span></span>"}
+        ${n < COMPANY_PARTS.length ? `<button type="button" class="btn" data-go="${n + 1}">${escapeHtml(COMPANY_PARTS[n].name)} ›</button>` : ""}</div>`;
     body.querySelectorAll("[data-go]").forEach(b => { b.onclick = () => go(Number(b.dataset.go)); });
     body.querySelectorAll("[data-answer]").forEach(b => { b.onclick = () => openInfoEditor(null, { book, section: b.dataset.answer }); });
+    body.querySelectorAll("[data-see]").forEach(b => { b.onclick = () => { const a = body.querySelector(`[data-article="${CSS.escape(b.dataset.see)}"]`); a.scrollIntoView({ block: "start" }); a.focus({ preventScroll: true }); }; });
+    bindDemo(body);
     bindInfoActions(body);
   }
 
   function renderBook(body, book) {
-    const every = ArmStore.infos.filter(i => i.bookId === book.id);
+    const every = companyInfos(book), demo = book.id === "demo";
     const company = book.shelf === "entreprises";
     const all = company ? every.filter(i => !i.section) : every;      // les réponses aux 12 éléments sont lues dans leur case
     const n = (fn) => every.filter(fn).length;
     const list = all.filter(i => (!arm.kind || i.kind === arm.kind) && (!arm.status || i.status === arm.status))
       .sort((a, b) => arm.sort === "date" ? (b.date || "").localeCompare(a.date || "") : arm.sort === "recent" ? b.at.localeCompare(a.at) : b.value - a.value || b.at.localeCompare(a.at));
     const opts = (o, cur, label) => `<option value="">${label}</option>` + Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${Array.isArray(v) ? v[0] : v}</option>`).join("");
-    body.innerHTML = `
+    body.innerHTML = `${demoBarHtml()}
       <div class="row arm-head"><div><h2 class="page-title">${escapeHtml(book.name)}</h2>${book.city ? `<p class="page-sub" style="margin:0;">${escapeHtml(book.city)}</p>` : ""}</div>
-        <div class="row"><button type="button" class="btn btn-sm" data-a="edit">Modifier</button><button type="button" class="btn btn-sm btn-danger" data-a="del">Supprimer</button><button type="button" class="btn btn-primary" data-a="add">+ Information</button></div></div>
+        <div class="row" ${demo ? "hidden" : ""}><button type="button" class="btn btn-sm" data-a="edit">Modifier</button><button type="button" class="btn btn-sm btn-danger" data-a="del">Supprimer</button><button type="button" class="btn btn-primary" data-a="add">+ Information</button></div></div>
       ${book.summary ? `<div class="card msg-body">${renderMarkdownSafe(book.summary)}</div>` : ""}
       <dl class="arm-stats">
         ${company ? `<div><dt>Questions répondues</dt><dd>${answeredSections(every).size}/${COMPANY_SECTIONS.size}</dd></div>` : `<div><dt>Informations</dt><dd>${every.length}</dd></div>`}
@@ -4030,7 +4343,7 @@
         <div><dt>À vérifier</dt><dd>${n(i => i.status === "a_verifier")}</dd></div>
         <div><dt>Idées à tester</dt><dd>${n(i => i.kind === "idee")}</dd></div>
       </dl>
-      ${company ? companyGridHtml(every) : ""}
+      ${company ? companyGridHtml(every, book) : ""}
       ${company && all.length ? `<h3 class="arm-sub">Autres informations</h3>` : ""}
       ${all.length ? `<div class="row arm-tools">
         <select id="armKind" class="select" aria-label="Type">${opts(INFO_KINDS, arm.kind, "Tous les types")}</select>
@@ -4046,7 +4359,8 @@
         </tbody></table></div>${list.length > arm.max ? `<button type="button" class="btn" data-a="more">Afficher la suite (${list.length - arm.max})</button>` : ""}`
         : company && !all.length ? "" : `<div class="empty-state"><h3>${all.length ? "Aucune information avec ces filtres" : "Aucune information"}</h3><p class="card-desc">${all.length ? "Changez les filtres pour les voir." : "Ajoutez une information, ou rangez ici un résultat reçu dans Applications → Piloter."}</p></div>`}`;
     const on = (a, fn) => { const b = body.querySelector(`[data-a="${a}"]`); if (b) b.onclick = fn; };
-    body.querySelectorAll("[data-part]").forEach(b => { b.onclick = () => armGo({ sectorId: book.sectorId, shelf: book.shelf, bookId: book.id, part: Number(b.dataset.part) }); });
+    body.querySelectorAll("[data-part]").forEach(b => { b.onclick = () => armGo(demo ? { demo: arm.demo, part: Number(b.dataset.part) } : { sectorId: book.sectorId, shelf: book.shelf, bookId: book.id, part: Number(b.dataset.part) }); });
+    bindDemo(body);
     on("add", () => openInfoEditor(null, { book }));
     on("edit", () => openBookEditor(book, book.sectorId, book.shelf));
     on("more", () => { arm.max += ARM_ROWS; renderArmoires(); });
@@ -4129,7 +4443,7 @@
 
   /* Ajoute ou modifie une information. Sans livre connu, l'utilisateur choisit où la ranger ; un nom nouveau crée le livre. */
   function openInfoEditor(info, { book = null, content = "", title = "", author = "Vous", section = "" } = {}) {
-    const i = info || { title, content, section, kind: "fait", status: "a_verifier", value: 5, date: "", city: "", sources: extractUrls(content).join("\n") };
+    const i = info || { title, content, section, data: "", kind: "fait", status: "a_verifier", value: 5, date: "", city: "", sources: extractUrls(content).join("\n") };
     const home = book || (info && ArmStore.books.find(b => b.id === info.bookId));
     if (!home && !ArmStore.sectors.length) { toast("Créez d'abord un secteur dans Bibliothèque → Armoires."); return; }
     const pick = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${Array.isArray(v) ? v[0] : v}</option>`).join("");
@@ -4149,14 +4463,24 @@
         <div class="field"><label for="inCity">Ville</label><input id="inCity" class="input" maxlength="80" value="${escapeHtml(i.city)}" /></div>
       </div>
       <div class="field"><label for="inContent">Détail</label><textarea id="inContent" class="textarea" style="min-height:160px;">${escapeHtml(i.content)}</textarea></div>
+      <div class="field" id="inDataField"><label for="inData">Chiffres du tableau de bord (facultatif)</label><textarea id="inData" class="textarea" maxlength="4000">${escapeHtml(i.data || "")}</textarea>
+        <p class="field-hint">Une ligne par chiffre, « Nom : valeur ». Pour voir la hausse ou la baisse, ajoutez l'ancienne valeur : « Nom : valeur | ancienne valeur ».</p><div id="inDraw"></div></div>
       <div class="field"><label for="inSrc">Sources (une adresse par ligne)</label><textarea id="inSrc" class="textarea">${escapeHtml(i.sources)}</textarea></div>
       <div id="inErr"></div>`;
     const el = (id) => wrap.querySelector(`#${id}`);
     const shelfNow = () => home ? home.shelf : el("inShelf").value;
-    el("inPartField").hidden = shelfNow() !== "entreprises";
+    const draw = () => {
+      const id = shelfNow() === "entreprises" ? el("inPart").value : "", rows = parseFigures(el("inData").value);
+      el("inPartField").hidden = shelfNow() !== "entreprises";
+      el("inDataField").hidden = !id;
+      if (id) el("inData").placeholder = DEMO[id][1];
+      el("inDraw").innerHTML = id && rows.length ? `<div class="card vz-panel">${drawFigures(id, rows, home || { name: el("inBook").value })}</div>` : "";
+    };
+    el("inPart").onchange = el("inData").oninput = draw;
+    draw();
     if (!home) {
       const names = () => {
-        el("inPartField").hidden = shelfNow() !== "entreprises";
+        draw();
         el("inBooks").innerHTML = ArmStore.books.filter(b => b.sectorId === el("inSec").value && b.shelf === el("inShelf").value).sort(byName).map(b => `<option value="${escapeHtml(b.name)}"></option>`).join(""); };
       el("inSec").onchange = el("inShelf").onchange = names;
       names();
@@ -4174,7 +4498,7 @@
               await ArmStore.putMany("books", [b]);
             }
             await ArmStore.putMany("infos", [cleanInfo({
-              id: info?.id || uid("inf"), bookId: b.id, title: el("inTitle").value, content: el("inContent").value, section: b.shelf === "entreprises" ? el("inPart").value : "", kind: el("inKind").value, status: el("inStatus").value,
+              id: info?.id || uid("inf"), bookId: b.id, title: el("inTitle").value, content: el("inContent").value, section: b.shelf === "entreprises" ? el("inPart").value : "", data: b.shelf === "entreprises" && el("inPart").value ? el("inData").value : "", kind: el("inKind").value, status: el("inStatus").value,
               value: el("inValue").value, date: el("inDate").value, city: el("inCity").value, sources: el("inSrc").value, author: info?.author || author, at: info?.at || nowMs()
             })]);
             await logAudit("ARMOIRES", `Information ${info ? "modifiée" : "rangée"} dans « ${b.name} »`);
