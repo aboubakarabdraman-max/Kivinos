@@ -856,6 +856,21 @@
     .arm-stats div { padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); }
     .arm-stats dt { color: var(--muted); font-size: 0.84em; }
     .arm-stats dd { margin: 2px 0 0; font-size: 1.5em; font-weight: 700; }
+    .st-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+    .st-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .arm-card .st-head strong { color: var(--text); font-size: 1.1em; }
+    .st-track { display: flex; justify-content: space-between; height: 10px; border-radius: 5px; overflow: hidden; background: var(--border-strong); margin-top: 6px; }
+    .st-track i { display: block; height: 100%; }
+    .st-track .st-claude, .st-dot.st-claude { background: var(--vz-2); }
+    .st-track .st-n8n, .st-dot.st-n8n { background: var(--vz-1); }
+    .st-track i:not([style^="width:0.00"]) { min-width: 4px; }
+    .st-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.78em; }
+    .st-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
+    .st-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; font-size: 0.9em; }
+    .st-big { font-size: 1.9em; line-height: 1.2; }
+    .st-info summary { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .st-info summary strong { flex: 1 1 240px; }
+    .st-info[open] summary { margin-bottom: 12px; }
     .arm-table { padding: 4px 6px; }
     .arm-table td { vertical-align: middle; }
     .arm-detail td { background: var(--bg); }
@@ -1151,9 +1166,11 @@
             <div class="tabs" role="tablist" aria-label="Bibliothèque">
               <button type="button" class="tab-btn active" role="tab" data-lib-tab="cards" aria-selected="true">Fiches</button>
               <button type="button" class="tab-btn" role="tab" data-lib-tab="arm" aria-selected="false">Armoires</button>
+              <button type="button" class="tab-btn" role="tab" data-lib-tab="tools" aria-selected="false">Outils d'études</button>
             </div>
 
             <div data-lib-panel="arm" hidden><div id="armBox"></div></div>
+            <div data-lib-panel="tools" hidden><div id="toolBox"></div></div>
 
             <div data-lib-panel="cards">
             <div class="card">

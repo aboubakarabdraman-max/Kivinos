@@ -113,6 +113,16 @@ Chaque recherche consomme des crédits n8n (modèle, recherche web, lecture de p
 
 **Bibliothèque → Armoires** range les informations par secteur (l’armoire), puis par rayon (entreprises, clients, fournisseurs, problèmes, événements, études et savoirs), puis par livre (une entreprise, un problème…). Chaque livre affiche ses informations dans un tableau : type (fait, déduction, idée à tester), état (à vérifier, vérifié, rejeté), intérêt sur 10, date, et le détail avec ses sources. La page d’une entreprise montre 20 cases : 12 éléments d’étude (demande, concurrence, obstacles, offre, PESTEL, fournisseurs, distribution, prix, taille du marché, tendances, SWOT et 4P, hypothèses) qui s’ouvrent sur leurs questions et leurs réponses, et 8 cases seulement affichées. Chaque élément a son tableau de bord, dessiné à partir des chiffres des réponses (une ligne par chiffre : `Nom : valeur | ancienne valeur`) : répartition, balance des négociations, boussole PESTEL, cercles TAM/SAM/SOM, saisons, SWOT… Rien n’est dessiné sans chiffres. Avec une ancienne valeur, l’entreprise est montrée en hausse ou en baisse. « Voir un exemple » ouvre une entreprise inventée, jamais enregistrée. Un résultat reçu dans **Applications → Piloter** se range avec le bouton « Ranger dans une armoire ». Les données vivent dans une base séparée (`kivinos_armoires_v1`) et sont incluses dans les sauvegardes.
 
+## Outils d’études
+
+L’onglet **Outils d’études** de la bibliothèque suit les sites qui regroupent des études déjà faites par des experts (HAL, Europe PMC, Banque mondiale, etc.). Un seul site est traité à la fois, jour par jour ; quand il est fini, le suivant commence.
+
+- **Équipe n8n** : part d’aujourd’hui et remonte vers 2020, seule, si son workflow est publié.
+- **Équipe Claude** : part de 2020 et avance, quand on l’appelle. Elle reprend ce que n8n a raté.
+- **Recevoir les nouveaux savoirs** appelle l’outil MCP `lire_savoirs` de n8n (lecture seule) et range chaque savoir dans le rayon « Études et savoirs » de son secteur. Un savoir modifié dans KIVINOS n’est jamais remplacé.
+
+Un savoir « à vérifier » reste une piste : lisez la remarque du vérificateur et l’étude d’origine avant de décider.
+
 ## Sécurité
 
 - **Coffre à clés** (Paramètres → Sécurité & stockage) : les clés API, jetons et en-têtes HTTP des connecteurs sont chiffrés en AES-GCM 256, avec une clé dérivée d’une phrase secrète par PBKDF2-SHA256 (600 000 itérations). La phrase secrète n’est enregistrée nulle part ; les clés ne sont déchiffrées qu’en mémoire, le temps de la session. Si vous oubliez la phrase secrète, il faut ressaisir les clés. Le coffre se verrouille seul après 15 minutes sans activité (réglable).

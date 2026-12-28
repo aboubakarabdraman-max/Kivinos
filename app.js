@@ -970,7 +970,7 @@
   let mcpRpcSeq = 1;
   const MCP_TOOL_TIMEOUT_MS = 300000; // un outil peut être un agent n8n qui cherche et lit plusieurs documents
   const MCP_PROTOCOL_VERSION = "2024-11-05";
-  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.6.0" };
+  const MCP_CLIENT_INFO = { name: "KIVINOS", version: "2.7.0" };
 
   function mcpError(message, status = 0, extra = {}) {
     const e = new Error(message);
@@ -3820,11 +3820,180 @@
       kind: Object.hasOwn(INFO_KINDS, x.kind) ? x.kind : "fait", status: Object.hasOwn(INFO_STATUS, x.status) ? x.status : "a_verifier",
       section: COMPANY_SECTIONS.has(x.section) ? x.section : "", data: txt(x.data, 4000),
       value: Number.isFinite(n) ? Math.min(10, Math.max(0, Math.round(n))) : 0,
-      date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : "", city: txt(x.city, 80), sources: txt(x.sources, 4000), author: txt(x.author, 80), at: txt(x.at, 40)
+      date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : "", city: txt(x.city, 80), sources: txt(x.sources, 4000), author: txt(x.author, 80), at: txt(x.at, 40),
+      tool: txt(x.tool, 40), study: txt(x.study, 400), review: txt(x.review, 2000), touched: x.touched === true
     };
   }
 
-  let libTab = "cards";                                  // "cards" (fiches) ou "arm" (armoires)
+  /* =====================================================================
+     9 quater. OUTILS D'ÉTUDES
+     Deux équipes (n8n depuis aujourd'hui, Claude depuis 2020) lisent un site d'études à la fois, jour par
+     jour. n8n garde l'avancement et les savoirs ; l'outil MCP « lire_savoirs » les donne par paquets.
+     Chaque savoir devient une information du rayon « Études et savoirs » de son secteur, dans le livre du site.
+     Ce qui arrive est traité comme un texte étranger : nettoyé ici, puis affiché échappé.
+     ===================================================================== */
+  const TOOL_STATES = { en_cours: ["En cours", "ok"], a_faire: ["À faire", ""], fini: ["Fini", "ok"], a_etudier: ["À préparer", "warn"] };
+  const TOOL_KEY = "kivinos_outils_v1";
+  const studies = { tool: "", day: "", busy: false, max: 30, error: "" };
+  const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const frDay = (d) => isDay(d) ? d.split("-").reverse().join("/") : "—";
+
+  function cleanTool(x) {
+    const txt = (v, max) => String(v ?? "").trim().slice(0, max);
+    const num = (v) => Math.max(0, Math.round(Number(v)) || 0);
+    return {
+      rank: num(x.rang), id: txt(x.outil, 40), name: txt(x.nom, 120), about: txt(x.description, 400),
+      url: /^https:\/\//.test(x.adresse) ? txt(x.adresse, 300) : "", state: Object.hasOwn(TOOL_STATES, x.etat) ? x.etat : "a_etudier",
+      total: num(x.total), n8n: num(x.faits_n8n), claude: num(x.faits_claude), start: isDay(x.debut) ? x.debut : "2020-01-01",
+      dayN8n: isDay(x.jour_n8n) ? x.jour_n8n : "", dayClaude: isDay(x.jour_claude) ? x.jour_claude : "", note: txt(x.note, 300)
+    };
+  }
+
+  function readTools() {
+    try { const v = JSON.parse(localStorage.getItem(TOOL_KEY)); return { tools: Array.isArray(v?.tools) ? v.tools : [], mark: String(v?.mark || ""), at: String(v?.at || "") }; }
+    catch { return { tools: [], mark: "", at: "" }; }
+  }
+
+  /* Range un paquet de savoirs. Une information modifiée ici (« touched ») n'est jamais remplacée. */
+  async function importStudies(pack) {
+    const names = new Map((Array.isArray(pack.outils) ? pack.outils : []).filter(x => x && x.outil).map(cleanTool).map(t => [t.id, t]));
+    const rows = (Array.isArray(pack.savoirs) ? pack.savoirs : []).filter(x => x && typeof x.cle === "string" && x.cle && x.statut !== "echec");
+    const sectors = [], books = new Map(), infos = [];
+    const sectorFor = (name) => {
+      const want = DEFAULT_SECTORS.includes(name) ? name : DEFAULT_SECTORS[0];
+      let hit = [...ArmStore.sectors, ...sectors].find(s => fold(s.name) === fold(want));
+      if (!hit) { hit = { id: `sec_${DEFAULT_SECTORS.indexOf(want) + 1}`, name: want, at: nowMs() }; sectors.push(hit); }
+      return hit.id;
+    };
+    const old = new Map(ArmStore.infos.map(i => [i.id, i]));
+    for (const x of rows) {
+      const sectorId = sectorFor(x.secteur), toolId = String(x.outil || "").slice(0, 40), bookId = `et_${toolId}_${sectorId}`;
+      if (!books.has(bookId) && !ArmStore.books.some(b => b.id === bookId)) {
+        books.set(bookId, { id: bookId, sectorId, shelf: "savoirs", name: names.get(toolId)?.name || toolId || "Études", city: "", summary: names.get(toolId)?.about || "", at: nowMs() });
+      }
+      const before = old.get(`et_${x.cle}`);
+      if (before?.touched) continue;
+      const info = cleanInfo({
+        id: `et_${x.cle}`, bookId, title: x.titre, content: x.contenu, kind: x.nature, status: x.statut, value: x.interet, date: x.jour, city: /^non trouvé/i.test(x.ville || "") ? "" : x.ville,
+        data: x.chiffres, sources: x.source, author: x.equipe === "Claude" ? "l'équipe Claude" : "l'équipe n8n", at: before?.at || nowMs(), tool: toolId, study: x.etude, review: x.critique
+      });
+      if (JSON.stringify(info) !== JSON.stringify(before)) infos.push(info);      // le dernier savoir reçu revient à chaque demande
+    }
+    if (sectors.length) await ArmStore.putMany("sectors", sectors);
+    if (books.size) await ArmStore.putMany("books", [...books.values()]);
+    if (infos.length) await ArmStore.putMany("infos", infos);
+    return { tools: [...names.values()].sort((a, b) => a.rank - b.rank), count: infos.length };
+  }
+
+  const studyConnector = () => {
+    const list = Connectors.list().filter(c => c.type === "mcp");
+    return list.find(c => (c.tools || []).some(t => t.name === "lire_savoirs")) || null;
+  };
+
+  /* Demande les savoirs nouveaux à n8n, paquet après paquet, et note jusqu'où on est allé. */
+  async function receiveStudies() {
+    if (studies.busy) return;
+    studies.busy = true; studies.error = ""; renderTools();
+    let count = 0;
+    try {
+      let conn = studyConnector();
+      for (const c of conn ? [] : Connectors.list().filter(c => c.type === "mcp")) {   // la liste d'outils enregistrée peut dater
+        await executeConnector(c, {});
+        conn = studyConnector();
+        if (conn) break;
+      }
+      if (!conn) throw new Error("Aucune application connectée ne donne les savoirs. Ajoutez « Outils en ligne » de n8n dans Applications.");
+      const kept = readTools();
+      for (let i = 0; i < 40; i++) {
+        const res = await executeConnector(conn, { mcpTool: "lire_savoirs", mcpArgs: { depuis: kept.mark }, readable: true });
+        if (!res.ok) throw new Error(res.error || "n8n n'a pas répondu.");
+        let pack;
+        try { pack = JSON.parse(res.text); } catch { throw new Error("La réponse de n8n est illisible."); }
+        while (Array.isArray(pack)) pack = pack[0];
+        if (!pack || !Array.isArray(pack.outils)) throw new Error("La réponse de n8n ne contient pas la liste des outils.");
+        const got = await importStudies(pack);
+        count += got.count;
+        const stuck = !pack.repere || pack.repere === kept.mark;
+        kept.tools = got.tools; kept.mark = String(pack.repere || kept.mark); kept.at = nowMs();
+        localStorage.setItem(TOOL_KEY, JSON.stringify(kept));
+        if (!pack.reste || stuck) break;
+      }
+      await logAudit("ARMOIRES", "Savoirs reçus de n8n", `${count}`);
+      toast(count ? plural(count, "savoir reçu ou mis à jour", "savoirs reçus ou mis à jour") : "Rien de nouveau");
+    } catch (e) { studies.error = e.message; }
+    studies.busy = false;
+    renderTools();
+  }
+
+  /* Part de la période déjà parcourue par chaque équipe, de 2020 (gauche) à aujourd'hui (droite). */
+  function toolSpan(t) {
+    const day = (d) => Date.parse(`${d}T00:00:00Z`) / 864e5, now = Math.floor(Date.now() / 864e5), from = day(t.start), all = Math.max(1, now - from + 1);
+    const pct = (n) => Math.max(0, Math.min(100, n / all * 100));
+    if (t.state === "fini") return { claude: t.dayClaude ? pct(day(t.dayClaude) - from + 1) : 0, n8n: 100 - (t.dayClaude ? pct(day(t.dayClaude) - from + 1) : 0) };
+    return { claude: t.dayClaude ? pct(day(t.dayClaude) - from + 1) : 0, n8n: t.n8n && t.dayN8n ? pct(now - day(t.dayN8n)) : 0 };
+  }
+
+  function toolProgressHtml(t) {
+    const p = toolSpan(t), done = t.n8n + t.claude;
+    return `<div class="st-track" role="img" aria-label="${done} études traitées sur ${t.total}"><i class="st-claude" style="width:${p.claude.toFixed(2)}%"></i><i class="st-n8n" style="width:${p.n8n.toFixed(2)}%"></i></div>
+      <div class="st-ends"><span>${t.start.slice(0, 4)}</span><span>Aujourd'hui</span></div>`;
+  }
+
+  function renderTools() {
+    const box = document.getElementById("toolBox"), kept = readTools();
+    if (libTab !== "tools") return;
+    const tool = kept.tools.find(t => t.id === studies.tool);
+    const mine = new Map();
+    ArmStore.infos.forEach(i => { if (i.tool) mine.set(i.tool, [...(mine.get(i.tool) || []), i]); });
+    const get = `<button type="button" class="btn btn-primary" data-st-get ${studies.busy ? "disabled" : ""}>${studies.busy ? "Réception..." : "Recevoir les nouveaux savoirs"}</button>`;
+    const err = studies.error ? `<div class="alert-box err">${escapeHtml(studies.error)}</div>` : "";
+    if (!tool) {
+      const cur = kept.tools.find(t => t.state === "en_cours"), sum = (k) => kept.tools.reduce((a, t) => a + t[k], 0);
+      box.innerHTML = `<div class="row arm-head"><div><h2 class="page-title">Outils d'études</h2><p class="page-sub" style="margin:0;">Un site à la fois, jour par jour. ${kept.at ? `Dernière réception : ${frDay(kept.at.slice(0, 10))} à ${escapeHtml(kept.at.slice(11, 16))}.` : "Rien reçu pour l'instant."}</p></div>${get}</div>${err}
+        <div class="vz-grid">
+          <section class="card vz-panel st-team"><h3><i class="st-dot st-n8n"></i>Équipe n8n</h3><p class="card-desc">Travaille seule. Part d'aujourd'hui et remonte vers 2020.</p><strong class="st-big">${sum("n8n")}</strong><span class="card-desc">études traitées${cur?.n8n ? ` • rendue au ${frDay(cur.dayN8n)}` : ""}</span></section>
+          <section class="card vz-panel st-team"><h3><i class="st-dot st-claude"></i>Équipe Claude</h3><p class="card-desc">Travaille quand vous l'appelez. Part de 2020 et reprend ce que n8n a raté.</p><strong class="st-big">${sum("claude")}</strong><span class="card-desc">études traitées${cur?.dayClaude ? ` • rendue au ${frDay(cur.dayClaude)}` : ""}</span></section>
+        </div>
+        ${kept.tools.length ? `<div class="st-list">${kept.tools.map(t => `<button type="button" class="arm-card st-tool" data-tool="${escapeHtml(t.id)}">
+          <span class="st-head"><strong>${t.rank}. ${escapeHtml(t.name)}</strong><span class="badge ${TOOL_STATES[t.state][1]}">${TOOL_STATES[t.state][0]}</span></span>
+          <span>${escapeHtml(t.about)}</span>${t.state === "a_etudier" ? "" : toolProgressHtml(t)}
+          <span>${t.total ? `${t.n8n + t.claude} sur ${t.total.toLocaleString("fr-FR")} études` : "Nombre d'études à mesurer"}</span></button>`).join("")}</div>`
+        : `<div class="empty-state"><h3>Aucun outil reçu</h3><p class="card-desc">Appuyez sur « Recevoir les nouveaux savoirs » pour charger la liste.</p></div>`}`;
+      box.querySelectorAll("[data-tool]").forEach(b => { b.onclick = () => toolGo({ tool: b.dataset.tool }); });
+    } else {
+      const infos = mine.get(tool.id) || [], days = new Map();
+      infos.forEach(i => days.set(i.date, [...(days.get(i.date) || []), i]));
+      const list = [...days].filter(([d]) => !studies.day || d === studies.day).sort((a, b) => b[0].localeCompare(a[0]));
+      const n = (s) => infos.filter(i => i.status === s).length;
+      box.innerHTML = `<nav class="crumbs" aria-label="Où je suis"><button type="button" data-st-home>Outils</button><span aria-hidden="true">›</span><span aria-current="page">${escapeHtml(tool.name)}</span></nav>
+        <div class="row arm-head"><div><h2 class="page-title">${escapeHtml(tool.name)}</h2><p class="page-sub" style="margin:0;">${escapeHtml(tool.about)}</p></div>${get}</div>${err}
+        <dl class="arm-stats"><div><dt>Études traitées</dt><dd>${tool.n8n + tool.claude}/${tool.total}</dd></div><div><dt>Vérifiés</dt><dd>${n("verifie")}</dd></div><div><dt>À vérifier</dt><dd>${n("a_verifier")}</dd></div><div><dt>Rejetés</dt><dd>${n("rejete")}</dd></div></dl>
+        ${tool.state === "a_etudier" ? "" : `<div class="card">${toolProgressHtml(tool)}<p class="st-key"><span><i class="st-dot st-claude"></i>Claude${tool.dayClaude ? ` : fini jusqu'au ${frDay(tool.dayClaude)}` : ""}</span><span><i class="st-dot st-n8n"></i>n8n${tool.n8n ? ` : rendu au ${frDay(tool.dayN8n)}` : ""}</span></p></div>`}
+        ${tool.note ? `<p class="card-desc">${escapeHtml(tool.note)}</p>` : ""}
+        ${days.size > 1 ? `<div class="field"><label for="stDay">Jour</label><select id="stDay" class="select"><option value="">Tous les jours</option>${[...days].sort((a, b) => b[0].localeCompare(a[0])).map(([d, l]) => `<option value="${escapeHtml(d)}" ${d === studies.day ? "selected" : ""}>${frDay(d)} (${l.length})</option>`).join("")}</select></div>` : ""}
+        ${list.slice(0, studies.max).map(([d, l]) => `<h3 class="arm-sub">${frDay(d)}</h3>${l.sort((a, b) => b.value - a.value).map(i => `<details class="card st-info" data-know="${escapeHtml(i.id)}"><summary><strong>${escapeHtml(i.title)}</strong><span class="row">${statusBadge(i.status)}<span class="nowrap">${valueBar(i.value)}</span></span></summary>
+          <div class="msg-body">${renderMarkdownSafe(i.content) || "<p>Aucun détail.</p>"}</div>${figuresTable(i)}
+          ${i.review ? `<div class="alert-box warn"><strong>Le vérificateur :</strong> ${escapeHtml(i.review)}</div>` : ""}
+          <div class="card-desc"><strong>Étude d'origine :</strong> ${escapeHtml(i.study || "non précisée")}<div class="msg-body">${renderMarkdownSafe(i.sources.replace(/\n/g, "\n\n"))}</div></div>
+          <p class="card-desc">${escapeHtml([ArmStore.sectors.find(s => s.id === ArmStore.books.find(b => b.id === i.bookId)?.sectorId)?.name, INFO_KINDS[i.kind], i.city, `Fait par ${i.author}`].filter(Boolean).join(" • "))}</p>${infoActionsHtml(i)}</details>`).join("")}`).join("")
+          || `<div class="empty-state"><h3>Aucun savoir reçu</h3><p class="card-desc">${tool.state === "en_cours" ? "Les équipes y travaillent : recevez les nouveaux savoirs." : "Cet outil n'a pas encore commencé."}</p></div>`}
+        ${list.length > studies.max ? `<button type="button" class="btn" data-st-more>Afficher la suite</button>` : ""}`;
+      box.querySelector("[data-st-home]").onclick = () => toolGo({});
+      const day = document.getElementById("stDay"), more = box.querySelector("[data-st-more]");
+      if (day) day.onchange = () => { studies.day = day.value; renderTools(); };
+      if (more) more.onclick = () => { studies.max += 30; renderTools(); };
+      bindInfoActions(box);
+    }
+    box.querySelector("[data-st-get]").onclick = receiveStudies;
+  }
+
+  function toolGo(next) {
+    Object.assign(studies, { tool: "", day: "", max: 30, error: "" }, next);
+    renderTools();
+    document.querySelector("#view-library .scroll-area").scrollTop = 0;
+  }
+
+  let libTab = "cards";                                  // "cards" (fiches), "arm" (armoires) ou "tools" (outils d'études)
   const arm = { sectorId: "", shelf: "", bookId: "", part: 0, demo: "", q: "", kind: "", status: "", sort: "value", max: ARM_ROWS };
   const armOpen = new Set();
 
@@ -3837,6 +4006,7 @@
     document.querySelectorAll("[data-lib-panel]").forEach(p => { p.hidden = p.dataset.libPanel !== tab; });
     document.getElementById("btnNewCard").hidden = tab !== "cards";
     if (tab === "arm") renderArmoires();
+    else if (tab === "tools") renderTools();
     else renderLibrary();
   }
 
@@ -4381,12 +4551,18 @@
 
   function bindInfoActions(body) {
     const find = (id) => ArmStore.infos.find(x => x.id === id);
+    const redraw = () => {
+      if (libTab !== "tools") return renderArmoires();
+      const open = [...body.querySelectorAll("[data-know][open]")].map(d => d.dataset.know);
+      renderTools();
+      body.querySelectorAll("[data-know]").forEach(d => { d.open = open.includes(d.dataset.know); });
+    };
     body.querySelectorAll("[data-st]").forEach(b => {
-      b.onclick = async () => { await ArmStore.putMany("infos", [{ ...find(b.dataset.id), status: b.dataset.st }]); renderArmoires(); };
+      b.onclick = async () => { await ArmStore.putMany("infos", [{ ...find(b.dataset.id), status: b.dataset.st, touched: true }]); redraw(); };
     });
     body.querySelectorAll("[data-mod]").forEach(b => { b.onclick = () => openInfoEditor(find(b.dataset.mod)); });
     body.querySelectorAll("[data-rm]").forEach(b => {
-      b.onclick = () => armConfirm("Supprimer cette information ?", find(b.dataset.rm).title, async () => { await ArmStore.removeMany("infos", [b.dataset.rm]); renderArmoires(); });
+      b.onclick = () => armConfirm("Supprimer cette information ?", find(b.dataset.rm).title, async () => { await ArmStore.removeMany("infos", [b.dataset.rm]); redraw(); });
     });
   }
 
@@ -4498,15 +4674,16 @@
               await ArmStore.putMany("books", [b]);
             }
             await ArmStore.putMany("infos", [cleanInfo({
-              id: info?.id || uid("inf"), bookId: b.id, title: el("inTitle").value, content: el("inContent").value, section: b.shelf === "entreprises" ? el("inPart").value : "", data: b.shelf === "entreprises" && el("inPart").value ? el("inData").value : "", kind: el("inKind").value, status: el("inStatus").value,
-              value: el("inValue").value, date: el("inDate").value, city: el("inCity").value, sources: el("inSrc").value, author: info?.author || author, at: info?.at || nowMs()
+              id: info?.id || uid("inf"), bookId: b.id, title: el("inTitle").value, content: el("inContent").value, section: b.shelf === "entreprises" ? el("inPart").value : "", data: b.shelf !== "entreprises" ? info?.data : el("inPart").value ? el("inData").value : "", kind: el("inKind").value, status: el("inStatus").value,
+              value: el("inValue").value, date: el("inDate").value, city: el("inCity").value, sources: el("inSrc").value, author: info?.author || author, at: info?.at || nowMs(),
+              tool: info?.tool, study: info?.study, review: info?.review, touched: !!info?.tool
             })]);
             await logAudit("ARMOIRES", `Information ${info ? "modifiée" : "rangée"} dans « ${b.name} »`);
           });
           if (!done) return;
           closeModal();
           toast("Information rangée");
-          if (currentView === "library" && libTab === "arm") renderArmoires();
+          if (currentView === "library" && libTab !== "cards") setLibTab(libTab);
           StorageGuard.requestOnceAfterUserAction();
         }
       }]
@@ -5589,6 +5766,7 @@
               localStorage.removeItem(LS_LAST_BACKUP);
               localStorage.removeItem(LS_PERSIST_ASKED);
               localStorage.removeItem(LS_AUTOLOCK);
+              localStorage.removeItem(TOOL_KEY);
               location.reload();
             }
           }
