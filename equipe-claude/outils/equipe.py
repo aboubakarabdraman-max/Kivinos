@@ -2,6 +2,7 @@
   etat                      où en est le travail
   suite N                   affiche les N prochaines études sans fiche (ordre de dépôt)
   ajouter lot.json          contrôle puis ajoute un lot de fiches
+  refaire lot.json          contrôle puis remplace des fiches qui existent déjà
   attente [N]               fiches qui attendent l'agent contre
   paire cle [cle...]        étude d'origine + fiche, pour l'agent contre
   corriger contre.json      applique les corrections de l'agent contre (tout ou rien)
@@ -66,6 +67,16 @@ def main(a):
             if e: mal += 1; print(x["cle"], e)
         if mal: sys.exit("REFUSÉ : %d fiches à revoir" % mal)
         n = "%s_%s.json" % (min(x["jour"] for x in lot), lot[0]["cle"][4:]); ecrire(ICI + "/fiches/" + n, lot); print("ajouté", len(lot), n); main(["etat"])
+    elif a[0] == "refaire":
+        lot = json.load(open(a[1])); k = {d["docid"]: d for d in etudes()}; F = fichiers(); ou = {x["cle"]: x for l in F.values() for x in l}; mal = 0
+        for x in lot:
+            e = erreurs(x, k) + ([] if x["cle"] in ou else ["fiche absente"])
+            if e: mal += 1; print(x["cle"], e)
+        if mal: sys.exit("REFUSÉ : %d fiches à revoir" % mal)
+        neuf = {x["cle"]: x for x in lot}
+        for p, l in F.items():
+            if any(x["cle"] in neuf for x in l): ecrire(p, [neuf.get(x["cle"], x) for x in l])
+        print("refaites", len(lot)); main(["etat"])
     elif a[0] == "attente":
         l = [x["cle"] for x in fiches().values() if attend(x)]; print(len(l), " ".join(l[:int(a[1]) if len(a) > 1 else None]))
     elif a[0] == "paire":

@@ -46,3 +46,11 @@ La critique devient « Attaquée par l'agent contre : note X/10 avant correction
 - Ne rien écrire dans n8n. Ne rien publier, acheter ni envoyer ailleurs. Jamais de push sur `main`.
 - HAL est fini quand `equipe.py etat` montre 0 étude restante et 0 fiche en attente.
 - À la fin : reprendre les fiches de n8n (note moyenne d'environ 5/10), puis préparer leur arrivée dans KIVINOS avec l'accord de l'utilisateur.
+
+## Où en est le travail (30 décembre 2026)
+
+- Les 3 727 études ont une fiche. `equipe.py etat` montre 0 étude restante.
+- Les fiches de n8n dont l'étude a un résumé dans HAL ont été refaites par l'équipe Claude avec `equipe.py refaire` : 33 sur 40.
+- Les 7 fiches n8n qui restent portent sur des dépôts sans résumé. Elles s'appuient sur des pages web que l'équipe Claude n'a pas pu contrôler ici. Elles gardent leur statut.
+- Il reste l'attaque : plus de 3 600 fiches attendent l'agent contre. Elle demande l'accord clair de l'utilisateur avant de lancer le moindre agent.
+- Une fiche qui n'a pas été attaquée ne doit jamais être marquée comme attaquée.
