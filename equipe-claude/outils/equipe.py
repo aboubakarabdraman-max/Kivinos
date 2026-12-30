@@ -11,6 +11,16 @@ ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HAL = os.environ.get("HAL", "/tmp/claude-0/s/479101840575/scratchpad/hal.jsonl")
 CHAMPS = ["cle", "outil", "jour", "equipe", "titre", "contenu", "secteur", "nature", "statut", "interet", "critique", "etude", "source", "ville", "chiffres"]
 SECTEURS = ["Marché en général", "Technologie", "Agriculture et alimentation", "Industrie", "Commerce et distribution", "Tourisme", "Santé", "Éducation et formation", "Énergie et eau", "Finance", "Transport et logistique", "Immobilier et construction"]
+LETTRES = {"2": ["two", "deux"], "3": ["three", "trois"], "4": ["four", "quatre"], "5": ["five", "cinq"], "6": ["six"], "7": ["seven", "sept"], "8": ["eight", "huit"], "9": ["nine", "neuf"], "10": ["ten", "dix"], "12": ["twelve", "douze"], "14": ["fourteen", "quatorze"], "15": ["fifteen", "quinze"], "20": ["twenty", "vingt"], "30": ["thirty", "trente"], "35": ["thirtyfive", "trentecinq"], "40": ["forty", "quarante"], "50": ["fifty", "cinquante"]}
+U = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+D = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+def anglais(n):
+    """181 -> onehundredeightyone (sans espace, tiret ni « and »)"""
+    n = int(n)
+    if n < 20: return U[n]
+    if n < 100: return D[n // 10] + (U[n % 10] if n % 10 else "")
+    if n < 1000: return U[n // 100] + "hundred" + (anglais(n % 100) if n % 100 else "")
+    return "\0"
 def etudes(): return [json.loads(l) for l in open(HAL)]
 def fichiers(): return {p: json.load(open(p)) for p in sorted(glob.glob(ICI + "/fiches/*.json"))}
 def fiches(): return {x["cle"]: x for l in fichiers().values() for x in l}
@@ -37,8 +47,9 @@ def erreurs(x, connues):
     # Chaque nombre du champ chiffres doit exister dans le résumé ou le titre.
     if d:
         t = re.sub(r"[\s,.\u202f\u00a0]", "", " ".join(d["title_s"] + (d.get("abstract_s") or [])))
-        for n in re.findall(r"\d[\d\s.,\u202f\u00a0]*", "\n".join(l.split(" : ")[-1] for l in x["chiffres"].split("\n"))):
-            if re.sub(r"[\s,.\u202f\u00a0]", "", n) not in t: e.append("chiffre absent du résumé : " + n.strip())
+        for n in (m for l in x["chiffres"].split("\n") for m in re.findall(r"\d[\d .,\u202f\u00a0]*", l.split(" : ")[-1])):
+            v = re.sub(r"[\s,.\u202f\u00a0]", "", n)
+            if v not in t and not any(m in re.sub("-|and", "", t.lower()) for m in LETTRES.get(v, []) + ([anglais(v)] if v.isdigit() else [])): e.append("chiffre absent du résumé : " + n.strip())
     return e
 def main(a):
     if not a or a[0] == "etat":
