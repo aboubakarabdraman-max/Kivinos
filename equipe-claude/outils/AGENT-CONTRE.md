@@ -55,6 +55,12 @@ Huit lots d'attaque ont donné ces familles de fautes. Commence par elles.
    chose n'existait pas.
 9. **Un seul côté d'un désaccord** entre personnes nommées.
 10. **Un titre qui dit l'inverse du corps de la fiche.**
+11. **Un conseil, même raisonnable.** Une fiche rapporte une recherche : elle
+    ne dit pas d'aller aux urgences, de laver une plaie, de se laver les
+    mains ni d'en parler à son médecin. Quatre cas ont déjà été retirés. Le
+    fait utile se garde, mais à l'indicatif : « les travaux décrivent… », et
+    la conduite à tenir relève des autorités sanitaires. Une mise en garde
+    qui renvoie vers un professionnel au lieu de prescrire reste permise.
 
 ## Si tu proposes un champ `chiffres`
 
