@@ -91,3 +91,14 @@ contrôle de chaque fiche touchée avant écriture).
 
 Au 31 décembre : lots 1 à 3 appliqués, 180 adresses auditées, 335 fiches
 réparées. Restent les lots 4 à 13.
+
+## Reprise dans Claude Duet (31 décembre 2026)
+
+- L'utilisateur a demandé que le travail continue dans Claude Duet, et non plus
+  dans Claude Code. Lots Z, AA et AB faits là : 90 fiches attaquées, 66 corrigées.
+- L'API HAL y est fermée depuis le terminal : les résumés sont relevés par le
+  navigateur (`outils/AGENT-CONTRE-DUET.md`), puis `outils/mkhal.py` construit le
+  fichier HAL du lot.
+- `outils/pdf_fiches.py` refait le bilan et le PDF de toutes les fiches.
+- Au 31 décembre 11 h 40 : 866 fiches attaquées, 2 854 en attente. L'utilisateur
+  a demandé le PDF à ce stade ; la suite (lots AC et après) attend son accord.
