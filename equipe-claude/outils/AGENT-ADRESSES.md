@@ -71,3 +71,14 @@ d'introuvables, et les deux cas les plus graves.
   était la vraie : le lot 5 l'a retrouvée sous le même numéro. Quand tu
   conclus « fausse » sur une adresse très citée, dis dans `note` combien de
   recherches tu as faites et lesquelles.
+- **Certains sites refusent le robot du moteur de recherche** (lemonde.fr,
+  rfi.fr entre autres). Ne rien trouver chez eux n'est ni une confirmation ni
+  une infirmation : c'est une limite de l'outil. Classe l'adresse « reelle »
+  et dis-le dans `note`, plutôt que de faire retirer une adresse peut-être
+  vraie.
+- **Restreindre la recherche au domaine marche aussi pour PubMed, Springer et
+  les autres éditeurs**, pas seulement pour HAL et DUMAS. Deux adresses ont
+  failli être classées fausses faute de ce second passage.
+- **Vérifie que le document cité porte bien sur le lieu ou l'objet de la
+  fiche.** Un PDF réel sur un autre estuaire, cité comme « une étude sur le
+  même estuaire », est une adresse vraie pour un fait faux.
