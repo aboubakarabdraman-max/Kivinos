@@ -685,16 +685,16 @@
   "jour": "2023-03-20",
   "equipe": "Claude",
   "titre": "Démêler les espèces de gerbilles qui vivent près des cultures",
-  "contenu": "La thèse étudie des rongeurs gerbillinés capturés dans le nord du Maroc et dans les zones transformées par l'homme, en combinant morphologie et génétique : l'étude morphologique repose sur 18 mesures du corps et du crâne, la génétique sur un gène mitochondrial, et elle porte notamment sur une espèce considérée comme ravageur agricole potentiel (étude).\n\n## Pourquoi une fiche courte ?\nLe résumé s'arrête avant les résultats. Savoir quelle espèce s'approche des cultures conditionne pourtant toute lutte contre les dégâts.",
+  "contenu": "La thèse étudie des rongeurs gerbillinés capturés dans le nord du Maroc et dans les zones transformées par l'homme, en combinant morphologie et génétique : l'étude morphologique repose sur 18 mesures du corps et du crâne, la génétique sur un gène mitochondrial, et elle porte notamment sur une espèce considérée comme ravageur agricole potentiel, Gerbillus campestris (étude). La structuration géographique de six populations marocaines de cette espèce a produit une différenciation morphologique importante et des niveaux élevés de divergence génétique, qui permettent de les distinguer en quatre groupes ; trois autres espèces du même genre reçoivent ici leur première caractérisation génétique dans le pays ; et pour le complexe Meriones shawii/grandis, réservoir de la leishmaniose cutanée et grand ravageur agricole, la structuration géographique, la différenciation morphologique et la divergence génétique obtenues soutiennent l'existence de deux espèces distinctes (étude).\n\n## Pourquoi une fiche courte ?\nSavoir quelle espèce s'approche des cultures conditionne pourtant toute lutte contre les dégâts.",
   "secteur": "Agriculture et alimentation",
   "nature": "fait",
-  "statut": "a_verifier",
-  "interet": 4,
-  "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
+  "statut": "verifie",
+  "interet": 7,
+  "critique": "Attaquée par l'agent contre : note 3/10 avant correction. Les nombres six, quatre et deux sont écrits en lettres dans le résumé : ils ne peuvent pas aller dans chiffres. Seul 18, le nombre de mesures, y est en chiffres.",
   "etude": "Etude intégrative de rongeurs Gerbillinés des zones anthropisées du Maroc septentrional : approche morphométrique et moléculaire",
   "source": "https://hal.science/tel-04037253v1",
   "ville": "",
-  "chiffres": ""
+  "chiffres": "Mesures du corps et du crâne : 18"
  },
  {
   "cle": "hal:4039148",

@@ -243,16 +243,16 @@
   "jour": "2023-04-10",
   "equipe": "Claude",
   "titre": "La santé des patrons de petites entreprises pendant la crise",
-  "contenu": "L'étude cherche à mesurer l'effet de la pandémie sur l'état de santé des dirigeants de petites et moyennes entreprises marocaines, en partant de l'idée que la santé du dirigeant est le premier capital immatériel de l'entreprise : deux questionnaires ont été utilisés, l'un mesurant l'épuisement professionnel pendant la pandémie, l'autre la détresse liée à l'événement (étude).\n\n## Pourquoi une fiche courte ?\nLe résumé s'arrête avant les résultats et ne donne pas la taille de l'échantillon. Ce n'est pas un conseil médical : l'épuisement professionnel se traite avec un médecin.",
+  "contenu": "L'étude cherche à mesurer l'effet de la pandémie sur l'état de santé des dirigeants de petites et moyennes entreprises marocaines, en partant de l'idée que la santé du dirigeant est le premier capital immatériel de l'entreprise : deux questionnaires ont été utilisés, l'un mesurant l'épuisement professionnel pendant la pandémie, l'autre la détresse liée à l'événement (étude). Selon les résultats, les risques d'épuisement professionnel ont augmenté pendant la crise, l'échelle d'épuisement atteignant une moyenne de 26,55, dont 30 % de dirigeants très épuisés, et le score moyen de dépersonnalisation s'établissant à 11,6, ce que les auteurs lisent comme un épuisement léger chez 45 % des dirigeants (étude).\n\n## Pourquoi une fiche courte ?\nLe résumé ne donne pas la taille de l'échantillon, et les scores sont donnés sans intervalle ni groupe de comparaison. Ce n'est pas un conseil médical : l'épuisement professionnel se traite avec un médecin.",
   "secteur": "Finance",
   "nature": "fait",
-  "statut": "a_verifier",
-  "interet": 5,
-  "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
+  "statut": "verifie",
+  "interet": 6,
+  "critique": "Attaquée par l'agent contre : note 3/10 avant correction. La taille de l'échantillon manque bien, et les scores sont donnés sans intervalle ni groupe de comparaison : on ne sait pas ce qu'ils valaient avant la crise. La mise en garde de la fiche, qui renvoie au médecin sans rien prescrire, peut rester.",
   "etude": "The Impact of the Covid-19 Crisis on the Health Status of the Managers of Small and Medium Enterprises in Morocco",
   "source": "https://hal.science/hal-04063772v1",
   "ville": "",
-  "chiffres": ""
+  "chiffres": "Moyenne de l'échelle d'épuisement : 26,55\nDirigeants très épuisés (%) : 30\nScore moyen de dépersonnalisation : 11,6\nDirigeants en épuisement léger (%) : 45"
  },
  {
   "cle": "hal:4064404",

@@ -62,6 +62,26 @@ Huit lots d'attaque ont donné ces familles de fautes. Commence par elles.
     la conduite à tenir relève des autorités sanitaires. Une mise en garde
     qui renvoie vers un professionnel au lieu de prescrire reste permise.
 
+## La faute la plus fréquente, à chercher d'abord
+
+Une fiche qui **déclare absent un résultat que le résumé du dépôt donne
+pourtant** : « le résumé s'arrête avant les résultats », « sans donner les
+résultats », « rien d'utilisable localement ». Trente-quatre cas trouvés, dont
+vingt-trois sur les trente-cinq fiches d'un balayage ciblé. Le signe qui ne
+trompe pas : la fiche **réclame dans « Ce qui manque » un chiffre qui est dans
+le résumé qu'elle dit avoir lu**. Quand tu trouves ce cas, écris le résultat à
+sa place avec la marque (étude), retire la phrase qui le disait absent, retire
+la demande correspondante, et corrige le titre s'il reposait sur cette absence.
+
+Le piège inverse, tout aussi important : un **objectif annoncé** (« cette thèse
+a pour objectif de montrer… », « les données seront récoltées »), une
+**hypothèse de départ** (« nous partirons de l'hypothèse que ») et un résumé
+**tout entier au conditionnel** ne sont pas des résultats. Un résumé peut aussi
+parler de ses résultats sans jamais les dire, ou être matériellement coupé en
+plein mot. Là, la fiche a raison de dire qu'elle ne sait pas, et une fiche
+honnête sur son ignorance vaut mieux qu'une fiche qui invente un résultat. Ne
+force jamais une faute qui n'existe pas.
+
 ## Si tu proposes un champ `chiffres`
 
 - Chaque nombre doit se trouver **tel quel, en chiffres, dans le résumé du

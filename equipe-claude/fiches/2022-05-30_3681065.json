@@ -481,16 +481,16 @@
   "jour": "2022-06-27",
   "equipe": "Claude",
   "titre": "Qui accepte de payer en ligne, et pourquoi",
-  "contenu": "L'étude teste l'acceptation du paiement en ligne par la clientèle des banques marocaines pendant le Covid, à partir d'un questionnaire en ligne portant sur l'utilité perçue, la facilité d'utilisation, la sécurité et la confidentialité (étude).\n\n## Pourquoi une fiche courte ?\nLe résumé ne donne pas les résultats du test, et l'enquête en ligne ne touche que des personnes déjà connectées ; voir la fiche sur le paiement mobile (hal:3659117).",
+  "contenu": "L'étude teste l'acceptation du paiement en ligne par la clientèle des banques marocaines pendant le Covid, à partir d'un questionnaire en ligne portant sur l'utilité perçue, la facilité d'utilisation, la sécurité et la confidentialité : la collecte, de mai 2020 à mars 2021, a réuni 267 réponses, dont 201 questionnaires retenus après élimination des personnes n'ayant jamais payé en ligne et des réponses incomplètes, et l'étude indique que la crise sanitaire a réconcilié de nombreux consommateurs avec le paiement en ligne, tout en soulignant que la majorité de ceux dont la fréquence de paiement a augmenté pendant la crise et le confinement avaient déjà une bonne acceptation de ce moyen de paiement (étude).\n\n## Pourquoi une fiche courte ?\nL'enquête en ligne ne touche que des personnes déjà connectées ; voir la fiche sur le paiement mobile (hal:3659117).",
   "secteur": "Technologie",
   "nature": "fait",
-  "statut": "a_verifier",
-  "interet": 4,
-  "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
+  "statut": "verifie",
+  "interet": 6,
+  "critique": "Attaquée par l'agent contre : note 3/10 avant correction. Le résumé ne dit pas lesquelles des variables testées ressortent dans la régression ; seule la conclusion générale est donnée.",
   "etude": "L'utilisation du paiement en ligne au Maroc à l'heure de la COVID19 : Une analyse du modèle TAM par la régression logistique",
   "source": "https://shs.hal.science/halshs-03705130v1",
   "ville": "",
-  "chiffres": ""
+  "chiffres": "Réponses collectées : 267\nQuestionnaires retenus : 201"
  },
  {
   "cle": "hal:3702248",
@@ -634,16 +634,16 @@
   "jour": "2022-07-03",
   "equipe": "Claude",
   "titre": "Chercher l'eau dans le calcaire du Moyen Atlas",
-  "contenu": "La communication rappelle que le Moyen Atlas, château d'eau du Maroc, repose largement sur un substrat calcaire, ce qui entraîne une redistribution de l'eau vers des aquifères karstiques, et que les auteurs étudient cette redistribution à partir des sources en amont du Sebou (étude).\n\n## Pourquoi une fiche courte ?\nLe résumé s'arrête avant les résultats ; deux fiches voisines traitent de la réserve souterraine du Moyen Atlas (hal:3611129) et de la fissuration karstique des Doukkala (hal:3414724).",
+  "contenu": "La communication rappelle que le Moyen Atlas, château d'eau du Maroc, repose largement sur un substrat calcaire, ce qui entraîne une redistribution de l'eau vers des aquifères karstiques, et que les auteurs étudient cette redistribution à partir de bilans hydrologiques calculés sur les données de 5 stations de jaugeage : il apparaît que 30 % de la pluie infiltrée dans le bassin du haut Sebou est transférée hors du bassin, 25 % vers l'Oum Er Rbia et 5 % vers la plaine du Saïs ; les auteurs font par ailleurs l'hypothèse que le groupe de sources situé à l'extrême aval du bassin, qui fournit un tiers du débit du Sebou à sa sortie du Moyen Atlas, est alimenté par l'infiltration dans les sous-bassins amont de la rive droite (étude).\n\n## Pourquoi une fiche courte ?\nDeux fiches voisines traitent de la réserve souterraine du Moyen Atlas (hal:3611129) et de la fissuration karstique des Doukkala (hal:3414724).",
   "secteur": "Énergie et eau",
   "nature": "fait",
-  "statut": "a_verifier",
-  "interet": 3,
-  "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
+  "statut": "verifie",
+  "interet": 7,
+  "critique": "Attaquée par l'agent contre : note 3/10 avant correction. La dernière phrase du résumé est une hypothèse explicite des auteurs sur l'alimentation du groupe de sources aval : la correction la rapporte comme telle, et non comme un résultat.",
   "etude": "Exploration of Karst Groundwater and Surface Water in Central Middle Atlas, Morocco",
   "source": "https://hal.univ-lorraine.fr/hal-03712451v1",
   "ville": "",
-  "chiffres": ""
+  "chiffres": "Stations de jaugeage : 5\nPluie infiltrée transférée hors du bassin (%) : 30\nTransfert vers l'Oum Er Rbia (%) : 25\nTransfert vers la plaine du Saïs (%) : 5"
  },
  {
   "cle": "hal:3715234",

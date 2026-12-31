@@ -158,16 +158,16 @@
   "jour": "2024-05-20",
   "equipe": "Claude",
   "titre": "Un logiciel de gestion intégré pour une entreprise dirigée à l'intuition",
-  "contenu": "La thèse part du constat que la mise en place d'un progiciel de gestion intégré et d'un service de contrôle de gestion est devenue primordiale dans les grandes organisations, parce qu'elle facilite la décision, supprime les cloisonnements et donne aux dirigeants une vision précise des flux d'informations, mais que les petites et moyennes entreprises en croissance nécessitent des approches de gestion distinctes : elles doivent s'adapter à des variables liées à leur situation, stratégie, technologie, structure, culture et environnement, d'autant qu'elles se caractérisent par la vision, les ambitions et les motivations du dirigeant, lequel se fie à son intuition et à son jugement et refuse de déléguer ou de recourir à un système de contrôle de gestion (étude).\n\n## Pourquoi une fiche courte ?\nLe résumé s'arrête avant les résultats. La phrase décisive est pourtant celle sur le dirigeant qui refuse de déléguer : c'est un obstacle humain, qu'aucun logiciel ne lève. Voir la fiche hal:4563306.",
+  "contenu": "La thèse part du constat que la mise en place d'un progiciel de gestion intégré et d'un service de contrôle de gestion est devenue primordiale dans les grandes organisations, parce qu'elle facilite la décision, supprime les cloisonnements et donne aux dirigeants une vision précise des flux d'informations, mais que les petites et moyennes entreprises en croissance nécessitent des approches de gestion distinctes : elles doivent s'adapter à des variables liées à leur situation, stratégie, technologie, structure, culture et environnement, d'autant qu'elles se caractérisent par la vision, les ambitions et les motivations du dirigeant, lequel se fie à son intuition et à son jugement et refuse de déléguer ou de recourir à un système de contrôle de gestion (étude). L'enquête porte sur 120 petites et moyennes entreprises de la région de Casablanca-Settat, et selon les auteurs ses résultats indiquent que les dirigeants ont besoin d'investir dans un progiciel de gestion intégré et d'installer un contrôle de gestion pour améliorer une performance qui est associée à la bonne tenue de ces outils (étude).\n\n## Pourquoi une fiche courte ?\nLe résultat tient en une phrase, et c'est une association, non un effet mesuré. La phrase décisive est pourtant celle sur le dirigeant qui refuse de déléguer : c'est un obstacle humain, qu'aucun logiciel ne lève. Voir la fiche hal:4563306.",
   "secteur": "Finance",
   "nature": "fait",
-  "statut": "a_verifier",
+  "statut": "verifie",
   "interet": 5,
-  "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
+  "critique": "Attaquée par l'agent contre : note 4/10 avant correction. Ce résultat est une association mesurée par questionnaire, pas un effet démontré, et il est écrit dans le résumé sous une forme proche d'une recommandation ; la correction le rapporte comme énoncé par les auteurs.",
   "etude": "L'intérêt de l'ERP et du contrôle de gestion pour les PME Marocaines dans un contexte de compétitivité réactive : le cas de la région Casablanca Settat",
   "source": "https://hal.science/tel-04580451v1",
   "ville": "Casablanca",
-  "chiffres": ""
+  "chiffres": "PME interrogées : 120"
  },
  {
   "cle": "hal:4580737",

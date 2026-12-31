@@ -260,16 +260,16 @@
   "jour": "2023-06-27",
   "equipe": "Claude",
   "titre": "La même perte de sol, mesurée avec deux équations",
-  "contenu": "Le travail quantifie les pertes de sol des sous-bassins du Bouregreg au moyen de deux équations empiriques universelles intégrées dans un système d'information géographique, à partir des couches d'information des principaux facteurs du processus d'érosion — climat, relief, sol, usage des terres : les auteurs rappellent que l'un des effets les plus négatifs de l'érosion hydrique est l'accumulation de sédiments dans les retenues de barrage, qui réduit leur capacité de stockage, et que l'envasement du barrage proche de l'embouchure est estimé, financièrement, à plusieurs millions de dirhams par an (étude).\n\n## Pourquoi une fiche courte ?\nMême bassin et même approche que la fiche hal:4134519, qui donne les chiffres. Le résumé s'arrête avant les résultats.",
+  "contenu": "Le travail quantifie les pertes de sol des sous-bassins du Bouregreg au moyen de deux équations empiriques universelles intégrées dans un système d'information géographique, à partir des couches d'information des principaux facteurs du processus d'érosion — climat, relief, sol, usage des terres : les auteurs rappellent que l'un des effets les plus négatifs de l'érosion hydrique est l'accumulation de sédiments dans les retenues de barrage, qui réduit leur capacité de stockage, et que l'envasement du barrage proche de l'embouchure est estimé, financièrement, à plusieurs millions de dirhams par an ; les deux équations donnent des pertes de sol moyennes estimées à 0,94 tonne par hectare et par an pour la première et 1,07 pour la seconde, valeurs assez proches de celles des travaux antérieurs, et la répartition des classes d'érosion fait ressortir l'effet combiné du couvert végétal et du relief sur la variabilité des taux d'érosion (étude).\n\n## Pourquoi une fiche courte ?\nMême bassin et même approche que la fiche hal:4134519. Les deux équations donnent des valeurs proches, ce qui ne prouve pas qu'elles soient justes : aucune mesure de terrain ne vient les contrôler.",
   "secteur": "Énergie et eau",
   "nature": "fait",
-  "statut": "a_verifier",
-  "interet": 5,
-  "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
+  "statut": "verifie",
+  "interet": 6,
+  "critique": "Attaquée par l'agent contre : note 3/10 avant correction. Ces valeurs sortent d'équations empiriques, non de mesures de terrain ; la comparaison avec les travaux antérieurs est le seul contrôle évoqué.",
   "etude": "Quantification of water erosion using USLE and RUSLE methods: Application to the Bouregreg sub-watersheds, Morocco",
   "source": "https://hal.science/hal-04142332v1",
   "ville": "Rabat",
-  "chiffres": ""
+  "chiffres": "Perte de sol moyenne, méthode USLE (t/ha/an) : 0,94\nPerte de sol moyenne, méthode RUSLE (t/ha/an) : 1,07"
  },
  {
   "cle": "hal:4144965",
