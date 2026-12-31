@@ -49,3 +49,25 @@ par adresse reçue, dans l'ordre, sans en oublier.
 
 Finis par un rapport de 4 lignes : combien de réelles, de fausses,
 d'introuvables, et les deux cas les plus graves.
+
+## Appris dans les lots 1 à 5
+
+- **Cherche le numéro, pas le titre.** Le motif de fabrication le plus
+  fréquent garde le bon numéro d'article et réécrit la date et le titre.
+- **Une page réelle qui ne porte pas le fait de la fiche est un mauvais
+  remplacement.** Lis la fiche avant de choisir. Si aucune page ne porte le
+  fait, mets « introuvable » : c'est plus honnête qu'une page voisine.
+- **Ne touche jamais à l'adresse du dépôt HAL de la fiche** (hal.science,
+  theses.hal.science, dumas, shs.hal.science, hal d'une université). Elle
+  vient du moissonnage HAL, jamais d'une reconstruction. Même invisible en
+  recherche, elle reste « reelle ».
+- **Les identifiants opaques sortent mal en recherche.** Avant de conclure
+  « introuvable », refais une recherche par thème, et pour HAL ou DUMAS
+  restreins la recherche au domaine : la page remonte aussitôt.
+- **Chez Hespress, la forme `numéro-numéro.html` est une vraie forme.** Le
+  même article existe aussi en `numéro-titre.html`. Ce n'est pas un signe de
+  fabrication.
+- **Un seul agent ne suffit pas.** Dans le lot 1, une adresse jugée fausse
+  était la vraie : le lot 5 l'a retrouvée sous le même numéro. Quand tu
+  conclus « fausse » sur une adresse très citée, dis dans `note` combien de
+  recherches tu as faites et lesquelles.
