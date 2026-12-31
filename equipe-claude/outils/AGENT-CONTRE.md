@@ -56,6 +56,14 @@ Huit lots d'attaque ont donné ces familles de fautes. Commence par elles.
 9. **Un seul côté d'un désaccord** entre personnes nommées.
 10. **Un titre qui dit l'inverse du corps de la fiche.**
 
+## Si tu proposes un champ `chiffres`
+
+- Chaque nombre doit se trouver **tel quel, en chiffres, dans le résumé du
+  dépôt**. Un nombre tiré du texte complet, d'un article web ou de ton propre
+  calcul fait refuser tout le lot.
+- Les nombres s'écrivent à la française : 77 et non « seventy-seven »,
+  28 687 et non « 28,687 », qui se lit comme un décimal en français.
+
 ## Ce que tu ne fais pas
 
 - Tu ne modifies aucun fichier du dépôt, surtout pas `fiches/`.
