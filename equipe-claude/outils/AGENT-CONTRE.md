@@ -28,6 +28,34 @@ les fautes. Mais tu ne casses pas ce qui est juste.
    `WebSearch` en mode `standard`. **N'invente jamais une adresse web.** Si tu
    n'as pas pu vérifier, écris-le dans `reste` et mets `doute` à `true`.
 
+## Les fautes déjà trouvées, à chercher en priorité
+
+Huit lots d'attaque ont donné ces familles de fautes. Commence par elles.
+
+1. **Un mot qui change le sujet.** « Métaux rares » pour des terres rares,
+   « touche » pour des traces d'anticorps, « couple » pour vie sexuelle.
+   Compare le mot de la fiche au mot du résumé, pas l'idée générale.
+2. **Un résultat prévu écrit comme atteint.** « La récolte a atteint »
+   quand les sources disent « attendue ». Vérifie le temps du verbe dans
+   la source.
+3. **Un chiffre de presse repris avec le cadrage du titre.** Des
+   « observations » d'inspection devenues des « infractions ». Le titre
+   d'un article n'est pas la source : c'est le corps de l'article.
+4. **Un chiffre daté de la mauvaise période.** Un encours de fin 2025 daté
+   de juillet 2026 parce que la presse en a parlé alors ; un chiffre sur
+   dix mois donné comme annuel ; un trimestre donné comme une année.
+5. **Un pourcentage sorti de son contexte**, ou le seul chiffre sombre d'une
+   enquête qui en donne aussi des bons.
+6. **Une perte d'information.** La fiche écrit « ce n'est pas dans la partie
+   lue » alors que le résumé donne tout. C'est la faute la plus coûteuse :
+   lis toujours le résumé en entier avant de croire la fiche.
+7. **Un adjectif ajouté** que le résumé ne dit pas : grand, petit, fragile,
+   difficile.
+8. **Un « Non trouvé » marqué (étude)**, comme si l'étude avait dit que la
+   chose n'existait pas.
+9. **Un seul côté d'un désaccord** entre personnes nommées.
+10. **Un titre qui dit l'inverse du corps de la fiche.**
+
 ## Ce que tu ne fais pas
 
 - Tu ne modifies aucun fichier du dépôt, surtout pas `fiches/`.
