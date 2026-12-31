@@ -55,3 +55,39 @@ La critique devient « Attaquée par l'agent contre : note X/10 avant correction
 - L'attaque a repris le 30 décembre 2026, après l'accord clair de l'utilisateur. 3 661 fiches attendaient.
 - Les consignes de l'agent contre sont dans `outils/AGENT-CONTRE.md`. Paquets de 30 fiches, trois agents à la fois, un fichier `contre-X.json` par agent, appliqué avec `equipe.py corriger` après relecture.
 - Une fiche qui n'a pas été attaquée ne doit jamais être marquée comme attaquée.
+
+## Le défaut des adresses web (31 décembre 2026)
+
+Le plus gros défaut trouvé jusqu'ici ne vient pas des études : il vient des
+sources web ajoutées dans « Ce qui a changé depuis ». Beaucoup d'adresses ont
+été reconstruites de mémoire et n'existent pas. Le fait, lui, est souvent
+juste.
+
+Le corpus citait 752 adresses non HAL pour 1 649 citations. Les motifs de
+fabrication, par ordre de fréquence :
+
+1. Bon numéro d'article, titre et fin d'adresse réécrits. C'est le plus
+   courant. Pour vérifier, on cherche le numéro, pas le titre.
+2. Un même numéro décliné en deux ou six adresses différentes dans le dépôt.
+   Au plus une est bonne.
+3. Identifiant muté d'un caractère (le360).
+4. Rubrique inventée (`/societe/` à la place de `/enseignement/`).
+
+Deux règles tirées de là :
+
+- **Une page réelle qui ne porte pas le fait annoncé ne vaut pas mieux qu'une
+  adresse fausse.** On lit la fiche avant de choisir un remplacement, et on
+  met « introuvable » plutôt qu'une page voisine.
+- **On relit les agents.** Un agent a conclu qu'un chiffre était fabriqué
+  parce que l'adresse disait « 197 millions » : le vrai chiffre est
+  19,7 millions, et il existe. Un autre a cru fausse une adresse que la
+  recherche a retrouvée plus tard. Chaque verdict grave est revérifié avant
+  d'être appliqué.
+
+Outils : `outils/AGENT-ADRESSES.md` est la consigne des agents d'audit,
+`outils/adresses.py` applique leurs fichiers `url-NN.json` (remplacement
+global, retrait des introuvables, dédoublonnage des lignes de source,
+contrôle de chaque fiche touchée avant écriture).
+
+Au 31 décembre : lots 1 à 3 appliqués, 180 adresses auditées, 335 fiches
+réparées. Restent les lots 4 à 13.
