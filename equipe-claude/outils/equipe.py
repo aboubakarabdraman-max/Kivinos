@@ -3,6 +3,7 @@
   suite N                   affiche les N prochaines études sans fiche (ordre de dépôt)
   ajouter lot.json          contrôle puis ajoute un lot de fiches
   refaire lot.json          contrôle puis remplace des fiches qui existent déjà
+  verifier                  repasse le contrôle automatique sur toutes les fiches
   attente [N]               fiches qui attendent l'agent contre
   paire cle [cle...]        étude d'origine + fiche, pour l'agent contre
   corriger contre.json      applique les corrections de l'agent contre (tout ou rien)
@@ -77,6 +78,12 @@ def main(a):
         for p, l in F.items():
             if any(x["cle"] in neuf for x in l): ecrire(p, [neuf.get(x["cle"], x) for x in l])
         print("refaites", len(lot)); main(["etat"])
+    elif a[0] == "verifier":
+        k = {d["docid"]: d for d in etudes()}; n = 0
+        for x in fiches().values():
+            e = erreurs(x, k)
+            if e: n += 1; print(x["cle"], x["equipe"], e)
+        print("%d fiche(s) en faute" % n)
     elif a[0] == "attente":
         l = [x["cle"] for x in fiches().values() if attend(x)]; print(len(l), " ".join(l[:int(a[1]) if len(a) > 1 else None]))
     elif a[0] == "paire":
