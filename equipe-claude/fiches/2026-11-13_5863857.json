@@ -29,7 +29,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : recherche qui retourne la question du soin vers celles qui le donnent, avec une enquête de terrain dans trois associations : le lien posé est direct et peu étudié.",
   "etude": "Mieux prendre soin des travailleuses du Care grâce à la professionnalisation : le rôle clé de l’ESS au Maroc",
-  "source": "https://hal.science/hal-05864243v1\nhttps://medias24.com/2024/05/06/lemploi-informel-represente-331-de-lemploi-total-et-95-du-pib-1683373/",
+  "source": "https://hal.science/hal-05864243v1\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
   "ville": "",
   "chiffres": "Associations enquêtées : 3"
  },
@@ -165,7 +165,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : première expérience documentée d'une chirurgie en ambulatoire dans le pays, avec le taux de sortie le jour même et les raisons des échecs : des chiffres directement utiles à l'organisation des soins.",
   "etude": "Ambulatory Anaesthesia for Laparoscopic Cholecystectomy: Protocol, Results, and Lessons from the First Moroccan Experience",
-  "source": "https://hal.science/hal-05867757v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05867757v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Marrakech",
   "chiffres": "Patients programmés : 55\nOpérations totales : 122\nAnnée : 2018\nDistance maximale (km) : 100\nRachianesthésies tentées : 11\nSorties le jour même : 52\nTaux (%) : 94.55"
  },
@@ -743,7 +743,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : modèle actuariel de cohorte jusqu'en 2070, calibré sur les comptes réels, qui chiffre ce qu'un dirham cotisé achète de droits : un résultat contre-intuitif et documenté.",
   "etude": "When Formalization Costs More Than It Pays: Threshold Accrual and the Actuarial Price of Extending Pension Coverage in Morocco",
-  "source": "https://hal.science/hal-05876159v1\nhttps://medias24.com/2024/05/06/lemploi-informel-represente-331-de-lemploi-total-et-95-du-pib-1683373/",
+  "source": "https://hal.science/hal-05876159v1\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
   "ville": "",
   "chiffres": "Taux de remplacement (%) : 50\nJours requis : 3,240\nAnnée de la loi : 2025\nSeuil de la pension proportionnelle (jours) : 1,320\nAnnée de base : 2024\nHorizon : 2070\nRendement court (%) : 40.5\nRendement après trente ans (%) : 19.6\nRéférence d'autofinancement (%) : 4.6\nÉpuisement sans réforme : 2036\nAvec réforme : 2038\nDéficit technique initial (%) : 0.94\nAprès réforme : 1.14"
  },

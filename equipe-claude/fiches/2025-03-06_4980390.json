@@ -165,7 +165,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : modèles de bâtiments représentatifs soumis à deux scénarios de séisme : l'étude va jusqu'à mettre en doute le code national de construction.",
   "etude": "Urban Seismic Risk Assessment and Damage Estimation: Case of Rif Buildings (North of Morocco)",
-  "source": "https://hal.science/hal-04082657v1\nhttps://medias24.com/2026/05/13/seisme-dal-haouz-plus-de-54-000-logements-acheves-1639517/\nhttps://lematin.ma/societe/reconstruction-post-seisme-le-beton-prefere-a-la-terre/354109",
+  "source": "https://hal.science/hal-04082657v1\nhttps://medias24.com/2026/03/18/seisme-dal-haouz-54-425-logements-acheves-et-72-milliards-de-dirhams-daides-verses-1645309/\nhttps://lematin.ma/societe/reconstruction-post-seisme-le-beton-prefere-a-la-terre/354109",
   "ville": "Al Hoceïma",
   "chiffres": "Modèles de bâtiments : 36"
  },
@@ -505,7 +505,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse de survie sur trois cent quarante-trois patients d'un hôpital universitaire, avec méthode interprétable : elle donne des taux à un, deux et trois ans.",
   "etude": "Risk factors affecting patients survival with colorectal cancer in Morocco: survival analysis using an interpretable machine learning approach",
-  "source": "https://inserm.hal.science/inserm-04999005v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://inserm.hal.science/inserm-04999005v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "Fès",
   "chiffres": "Patients suivis : 343\nSurvie à 1 an (%) : 87\nÀ 2 ans (%) : 77\nÀ 3 ans (%) : 60"
  },
@@ -539,7 +539,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : trente-huit entretiens croisant utilisatrices, prescripteurs, décideurs et associations : les quatre points de vue sur un même obstacle.",
   "etude": "Barriers to Oral PrEP: A Qualitative Study of Female Sex Workers, PrEP Prescribers, Policymakers, and Community Advocates in Morocco",
-  "source": "https://inserm.hal.science/inserm-04999113v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://inserm.hal.science/inserm-04999113v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": "Année d'introduction : 2017\nEntretiens réalisés : 38"
  },
@@ -624,7 +624,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : séquençage complet de l'exome dans six familles, confirmé par une seconde méthode : il montre que la surdité n'a pas une cause unique.",
   "etude": "Genetic heterogeneity in GJB2, COL4A3, ATP6V1B1 and EDNRB variants detected among hearing impaired families in Morocco",
-  "source": "https://pasteur.hal.science/pasteur-03985530v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://pasteur.hal.science/pasteur-03985530v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": "Part des troubles d'origine héréditaire (%) : 70"
  },
@@ -641,7 +641,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête qui suit les personnes dans deux lieux précis, l'espace public et les centres de santé : elle décrit des gestes concrets plutôt que des opinions générales.",
   "etude": "Interactions et transactions identitaires d'immigrés noirs dans l'espace public et les centres de santé au Maroc",
-  "source": "https://hal.science/hal-05001054v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://hal.science/hal-05001054v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": ""
  },

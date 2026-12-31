@@ -301,7 +301,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : modèle économétrique sur une série longue, qui cherche les causes macroéconomiques de l'informel plutôt que d'en décrire l'ampleur : la question est mieux posée que d'habitude.",
   "etude": "Analyse économétrique des déterminants macroéconomiques de l'économie informelle au Maroc sur la période 1993–2020.",
-  "source": "https://hal.science/hal-05517999v1\nhttps://medias24.com/2025/05/28/informel-331-de-lemploi-non-agricole-et-95-du-pib-1683373/",
+  "source": "https://hal.science/hal-05517999v1\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
   "ville": "",
   "chiffres": "Début de la période : 1993\nFin : 2020"
  },
@@ -318,7 +318,7 @@
   "interet": 6,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "L'accès aux soins. Cas du Maroc et du Sénégal",
-  "source": "https://shs.hal.science/halshs-05518002v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://shs.hal.science/halshs-05518002v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "",
   "chiffres": ""
  },
@@ -505,7 +505,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse documentaire de 43 sources sur une réforme en cours, dans une région pilote très contrastée : elle décrit un changement d'organisation que peu de travaux documentent.",
   "etude": "Territorial Health Groups in Morocco: A Reform Lever for Performant and Integrated Health System Governance",
-  "source": "https://hal.science/hal-05525588v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05525588v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Tanger",
   "chiffres": "Sources analysées : 43"
  },
@@ -607,7 +607,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : test de segmentation fondé sur la distribution des salaires, qui aboutit à un découpage en trois et non en deux : le segment informel rémunérateur change la lecture habituelle.",
   "etude": "Distribution des salaires et segmentation du salariat marocain : l’emploi informel, choix ou contrainte ?",
-  "source": "https://hal.science/hal-05530089v1\nhttps://medias24.com/2025/05/28/informel-331-de-lemploi-non-agricole-et-95-du-pib-1683373/",
+  "source": "https://hal.science/hal-05530089v1\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
   "ville": "",
   "chiffres": ""
  },
@@ -709,7 +709,7 @@
   "interet": 7,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "Le management de l'écosystème de santé au Maroc : vers une gouvernance territoriale intégrée",
-  "source": "https://hal.science/hal-05531867v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-exclus-de-la-couverture-medicale.html",
+  "source": "https://hal.science/hal-05531867v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-exclus-de-la-couverture-medicale.html",
   "ville": "",
   "chiffres": ""
  },
@@ -743,7 +743,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude multicentrique cas-témoins sur 1400 cas et 1400 témoins appariés, avec une relation dose-réponse chiffrée : l'effectif et la méthode en font une référence régionale.",
   "etude": "Association Between Physical Activity, Sedentary Behavior and Breast Cancer Risk Among Moroccan Women: A Multicenter Case–Control Study",
-  "source": "https://hal.science/hal-05502961v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05502961v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "",
   "chiffres": "Début de l'étude : 2019\nFin : 2023\nCas inclus : 1400\nTémoins : 1400\nIntervalle de confiance (%) : 95\nRapport de cotes du quartile le plus actif : 0.37"
  }

@@ -369,7 +369,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : série rétrospective de trois cents cas sur sept ans avec examens standardisés : la durée et le nombre donnent un profil solide.",
   "etude": "Ischemic Stroke: Epidemiological and Etiological Profile of Patients Admitted to the Mohamed VI University Hospital of Marrakech, Morocco",
-  "source": "https://hal.science/hal-05083253v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05083253v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Marrakech",
   "chiffres": "Durée de l'étude (années) : 7\nDébut : 2017\nFin : 2024"
  },
@@ -471,7 +471,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : traduction par un traducteur et un soignant bilingue, puis validation auprès de patients : les deux étapes sont nécessaires et souvent sautées.",
   "etude": "Adapting the Kansas City Cardiomyopathy Questionnaire (KCCQ-12) for Moroccan Arabic Speakers: A Study on Translation, Cultural Relevance and Validation in Heart Failure Patients",
-  "source": "https://hal.science/hal-05084119v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05084119v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "",
   "chiffres": "Questions, fonction physique : 3\nFréquence des symptômes : 4\nQualité de vie : 2\nLimitations sociales : 3\nScore minimal : 0\nMaximal : 100"
  },
@@ -556,7 +556,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : modèle bayésien appliqué aux données du recensement, avec correction d'un biais classique : l'ampleur de l'effet mesuré est frappante.",
   "etude": "Handicap social et troubles mnésiques chez les plus de 60 ans au Maroc : une analyse bayésienne",
-  "source": "https://hal.science/hal-05085770v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://hal.science/hal-05085770v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": "Âge minimal (ans) : 60\nAnnée du recensement : 2014\nHausse liée au score social (%) : 312\nEffet de l'illettrisme (%) : 61\nEffet du niveau d'études (%) : 6,3"
  },

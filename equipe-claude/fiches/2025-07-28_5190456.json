@@ -12,7 +12,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête de terrain auprès de 217 commerçants informels, population très difficile à atteindre : le chiffre obtenu n'existe dans aucune statistique officielle.",
   "etude": "Essai d'évaluation des conséquences de la crise pandémique sur le secteur informel au Maroc : Cas du secteur commercial dans la ville de Casablanca",
-  "source": "https://hal.science/hal-05190456v1\nhttps://medias24.com/2025/05/28/informel-331-de-lemploi-non-agricole-et-95-du-pib-1683373/",
+  "source": "https://hal.science/hal-05190456v1\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
   "ville": "Casablanca",
   "chiffres": "Commerçants interrogés : 217\nBaisse de revenu (%) : 40"
  },
@@ -63,7 +63,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : relevé de 4717 tests avec trois marqueurs distincts : l'effectif et la distinction entre infection actuelle et contact ancien rendent le résultat interprétable.",
   "etude": "Serological Profile of Hepatitis B Virus at Ibn Rochd University Hospital Center (Casablanca, Morocco)",
-  "source": "https://hal.science/hal-05193036v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://hal.science/hal-05193036v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "Casablanca",
   "chiffres": "Tests recueillis : 4717\nFemmes : 2487\nHommes : 2230\nPorteurs de l'antigène : 846"
  },
@@ -131,7 +131,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude sur treize ans portant sur 3412 patients, avec comparaison entre âgés et plus jeunes : l'effectif et la durée en font une référence pour le pays.",
   "etude": "Features of Congestive Heart Failure in Moroccan Elderly Patients",
-  "source": "https://hal.science/hal-05195894v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05195894v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Casablanca",
   "chiffres": "Durée de l'étude (années) : 13\nDébut : 2006\nFin : 2019\nPatients : 3412\nPersonnes âgées : 1701\nSeuil d'âge : 65"
  },
@@ -199,7 +199,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : relevé complet des hypertendus de plus de soixante ans d'un service sur deux ans, avec le taux d'atteinte de l'objectif tensionnel : c'est l'indicateur qui compte vraiment.",
   "etude": "Epidemiological, Clinical and Therapeutic Characteristics of Arterial Hypertension in the Elderly in A Moroccan Population",
-  "source": "https://hal.science/hal-05198078v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05198078v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Casablanca",
   "chiffres": "Durée de l'étude (années) : 2\nÂge minimal inclus : 60\nPatients retenus : 134\nHypertendus suivis : 226\nFemmes : 107\nHommes : 27\nÂge maximal : 87"
  },
@@ -658,7 +658,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude qui interroge les soignants eux-mêmes sur les causes du sous-signalement, avec un taux de dépistage chiffré : elle cherche la cause là où elle agit.",
   "etude": "Constraints and Challenges of Local Operationalization of the National Leishmaniasis Control Program by Health Professionals: A Pioneer Study in Morocco",
-  "source": "https://hal.science/hal-05213859v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://hal.science/hal-05213859v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": "Objectif d'élimination : 2030\nTaux de dépistage (%) : 35"
  },

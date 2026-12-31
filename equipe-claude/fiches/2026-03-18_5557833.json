@@ -165,7 +165,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude rétrospective sur dix ans dans un service hospitalier, portant sur une tranche d'âge inhabituelle pour cette maladie : les données locales manquaient entièrement.",
   "etude": "Early-Onset Gastric Cancer in Casablanca, Morocco: A 10-Year Epidemiological and Etiological Retrospective Study",
-  "source": "https://hal.science/hal-05565810v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05565810v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Casablanca",
   "chiffres": "Durée de l'étude (ans) : 10\nDébut : 2015\nFin : 2025\nÂge minimum : 16\nMaximum : 40"
  },
@@ -471,7 +471,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude prospective sur un an dans un service de cardiologie, avec suivi des patients pendant douze mois : les données manquaient pour cette région et cette tranche d'âge.",
   "etude": "Iron Deficiency in Older Adults Hospitalized for Acute Heart Failure: Prevalence, Clinical Correlates and One-Year Outcomes in a Moroccan Prospective Study",
-  "source": "https://hal.science/hal-05578497v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05578497v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Casablanca",
   "chiffres": "Âge minimum inclus : 65\nDurée d'inclusion (mois) : 12\nSeuil de ferritine : 100\nSeuil haut : 299\nSaturation de la transferrine (%) : 20"
  },
@@ -522,7 +522,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude transversale sur 400 patients d'un service hospitalier, avec questionnaire structuré sur huit mois : la connaissance de la maladie par le patient est le vrai levier du traitement.",
   "etude": "Knowledge and Treatment Adherence among Moroccan Glaucoma Patients: A Cross-sectional Study of 400 Cases",
-  "source": "https://hal.science/hal-05581649v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05581649v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Casablanca",
   "chiffres": "Patients inclus : 400\nAnnée du recueil : 2022"
  },
@@ -590,7 +590,7 @@
   "interet": 7,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "Les aspects de la généralisation de la protection sociale au Maroc : Étude sur les dispositions de la loi 09-21",
-  "source": "https://hal.science/hal-05584319v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-exclus-de-la-couverture-medicale.html",
+  "source": "https://hal.science/hal-05584319v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-exclus-de-la-couverture-medicale.html",
   "ville": "",
   "chiffres": "Numéro de la loi-cadre : 09-21"
  },
@@ -743,7 +743,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude de cas à méthode mixte sur une province rurale, qui distingue nettement ce que ces contrats améliorent, l'accès, et ce qu'ils dégradent, la continuité et la motivation.",
   "etude": "The impact of service provision contracts on the quality of healthcare in rural areas of Morocco: a case study of the province of Khouribga",
-  "source": "https://hal.science/hal-05588460v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05588460v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Khouribga",
   "chiffres": ""
  },

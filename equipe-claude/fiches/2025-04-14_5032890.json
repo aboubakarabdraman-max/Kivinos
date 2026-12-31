@@ -182,7 +182,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête en face-à-face dans deux hôpitaux avec regroupement automatique sur dix-sept variables : elle identifie des publics distincts au lieu d'une moyenne.",
   "etude": "Cluster analysis of cancer knowledge, attitudes and behaviors in the Moroccan population",
-  "source": "https://hal.science/hal-05043206v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://hal.science/hal-05043206v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "Casablanca",
   "chiffres": "Part des cancers évitables (%) : 40\nVariables retenues : 17"
  },
@@ -199,7 +199,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : série rétrospective de deux cent cinquante patients sur trois ans dans un même service : elle donne des taux de complication et de récidive mesurés.",
   "etude": "Evaluating the Clinical and Procedural Outcomes of Coronary Angioplasty: Experience of the Avicenne Military Hospital in Marrakech, Morocco",
-  "source": "https://hal.science/hal-05045355v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05045355v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Marrakech",
   "chiffres": "Année d'introduction de la technique : 1977\nDébut de la période : 2012\nFin : 2014\nPatients : 250\nRécidives d'infarctus (%) : 5"
  },
@@ -284,7 +284,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse critique qui retrace la construction du système depuis l'indépendance et la compare à des expériences étrangères : la mise en perspective est ce qui manque le plus souvent.",
   "etude": "Evolution and Reforms of the Moroccan Health System: A Critical Analysis in the Light of International Experiences",
-  "source": "https://hal.science/hal-05051579v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://hal.science/hal-05051579v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": ""
  },
@@ -437,7 +437,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : modèle construit sur cinquante entreprises et quatre années, avec une précision annoncée à un et à deux ans : il est testé, pas seulement proposé.",
   "etude": "Modèle de rating pour l'évaluation du risque de crédit des PME du secteur BTP au Maroc",
-  "source": "https://hal.science/hal-04791887v1\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/\nhttps://medias24.com/2026/03/10/seisme-al-haouz-plus-de-54-000-logements-acheves-1639517/",
+  "source": "https://hal.science/hal-04791887v1\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/\nhttps://medias24.com/2026/03/18/seisme-dal-haouz-54-425-logements-acheves-et-72-milliards-de-dirhams-daides-verses-1645309/",
   "ville": "",
   "chiffres": "Entreprises de l'échantillon : 50\nDébut de la période : 2018\nFin : 2021\nPrécision à un an (%) : 80\nÀ deux ans (%) : 75\nAnnée de dégradation : 2020"
  },
@@ -658,7 +658,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse de plusieurs indicateurs de relief calculés sur un modèle numérique de terrain : elle localise des failles actives à partir de la forme du paysage.",
   "etude": "Active tectonics in the Rif-Atlas system (Morocco): a geomorphic analysis from long-wavelength digital elevation model",
-  "source": "https://hal.science/hal-05056884v1\nhttps://medias24.com/2026/03/10/seisme-al-haouz-plus-de-54-000-logements-acheves-1639517/",
+  "source": "https://hal.science/hal-05056884v1\nhttps://medias24.com/2026/03/18/seisme-dal-haouz-54-425-logements-acheves-et-72-milliards-de-dirhams-daides-verses-1645309/",
   "ville": "",
   "chiffres": ""
  },
@@ -743,7 +743,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude rétrospective couvrant trois années de visites dans un centre d'expertise : elle relie un diagnostic médical à une décision professionnelle.",
   "etude": "Epidemiological and Aeromedical Risk Assessment of Congenital Heart Disease in Aircrews: A Study at Mohamed V Military Teaching Hospital in Rabat, Morocco",
-  "source": "https://hal.science/hal-05064228v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05064228v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Rabat",
   "chiffres": "Début de la période : 2022\nFin : 2024"
  },

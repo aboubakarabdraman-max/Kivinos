@@ -97,7 +97,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête auprès de 1184 femmes dans dix-huit centres de santé avec facteurs associés : l'effectif et le cadre rural en font une des meilleures données du pays sur ce sujet.",
   "etude": "Maternal Morbidity in a Context of Social Vulnerability: The Case of the Province of Essaouira, Morocco",
-  "source": "https://hal.science/hal-05269051v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://hal.science/hal-05269051v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "Essaouira",
   "chiffres": "Centres de santé : 18\nDébut : 2020\nFin : 2021\nFemmes incluses : 1184\nÂge minimal : 18\nÂge maximal : 49\nFréquence des problèmes (%) : 64.8\nInfections (%) : 50.1\nAnémie (%) : 45.8"
  },
@@ -352,7 +352,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête auprès de 189 femmes avec définition internationale et analyse multivariée : elle chiffre un problème très répandu dont on parle peu.",
   "etude": "Urinary Incontinence Prevalence in Women in Morocco",
-  "source": "https://hal.science/hal-05281979v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05281979v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "Fès",
   "chiffres": "Année : 2019\nFemmes incluses : 189\nÂge moyen : 39.26\nFréquence (%) : 32.8\nAprès 60 ans (%) : 65\nAvant 30 ans (%) : 12"
  },
@@ -369,7 +369,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : revue qui recense 206 plantes de 64 familles et classe les plus citées : elle transforme un savoir dispersé en liste utilisable pour la recherche.",
   "etude": "AN UPDATE REVIEW OF MOROCCAN MEDICINAL PLANTS USED TO TREAT DIABETES",
-  "source": "https://hal.science/hal-05282832v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05282832v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "",
   "chiffres": "Plantes recensées : 206\nFamilles botaniques : 64"
  },
@@ -386,7 +386,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : série de 35 enfants sur treize ans avec critères de diagnostic standardisés et fréquence de chaque atteinte : c'est la plus grande série pédiatrique du pays sur cette maladie.",
   "etude": "Pediatric Behçet’s Disease in Morocco: A Retrospective Descriptive Study of 35 Cases at the Children’s Hospital of Rabat",
-  "source": "https://hal.science/hal-05283009v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
+  "source": "https://hal.science/hal-05283009v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "Rabat",
   "chiffres": "Patients : 35\nDébut : 2012\nFin : 2024\nÂge maximal inclus : 15\nGarçons : 16\nFilles : 19\nÂge moyen au diagnostic : 11.5\nÂge moyen au premier symptôme : 8.7\nAphtes buccaux (%) : 100\nAphtes génitaux (%) : 34\nAtteinte articulaire (%) : 57\nAtteinte oculaire (%) : 42"
  },
@@ -658,7 +658,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude cas-témoins multicentrique de 1400 cas et 1400 témoins avec mesures détaillées et ajustement : c'est la plus solide étude du pays sur ce sujet.",
   "etude": "Anthropometry and the Risk of Breast Cancer in Moroccan Women: A Large Multicentric Case-Control Study",
-  "source": "https://hal.science/hal-05237145v1\nhttps://www.maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
+  "source": "https://hal.science/hal-05237145v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025",
   "ville": "",
   "chiffres": "Début de l'étude : 2019\nFin : 2023\nCas inclus : 1400\nTémoins : 1400"
  },
