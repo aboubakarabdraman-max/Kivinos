@@ -607,7 +607,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : projection sur 36 bassins avec deux modèles hydrologiques et neuf modèles climatiques : la convergence des méthodes rend le résultat difficile à écarter.",
   "etude": "Future water resources and droughts in the Atlas Mountains of Morocco under a high-emission climate scenario",
-  "source": "https://hal.science/hal-05333598v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html\nhttps://fr.le360.ma/economie/barrages-un-taux-de-remplissage-de-7499-au-niveau-national_IR3DRDZ4XZFVVBSTQOUXHWJXIE/",
+  "source": "https://hal.science/hal-05333598v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html\nhttps://fr.le360.ma/societe/de-38-a-75-comment-les-barrages-ont-double-leurs-reserves-en-un-an_IR3DRDZAJZCNLFG33Q26FVH564/",
   "ville": "",
   "chiffres": "Bassins étudiés : 36\nModèles climatiques : 9\nMilieu du siècle, début : 2040\nFin : 2060\nFin du siècle, début : 2070\nFin : 2100\nBaisse du stock de neige (%) : 50\nBaisse des débits (%) : 55"
  },
