@@ -82,3 +82,9 @@ d'introuvables, et les deux cas les plus graves.
 - **Vérifie que le document cité porte bien sur le lieu ou l'objet de la
   fiche.** Un PDF réel sur un autre estuaire, cité comme « une étude sur le
   même estuaire », est une adresse vraie pour un fait faux.
+- **Les fausses adresses ne sont presque jamais inventées de zéro.** Les six
+  du lot 11 étaient toutes « presque vraies » : bonne date et titre inventé,
+  bon titre et numéro d'article voisin, date décalée de deux semaines. Compare
+  la date, le titre **entier** et l'identifiant, pas seulement le domaine.
+- **Une même page existe parfois sous deux rubriques du même site** (`/economie/`
+  et `/au-royaume/`). Cherche le slug exact avant de conclure.

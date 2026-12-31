@@ -641,7 +641,7 @@
   "interet": 8,
   "critique": "Relu par l'équipe Claude seulement. Point faible : simulation économique de deux scénarios chiffrés : résultat clair, mais entièrement dépendant des hypothèses du modèle.",
   "etude": "The effect of a cap-and-trade policy on the economy, welfare and carbon intensity in Morocco: a dynamic computable general equilibrium approach.",
-  "source": "https://hal.science/hal-04645713v1\nhttps://medias24.com/2026/02/13/hydrogene-vert-cinq-projets-retenus-et-du-foncier-reserve-1631069/",
+  "source": "https://hal.science/hal-04645713v1\nhttps://medias24.com/2026/02/05/hydrogene-vert-le-maroc-signe-des-contrats-de-reservation-fonciere-pour-cinq-projets-strategiques-1623648/",
   "ville": "",
   "chiffres": "Réduction du premier scénario (%) : 1\nDurée (ans) : 5\nRéduction renforcée du second scénario (%) : 2"
  },
@@ -658,7 +658,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison chiffrée de deux capteurs sur un événement réel : le gain mesuré a une conséquence directe sur l'évaluation des dégâts.",
   "etude": "Apport des données Pléiades Neo pour la détection des dommages au bâti : comparaison avec des données Pléiades-HR sur le séisme au Maroc de septembre 2023",
-  "source": "https://hal.science/hal-04646999v1\nhttps://medias24.com/2026/03/18/seisme-dal-haouz-54-425-logements-acheves-et-72-milliards-de-dirhams-daides-verses-1645309/\nhttps://lematin.ma/nation/reconstruction-post-seisme-le-beton-prefere-a-la-terre/354109",
+  "source": "https://hal.science/hal-04646999v1\nhttps://medias24.com/2026/03/18/seisme-dal-haouz-54-425-logements-acheves-et-72-milliards-de-dirhams-daides-verses-1645309/\nhttps://lematin.ma/nation/reconstruction-post-seisme-dal-haouz-plus-de-54000-logements-acheves/335541",
   "ville": "Marrakech",
   "chiffres": "Bâtiments endommagés détectés en plus (%) : 74\nClassification rectifiée en ville (%) : 24\nClassification rectifiée en montagne (%) : 11"
  },
