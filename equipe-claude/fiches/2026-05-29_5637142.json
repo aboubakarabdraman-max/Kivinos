@@ -29,7 +29,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse en séries temporelles qui sépare les grands impôts au lieu de les agréger, et montre que la composition de l'impôt décide de la stabilité des recettes.",
   "etude": "Fiscal Structure and Tax Revenue Dynamics in Morocco: A Disaggregated Time Series Analysis",
-  "source": "https://hal.science/hal-05637487v1\nhttps://medias24.com/2025/02/20/paiement-mobile-197-millions-doperations-en-2024-1628989/",
+  "source": "https://hal.science/hal-05637487v1\nhttps://lematin.ma/economie/les-m-wallets-en-plein-essor-grace-aux-aides-sociales/315590",
   "ville": "",
   "chiffres": "Début de la période : 2000\nFin : 2024"
  },
@@ -80,7 +80,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : architecture d'apprentissage réparti avec confidentialité mesurée et gain de performance chiffré, testée sur enquête et entretiens : elle répond à un vrai verrou juridique.",
   "etude": "Federated Learning with Differential Privacy for Credit Risk Assessment in the Moroccan Banking Sector: A Data-Driven Approach for Secure Open Banking",
-  "source": "https://hal.science/hal-05638586v1\nhttps://medias24.com/2025/02/20/paiement-mobile-197-millions-doperations-en-2024-1628989/",
+  "source": "https://hal.science/hal-05638586v1\nhttps://lematin.ma/economie/les-m-wallets-en-plein-essor-grace-aux-aides-sociales/315590",
   "ville": "Rabat",
   "chiffres": "Clients enquêtés : 500\nEntretiens d'experts : 25\nAire sous la courbe : 0.847\nAmélioration (%) : 14.3\nBudget de confidentialité : 1.2"
  },
@@ -131,7 +131,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête mixte avec modélisation et trois déterminants chiffrés, dont une confiance réglementaire perçue qui étend le modèle d'adoption : la progression mesurée est spectaculaire.",
   "etude": "La Nécessité de l'Open Banking face aux Néo-banques au Maroc : Évidence Empirique et Impératifs Stratégiques",
-  "source": "https://hal.science/hal-05638599v1\nhttps://medias24.com/2025/02/20/paiement-mobile-197-millions-doperations-en-2024-1628989/",
+  "source": "https://hal.science/hal-05638599v1\nhttps://lematin.ma/economie/les-m-wallets-en-plein-essor-grace-aux-aides-sociales/315590",
   "ville": "",
   "chiffres": "Personnes enquêtées : 500\nEntretiens d'experts : 25\nEspérance de performance : 0.42\nMotivation hédonique : 0.31\nConfiance réglementaire : 0.28\nPénétration de départ (%) : 18.6\nAnnée de départ : 2021\nPénétration d'arrivée (%) : 67.4\nAnnée d'arrivée : 2024"
  },
@@ -216,7 +216,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse politique d'une réforme qui a mis plus de dix ans à aboutir, avec le jeu des acteurs : elle montre comment une protection s'étend, à rebours du mouvement inverse ailleurs.",
   "etude": "Formaliser l’emploi dans les Suds",
-  "source": "https://hal.science/hal-05642486v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-personnes-encore-exclues-de-la-couverture-medicale.html",
+  "source": "https://hal.science/hal-05642486v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": "Année de la reconnaissance : 2016"
  },
@@ -403,7 +403,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison d'une seule variété cultivée dans cinq régions, avec les mesures de fruit et de composition : elle montre que le lieu décide de la qualité autant que la variété.",
   "etude": "Influence of agroclimatic factors on fruit quality and bioactive compound composition of the Moroccan “Sefri” pomegranate",
-  "source": "https://hal.inrae.fr/hal-05649481v1\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.inrae.fr/hal-05649481v1\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "",
   "chiffres": "Polyphénols les plus élevés (g par litre) : 3.62\nFlavonoïdes les plus élevés (mg par litre) : 276.26"
  },
@@ -437,7 +437,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : observation longue avec analyse des incidents critiques, qui réinterprète le silence en classe comme une stratégie et non comme un manque : le renversement est utile aux enseignants.",
   "etude": "L’écosystème didactique du FLE à l’épreuve de l'incommunication : de la transmission frontale à la régulation systémique dans le secondaire marocain",
-  "source": "https://hal.science/hal-05650337v1\nhttps://medias24.com/2025/11/11/generalisation-de-lamazighe-dans-lenseignement-ou-en-est-on/",
+  "source": "https://hal.science/hal-05650337v1\nhttps://medias24.com/2025/11/11/education-nationale-pour-2026-plus-de-2-500-etablissements-pionniers-et-generalisation-de-lamazigh/",
   "ville": "",
   "chiffres": ""
  },
@@ -556,7 +556,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : indice nouveau construit sur quatre mesures satellitaires et validé sur vingt-trois ans dans trente-trois provinces contre le rendement céréalier observé : utile et directement applicable.",
   "etude": "Development and Validation of a New Remotely Sensed Combined Drought Anomaly Index (CDAI) for Monitoring Agriculture Drought Over Morocco",
-  "source": "https://ut-toulouseinp.hal.science/hal-05654701v1\nhttps://fr.le360.ma/economie/barrages-un-taux-de-remplissage-de-7499-a-fin-avril-2026-contre-3829-un-an-plus-tot_IR3DRDZ4PVHS3HR3JYDRMZTMQI/",
+  "source": "https://ut-toulouseinp.hal.science/hal-05654701v1\nhttps://fr.le360.ma/societe/de-38-a-75-comment-les-barrages-ont-double-leurs-reserves-en-un-an_IR3DRDZAJZCNLFG33Q26FVH564/",
   "ville": "",
   "chiffres": "Début de la période : 2000\nFin : 2022\nProvinces étudiées : 33"
  },
@@ -709,7 +709,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse sur vingt-trois ans avec deux résultats de santé plutôt qu'un, et un chiffre central qui met en cause l'effet protecteur réel de l'assurance : l'honnêteté du constat est rare.",
   "etude": "Health Financing, Income, and Population Health in Morocco (2000–2022): Contrasting Evidence from Life Expectancy and Infant Mortality in an Exploratory ARDL Framework",
-  "source": "https://hal.science/hal-05656745v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-personnes-encore-exclues-de-la-couverture-medicale.html",
+  "source": "https://hal.science/hal-05656745v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": "Numéro de la loi-cadre : 09-21\nPart payée directement (%) : 41\nDébut de la période : 2000\nFin : 2022"
  },

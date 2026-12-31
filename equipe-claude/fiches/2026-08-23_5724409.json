@@ -165,7 +165,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse juridique qui met en regard l'efficacité d'un ciblage automatisé et les garanties du droit pénal : la question posée précède le déploiement, ce qui est rare et utile.",
   "etude": "L'impact croissant de l'IA dans le contrôle fiscal et son influence sur le droit pénal fiscal au Maroc The increasing impact of AI on tax audits and its influence on criminal tax law in Morocco",
-  "source": "https://hal.science/hal-05728577v1\nhttps://medias24.com/2025/02/20/paiement-mobile-197-millions-doperations-en-2024-1628989/",
+  "source": "https://hal.science/hal-05728577v1\nhttps://lematin.ma/economie/les-m-wallets-en-plein-essor-grace-aux-aides-sociales/315590",
   "ville": "",
   "chiffres": ""
  },
@@ -267,7 +267,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : simulation qui suit la poussière depuis l'énergie produite jusqu'à la fiabilité du service d'eau potable, avec les volumes chiffrés : elle transforme une perte technique en question de service rendu.",
   "etude": "A simulation-based assessment of water-supply reliability in a standalone photovoltaic water-pumping system under dust soiling in semi-arid Fez, Morocco",
-  "source": "https://hal.science/hal-05731241v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.science/hal-05731241v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "Fès",
   "chiffres": "Année des données : 2020\nPuissance du champ (kWc) : 2.01\nRendement de suivi : 0.98\nDurée de la fenêtre (jours) : 30\nEau délivrée propre (m³) : 1248.7\nTaux d'encrassement (% par jour) : 1.5\nPerte d'eau (%) : 20.49\nPerte d'énergie (%) : 20.16"
  },
@@ -301,7 +301,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse sur huit banques représentant 90 % des actifs, avec comparaison avant et après : un résultat négatif clairement énoncé, ce qui est rare et précieux.",
   "etude": "The financial performance of digital transformation: evidence from Moroccan banks",
-  "source": "https://hal.science/hal-05731470v1\nhttps://medias24.com/2025/02/20/paiement-mobile-197-millions-doperations-en-2024-1628989/",
+  "source": "https://hal.science/hal-05731470v1\nhttps://lematin.ma/economie/les-m-wallets-en-plein-essor-grace-aux-aides-sociales/315590",
   "ville": "",
   "chiffres": "Banques étudiées : 8\nPart des actifs du système (%) : 90\nDébut de la période : 2007\nFin : 2022\nFin de l'ère antérieure : 2014"
  },
@@ -420,7 +420,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison entre deux massifs méditerranéens où la gestion ancienne de l'eau a survécu, avec les institutions des deux côtés nommées : elle montre que le modèle local n'est pas une survivance mais une solution.",
   "etude": "Regards croisés sur les pratiques d’irrigation dans l’Arrière-Pays Niçois et le Haut Atlas marocain",
-  "source": "https://hal.science/hal-05733353v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://hal.science/hal-05733353v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "",
   "chiffres": ""
  },

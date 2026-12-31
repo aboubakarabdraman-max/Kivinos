@@ -233,7 +233,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête par questionnaire dans une faculté précise, qui relie les représentations d'une langue au parcours réel : le lien entre image négative et faible maîtrise est le point central.",
   "etude": "L'impact des représentations linguistiques et des compétences en français sur le parcours académique et professionnel des étudiants de l'université marocaine : cas des étudiants de la Faculté de Charia à Agadir",
-  "source": "https://hal.science/hal-05566396v1\nhttps://lematin.ma/societe/enseignement-superieur-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://hal.science/hal-05566396v1\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "Agadir",
   "chiffres": ""
  },
@@ -590,7 +590,7 @@
   "interet": 7,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "Les aspects de la généralisation de la protection sociale au Maroc : Étude sur les dispositions de la loi 09-21",
-  "source": "https://hal.science/hal-05584319v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-exclus-de-la-couverture-medicale.html",
+  "source": "https://hal.science/hal-05584319v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": "Numéro de la loi-cadre : 09-21"
  },
@@ -624,7 +624,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : thèse à méthode mixte, 400 réponses, vingt entretiens et une étude de cas de banque, qui vérifie un lien plutôt que de le supposer : rare dans ce domaine.",
   "etude": "L’intelligence artificielle et la relation client dans une perspective de transformation digitale : cas du secteur bancaire au Maroc",
-  "source": "https://theses.hal.science/tel-05585221v1\nhttps://medias24.com/2025/02/20/paiement-mobile-197-millions-doperations-en-2024-1628989/",
+  "source": "https://theses.hal.science/tel-05585221v1\nhttps://lematin.ma/economie/les-m-wallets-en-plein-essor-grace-aux-aides-sociales/315590",
   "ville": "",
   "chiffres": "Réponses au questionnaire : 400\nEntretiens : 20"
  },
@@ -760,7 +760,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison de deux pratiques d'irrigation sur les mêmes nappes avec cinq familles d'indicateurs, dont des traceurs d'âge de l'eau : l'arbitrage mis au jour est net et chiffré.",
   "etude": "Groundwater storage depletion and contamination trade-offs under contrasting irrigation practices in drought-stressed Morocco",
-  "source": "https://hal.science/hal-05585029v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://hal.science/hal-05585029v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Marrakech",
   "chiffres": "Début de la sécheresse : 2019\nFin : 2025\nFluorescence maximale : 11.3\nNitrates (mg/L) : 15\nProfondeur des nappes peu profondes (m) : 40\nTemps de séjour en goutte-à-goutte (ans) : 60"
  }

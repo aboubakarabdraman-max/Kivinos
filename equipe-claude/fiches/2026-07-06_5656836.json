@@ -12,7 +12,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : estimation économétrique doublée d'une simulation aléatoire sur trente-cinq ans, avec une probabilité de déficit chiffrée : elle pose la question que l'extension de couverture évite.",
   "etude": "Fondements macroéconomiques et risque actuariel de la Couverture Médicale de Base au Maroc (2000–2035) : une approche MCO-HAC et Monte Carlo",
-  "source": "https://hal.science/hal-05656836v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-personnes-encore-exclues-de-la-couverture-medicale.html",
+  "source": "https://hal.science/hal-05656836v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": "Part de la population couverte (%) : 84\nCréation de l'assurance obligatoire : 2002\nIntégration du régime de solidarité : 2022\nDébut des données : 2000\nFin : 2023\nAnnée du choc épidémique : 2020"
  },
@@ -182,7 +182,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : thèse qui établit un premier chiffre de population nicheuse et suit les déplacements d'une espèce nomade : sans ce chiffre, aucune mesure de protection n'est vérifiable.",
   "etude": "Ecology of a threatened nomadic duck species in Morocco, the Marbled Duck (Marmaronetta angustirostris) : implications for conservation",
-  "source": "https://theses.hal.science/tel-05686729v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://theses.hal.science/tel-05686729v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "",
   "chiffres": "Déclin de la population (%) : 46\nDébut de la période : 2008\nFin : 2018"
  },
@@ -233,7 +233,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse en laboratoire de vingt puits d'un grand périmètre irrigué, avec vingt-deux matières actives détectées et une comparaison à la norme internationale : un résultat sanitaire direct.",
   "etude": "Insecticides in the typical agricultural groundwater in the Gharb plain (Morocco): spatial distribution and health risks",
-  "source": "https://hal.inrae.fr/hal-04102773v1\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.inrae.fr/hal-04102773v1\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "Kénitra",
   "chiffres": "Échantillons : 20\nPuits : 20\nSurface du périmètre (ha) : 250 000\nPart des échantillons au-dessus de la norme (%) : 50\nNorme (µg par litre) : 0.5\nMatières actives détectées : 22"
  },
@@ -437,7 +437,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : test du triangle origine, éducation, destination sur deux cent mille personnes d'un recensement national : un échantillon de cette taille rend la reproduction sociale incontestable.",
   "etude": "Origine sociale, éducation et mobilité professionnelle au Maroc : une analyse du triangle OED",
-  "source": "https://hal.science/hal-05695508v1\nhttps://lematin.ma/societe/enseignement-superieur-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://hal.science/hal-05695508v1\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "",
   "chiffres": "Année du recensement : 2014\nPersonnes de l'échantillon : 200 042\nEffet du secondaire : 3.75\nEffet du supérieur : 16.18"
  },
@@ -522,7 +522,7 @@
   "interet": 7,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "LE CHOMAGE AU MAROC: ANALYSE DES CAUSES ET PROPOSITION DE VOIES DE REFORME",
-  "source": "https://hal.science/hal-05697411v1\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794",
+  "source": "https://hal.science/hal-05697411v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "",
   "chiffres": "Début de la période : 2010\nFin : 2024"
  },
@@ -539,7 +539,7 @@
   "interet": 6,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "THE CONSTRAINTS AND CHALLENGES OF MOROCCAN AGRICULTURE",
-  "source": "https://hal.science/hal-05697414v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.science/hal-05697414v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "",
   "chiffres": ""
  },
@@ -641,7 +641,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : recherche-action avec entretiens où l'enseignant se voit travailler, qui relie inconfort émotionnel, manque d'outils et cadre hiérarchique : elle explique un défaut de pratique par ses conditions.",
   "etude": "Formation des enseignants à la bienveillance dans l’apprentissage du français langue additionnelle à l’école primaire au Maroc : Recherche-action et entretien d’autoconfrontation",
-  "source": "https://hal.science/tel-05698813v1\nhttps://medias24.com/2025/11/11/generalisation-de-lamazighe-dans-lenseignement-ou-en-est-on/",
+  "source": "https://hal.science/tel-05698813v1\nhttps://medias24.com/2025/11/11/education-nationale-pour-2026-plus-de-2-500-etablissements-pionniers-et-generalisation-de-lamazigh/",
   "ville": "",
   "chiffres": ""
  },
@@ -675,7 +675,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : première évaluation hydrologique d'un modèle climatique à maille fine en montagne, qui montre qu'un modèle grossier sous-estime systématiquement la perte d'eau : le résultat change les plans d'adaptation.",
   "etude": "Convection‐Permitting Regional Climate Simulations Reveal Stronger Drying and Snow Loss in Semi‐Arid Mountainous Basins of Morocco",
-  "source": "https://hal.science/hal-05700164v1\nhttps://fr.le360.ma/economie/barrages-un-taux-de-remplissage-de-7499-a-fin-avril-2026-contre-3829-un-an-plus-tot_IR3DRDZ4PVHS3HR3JYDRMZTMQI/",
+  "source": "https://hal.science/hal-05700164v1\nhttps://fr.le360.ma/societe/de-38-a-75-comment-les-barrages-ont-double-leurs-reserves-en-un-an_IR3DRDZAJZCNLFG33Q26FVH564/",
   "ville": "",
   "chiffres": "Résolution fine (km) : 3\nRésolution grossière (km) : 20\nBaisse de précipitations minimale (%) : 31\nMaximale : 62\nHausse d'évapotranspiration minimale (%) : 16\nMaximale : 27\nBaisse de débit minimale (%) : 64\nMaximale : 87"
  },
@@ -692,7 +692,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : cartographie satellitaire sur quarante ans croisée avec des entretiens, qui montre qu'une petite surface convertie suffit à bloquer un système entier : le résultat est précis et transférable.",
   "etude": "Managing land use transitions to safeguard transhumance corridors in arid eastern Morocco: Challenges and adaptive strategies",
-  "source": "https://hal.science/hal-05701782v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://hal.science/hal-05701782v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Tinghir",
   "chiffres": "Début de la période cartographiée : 1984\nFin : 2023\nHausse minimale des terres cultivées (%) : 5\nMaximale : 248"
  },

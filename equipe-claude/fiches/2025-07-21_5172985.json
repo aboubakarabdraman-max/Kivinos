@@ -63,7 +63,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : thèse qui bâtit un système de prévision d'ensemble à faible coût de calcul, appliqué à un risque mortel concret : la méthode est simple et le besoin est réel.",
   "etude": "Leveraging Artificial Intelligence to improve Local Ensemble Forecasting of Reduced Visibility Conditions over Morocco using Ensemble Analog Method",
-  "source": "https://theses.hal.science/tel-05156636v1\nhttps://lematin.ma/societe/alerte-precoce-aux-crues-le-maroc-se-dote-dun-systeme/372090",
+  "source": "https://theses.hal.science/tel-05156636v1\nhttps://lematin.ma/nation/le-maroc-lance-un-systeme-dalertes-meteo-par-sms-pour-prevenir-les-risques/355777",
   "ville": "",
   "chiffres": ""
  },
@@ -97,7 +97,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : recherche qui recueille le savoir écologique des éleveurs eux-mêmes et le confronte aux plans de développement : elle traite leur connaissance comme une donnée scientifique.",
   "etude": "Perceptions et usages de la diversité écologique des parcours présahariens par les éleveurs camelins dans la zone rurale de M'Hamid El Ghizlane au Maroc",
-  "source": "https://hal.science/hal-05175001v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.science/hal-05175001v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "Zagora",
   "chiffres": "Siècles de pastoralisme : 12\nPluie annuelle (mm) : 40\nDébut de la moyenne : 1982\nFin : 2012"
  },
@@ -216,7 +216,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : relevé rétrospectif des paramètres de reproduction sur deux ans dans 122 troupeaux : un effectif rare pour une espèce sur laquelle les données manquent.",
   "etude": "Paramètres démographiques et économie de l'élevage camelin : une étude au Maroc",
-  "source": "https://hal.inrae.fr/hal-03121537v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.inrae.fr/hal-03121537v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "Zagora",
   "chiffres": "Troupeaux suivis : 122"
  },
@@ -233,7 +233,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : expérience au champ avec apport d'eau contrôlé, deux cultures et calcul du rendement total du système : elle contredit une idée répandue, preuves à l'appui.",
   "etude": "Do crops grow better in olive agroforestry under drought? A test from Northern Morocco",
-  "source": "https://hal.science/hal-05177103v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.science/hal-05177103v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "Ouazzane",
   "chiffres": ""
  },
@@ -318,7 +318,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête qui suit, acteur par acteur, comment un problème public se transforme en affaire privée : elle démonte un mécanisme qu'on observe rarement de l'intérieur.",
   "etude": "Depoliticising poor water quality: Ambiguous agreement in a wastewater reuse project in Morocco",
-  "source": "https://hal.science/hal-05179109v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.science/hal-05179109v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "Marrakech",
   "chiffres": ""
  },
@@ -345,14 +345,14 @@
   "jour": "2025-07-23",
   "equipe": "Claude",
   "titre": "Un grain des Andes planté dans une terre devenue salée",
-  "contenu": "La salinité devient une menace sérieuse pour la sécurité alimentaire mondiale, car elle peut réduire significativement les rendements et endommager de façon irréversible la fertilité des sols. De plus, ce problème est aujourd'hui aggravé par l'effet du changement du climat, en particulier dans les terres sèches. Introduire et adapter des espèces tolérantes au sel, comme le quinoa, pourrait donc être l'un des moyens de valoriser les terres salées, d'augmenter leur productivité et d'améliorer le revenu des petits agriculteurs des zones rurales. Le quinoa, cultivé à l'origine dans la région andine, a gagné en attention dans toute la région méditerranéenne car il produit bien même dans des sols marginaux. Il est aussi considéré comme l'un des aliments les plus sains du monde, ses grains contenant une composition équilibrée en minéraux, vitamines, fibres, matières grasses et protéines de haute qualité sans gluten. Dans le pays, le quinoa a été introduit en 2000, mais son extension reste limitée à certaines régions. Dans l'est du pays, une expérience a été menée pour la première fois en 2019 et 2020 afin d'évaluer la réponse de cinq variétés de quinoa (étude).\n\n## Pourquoi ?\n1. Pourquoi les terres deviennent-elles salées ? Parce que l'irrigation avec une eau un peu salée laisse le sel quand l'eau s'évapore, année après année (déduction).\n2. Pourquoi le quinoa tolère-t-il le sel ? Parce qu'il vient de hauts plateaux secs où il a été sélectionné dans ces conditions (déduction).\n3. Pourquoi est-ce une occasion économique ? Parce que ce grain se vend cher à l'exportation et pousse là où le blé échoue (déduction).\n\n## Ce qui a changé depuis\nL'organisation des Nations unies pour l'alimentation alerte sur l'érosion et la salinisation des sols (web : Le360). Des fiches voisines portent sur les règles de fertilisation par modèle (hal:5110544) et sur l'alerte sur les sols (hal:5076308).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les agriculteurs des terres salées, les exportateurs, les consommateurs, les services agricoles (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Les sols se salent (étude).\n- **B :** Le quinoa tolère le sel (étude).\n- **C :** Donc certaines variétés peuvent valoriser des terres perdues (déduction).\n\nHypothèse à tester : comparer le revenu par hectare du quinoa et du blé sur une même terre salée. Le revenu décide de l'adoption, pas le rendement (déduction).\n\n## Ce qui manque\nLes résultats de l'essai, que ce résumé interrompt avant de donner.",
+  "contenu": "La salinité devient une menace sérieuse pour la sécurité alimentaire mondiale, car elle peut réduire significativement les rendements et endommager de façon irréversible la fertilité des sols. De plus, ce problème est aujourd'hui aggravé par l'effet du changement du climat, en particulier dans les terres sèches. Introduire et adapter des espèces tolérantes au sel, comme le quinoa, pourrait donc être l'un des moyens de valoriser les terres salées, d'augmenter leur productivité et d'améliorer le revenu des petits agriculteurs des zones rurales. Le quinoa, cultivé à l'origine dans la région andine, a gagné en attention dans toute la région méditerranéenne car il produit bien même dans des sols marginaux. Il est aussi considéré comme l'un des aliments les plus sains du monde, ses grains contenant une composition équilibrée en minéraux, vitamines, fibres, matières grasses et protéines de haute qualité sans gluten. Dans le pays, le quinoa a été introduit en 2000, mais son extension reste limitée à certaines régions. Dans l'est du pays, une expérience a été menée pour la première fois en 2019 et 2020 afin d'évaluer la réponse de cinq variétés de quinoa (étude).\n\n## Pourquoi ?\n1. Pourquoi les terres deviennent-elles salées ? Parce que l'irrigation avec une eau un peu salée laisse le sel quand l'eau s'évapore, année après année (déduction).\n2. Pourquoi le quinoa tolère-t-il le sel ? Parce qu'il vient de hauts plateaux secs où il a été sélectionné dans ces conditions (déduction).\n3. Pourquoi est-ce une occasion économique ? Parce que ce grain se vend cher à l'exportation et pousse là où le blé échoue (déduction).\n\n## Ce qui a changé depuis\nL'organisation des Nations unies pour l'alimentation alerte sur l'état des sols, surtout l'érosion hydrique et éolienne, la progression de la salinisation ayant pour sa part ralenti (web : Le360). Des fiches voisines portent sur les règles de fertilisation par modèle (hal:5110544) et sur l'alerte sur les sols (hal:5076308).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les agriculteurs des terres salées, les exportateurs, les consommateurs, les services agricoles (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Les sols se salent (étude).\n- **B :** Le quinoa tolère le sel (étude).\n- **C :** Donc certaines variétés peuvent valoriser des terres perdues (déduction).\n\nHypothèse à tester : comparer le revenu par hectare du quinoa et du blé sur une même terre salée. Le revenu décide de l'adoption, pas le rendement (déduction).\n\n## Ce qui manque\nLes résultats de l'essai, que ce résumé interrompt avant de donner.",
   "secteur": "Agriculture et alimentation",
   "nature": "fait",
   "statut": "a_verifier",
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : essai au champ comparant cinq variétés sous irrigation salée, dans une région où le sel gagne : la réponse attendue est directement utilisable par les agriculteurs.",
   "etude": "Using agronomic parameters to rate quinoa (Chenopodium quinoa Willd.) cultivars response to saline irrigation under field conditions in eastern Morocco",
-  "source": "https://hal.science/hal-05179282v1\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.science/hal-05179282v1\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "Oujda",
   "chiffres": "Année d'introduction : 2000\nDébut de l'essai : 2019\nFin : 2020"
  },
@@ -369,7 +369,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse fine des pratiques sociales autour d'une nappe surexploitée, qui refuse à la fois le récit de l'effondrement et celui de la communauté vertueuse : la nuance est son apport.",
   "etude": "Watermelons in the desert in Morocco: Struggles around a groundwater commons-in-the-making",
-  "source": "https://hal.science/hal-05180204v1\nhttps://fr.le360.ma/economie/eaux-souterraines-un-deficit-annuel-de-pres-dun-milliard-de-m3_IFTODLEQJVHU7OTTYXEKLRCJUE/",
+  "source": "https://hal.science/hal-05180204v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Zagora",
   "chiffres": ""
  },
@@ -386,7 +386,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête auprès de 151 acteurs avec prix de vente moyens et écarts : elle chiffre une économie que l'on décrit d'ordinaire en termes culturels.",
   "etude": "Le dromadaire : une composante importante de l'économie du désert marocain",
-  "source": "https://hal.science/hal-05180495v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.science/hal-05180495v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "Zagora",
   "chiffres": "Acteurs enquêtés : 151\nPrix moyen d'un jeune mâle (dirhams) : 7747\nPrix moyen d'un animal de réforme (dirhams) : 17350"
  },
@@ -437,7 +437,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : fiche de filière avec surfaces, tonnages et projection : elle donne les chiffres d'une culture nouvelle qui consomme beaucoup d'eau.",
   "etude": "Fiche pays producteur. L'avocat au Maroc",
-  "source": "https://hal.science/hal-05181176v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html\nhttps://fr.le360.ma/economie/eaux-souterraines-un-deficit-annuel-de-pres-dun-milliard-de-m3_IFTODLEQJVHU7OTTYXEKLRCJUE/",
+  "source": "https://hal.science/hal-05181176v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Larache",
   "chiffres": "Exportations (tonnes) : 50 000\nSurface du verger (ha) : 12 000\nAnnée : 2023\nObjectif (tonnes) : 100 000\nHorizon : 2028"
  },
@@ -471,7 +471,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : relevé technique et économique sur 35 exploitations, avec le temps de travail et l'autonomie fourragère chiffrés : ces indicateurs manquent presque toujours.",
   "etude": "Défis et perspectives de l'élevage dans les oasis de montagne au Maroc : une rentabilité à la merci du climat",
-  "source": "https://hal.science/hal-05182084v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.science/hal-05182084v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "Tinghir",
   "chiffres": "Exploitations étudiées : 35\nAltitude (m) : 1 900\nPart du travail familial (%) : 97,8\nJours par an en sédentaire : 98,5\nEn transhumance : 436,5\nAutonomie fourragère (%) : 47"
  },
@@ -488,7 +488,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude qui suit l'évolution sociale d'une communauté entrée dans l'économie des forages : elle trouve l'inverse du résultat attendu, ce qui lui donne du poids.",
   "etude": "More collectives, less differences: Unveiling unexpected social changes in a groundwater economy in the middle atlas, Morocco",
-  "source": "https://hal.science/hal-05182168v1\nhttps://fr.le360.ma/economie/eaux-souterraines-un-deficit-annuel-de-pres-dun-milliard-de-m3_IFTODLEQJVHU7OTTYXEKLRCJUE/",
+  "source": "https://hal.science/hal-05182168v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Ifrane",
   "chiffres": ""
  },
@@ -505,7 +505,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : approche participative combinant enquêtes, entretiens et statistiques, qui désigne une cause précise et peu nommée : le retard de la transmission de la terre.",
   "etude": "Overcoming barriers to youth economic inclusion in rural Morocco: A case study of Daït Aoua",
-  "source": "https://hal.science/hal-05182724v1\nhttps://telquel.ma/2026/02/04/chomage-le-taux-recule-a-105-au-quatrieme-trimestre-2025_1987794\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
+  "source": "https://hal.science/hal-05182724v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
   "ville": "Ifrane",
   "chiffres": ""
  },
@@ -515,14 +515,14 @@
   "jour": "2025-07-23",
   "equipe": "Claude",
   "titre": "Partir ou rester, un choix que les jeunes des oasis ne tranchent pas",
-  "contenu": "Dans les oasis du sud du pays, l'émigration est un facteur déterminant du développement social et économique. Les jeunes de ces régions, qui ont souvent des ressources limitées, choisissent fréquemment d'émigrer. Comprendre leurs trajectoires migratoires, qui présentent des ressemblances significatives, est essentiel pour identifier les enjeux de développement locaux, puisque ces choix influencent les dynamiques de la communauté et les décisions politiques. Cet article vise à explorer les attitudes des jeunes des oasis envers l'émigration et à analyser leur perception de l'avenir des oasis et du rôle des émigrés dans le développement local. Entre 2020 et 2023, 82 enquêtes ont été réalisées auprès de jeunes de 8 villages d'une vallée du sud-est, ainsi que 18 entretiens semi-directifs avec des membres plus âgés de la communauté. La majorité des jeunes des oasis ont une attitude conflictuelle envers l'émigration, révélant un processus de décision complexe influencé par des facteurs personnels et sociaux : l'émigration dépasse un simple déplacement, elle affecte tous les aspects sociaux, économiques et environnementaux (étude).\n\n## Pourquoi ?\n1. Pourquoi une attitude conflictuelle ? Parce que partir est la seule voie de revenu et en même temps un abandon de la famille et de la palmeraie (déduction).\n2. Pourquoi l'émigration touche-t-elle l'environnement ? Parce que les départs laissent les séguias et les parcelles sans entretien (déduction).\n3. Pourquoi interroger aussi les aînés ? Parce qu'ils ont vécu la génération précédente de départs et en voient les suites (déduction).\n\n## Ce qui a changé depuis\nLes transferts des personnes vivant à l'étranger ont atteint environ 116,8 milliards de dirhams (web : Hespress). Des fiches voisines portent sur les jeunes ruraux privés de terre (hal:5182724) et sur le savoir qui circule dans les oasis (hal:5020342).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les jeunes des oasis, leurs familles, les palmeraies, les communes (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Les jeunes hésitent (étude).\n- **B :** Et l'émigration affecte tout le territoire (étude).\n- **C :** Donc une occasion locale crédible changerait le choix (déduction).\n\nHypothèse à tester : comparer le taux de départ dans des villages où un projet local a créé des emplois et dans des villages comparables sans projet. Le départ se compte (déduction).\n\n## Ce qui manque\nCe que font réellement les émigrés pour la vallée, que l'étude aborde par les perceptions seulement.",
+  "contenu": "Dans les oasis du sud du pays, l'émigration est un facteur déterminant du développement social et économique. Les jeunes de ces régions, qui ont souvent des ressources limitées, choisissent fréquemment d'émigrer. Comprendre leurs trajectoires migratoires, qui présentent des ressemblances significatives, est essentiel pour identifier les enjeux de développement locaux, puisque ces choix influencent les dynamiques de la communauté et les décisions politiques. Cet article vise à explorer les attitudes des jeunes des oasis envers l'émigration et à analyser leur perception de l'avenir des oasis et du rôle des émigrés dans le développement local. Entre 2020 et 2023, 82 enquêtes ont été réalisées auprès de jeunes de 8 villages d'une vallée du sud-est, ainsi que 18 entretiens semi-directifs avec des membres plus âgés de la communauté. La majorité des jeunes des oasis ont une attitude conflictuelle envers l'émigration, révélant un processus de décision complexe influencé par des facteurs personnels et sociaux : l'émigration dépasse un simple déplacement, elle affecte tous les aspects sociaux, économiques et environnementaux (étude).\n\n## Pourquoi ?\n1. Pourquoi une attitude conflictuelle ? Parce que partir est la seule voie de revenu et en même temps un abandon de la famille et de la palmeraie (déduction).\n2. Pourquoi l'émigration touche-t-elle l'environnement ? Parce que les départs laissent les séguias et les parcelles sans entretien (déduction).\n3. Pourquoi interroger aussi les aînés ? Parce qu'ils ont vécu la génération précédente de départs et en voient les suites (déduction).\n\n## Ce qui a changé depuis\nLes transferts des personnes vivant à l'étranger ont atteint environ 116,8 milliards de dirhams sur dix mois de 2026 (web : Hespress). Des fiches voisines portent sur les jeunes ruraux privés de terre (hal:5182724) et sur le savoir qui circule dans les oasis (hal:5020342).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les jeunes des oasis, leurs familles, les palmeraies, les communes (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Les jeunes hésitent (étude).\n- **B :** Et l'émigration affecte tout le territoire (étude).\n- **C :** Donc une occasion locale crédible changerait le choix (déduction).\n\nHypothèse à tester : comparer le taux de départ dans des villages où un projet local a créé des emplois et dans des villages comparables sans projet. Le départ se compte (déduction).\n\n## Ce qui manque\nCe que font réellement les émigrés pour la vallée, que l'étude aborde par les perceptions seulement.",
   "secteur": "Immobilier et construction",
   "nature": "fait",
   "statut": "a_verifier",
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête auprès de 82 jeunes de huit villages et 18 entretiens avec des aînés sur trois ans : les deux générations sont entendues sur la même question.",
   "etude": "Perceptions des jeunes oasiens sur l'émigration et son potentiel pour le développement de la vallée du Todgha, Maroc",
-  "source": "https://hal.science/hal-04984238v1\nhttps://fr.hespress.com/498637-transferts-des-mre-un-record-de-1168-milliards-de-dirhams-en-2026.html",
+  "source": "https://hal.science/hal-04984238v1\nhttps://fr.hespress.com/498637-les-transferts-des-mre-a-pres-de-1168-mmdh-en-dix-mois.html",
   "ville": "Tinghir",
   "chiffres": "Début de l'enquête : 2020\nFin : 2023\nJeunes enquêtés : 82\nVillages : 8\nEntretiens avec des aînés : 18"
  },
@@ -556,7 +556,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude d'une technique inventée par les agriculteurs eux-mêmes à partir d'une pratique ancienne : elle documente une adaptation réelle, non une recommandation.",
   "etude": "Managed groundwater recharge at the farm scale in pre-Saharan Morocco",
-  "source": "https://hal.science/hal-05183123v1\nhttps://fr.le360.ma/economie/eaux-souterraines-un-deficit-annuel-de-pres-dun-milliard-de-m3_IFTODLEQJVHU7OTTYXEKLRCJUE/",
+  "source": "https://hal.science/hal-05183123v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Errachidia",
   "chiffres": "Pluie annuelle moyenne (mm) : 141\nÉcart-type (mm) : 70"
  },
@@ -658,7 +658,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison avec deux études anciennes sur les mêmes lieux et trois indices climatiques concordants : le changement d'étage bioclimatique est démontré, non supposé.",
   "etude": "EVOLUTION OF CLIMATIC CONDITIONS BETWEEN 1982 AND 2016 IN THE SIDI BOUGHABA BIOLOGICAL RESERVE (KÉNITRA, MOROCCO)",
-  "source": "https://hal.science/hal-05185603v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html\nhttps://lematin.ma/societe/canicule-46-degres-attendus-ce-week-end/342684",
+  "source": "https://hal.science/hal-05185603v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html\nhttps://lematin.ma/societe/canicule-46-degres-attendus-ce-week-end/342684",
   "ville": "Kénitra",
   "chiffres": "Première étude ancienne, début : 1948\nFin : 1970\nSeconde, début : 1957\nFin : 1981\nÉtude actuelle, début : 1982\nFin : 2016"
  },
@@ -753,14 +753,14 @@
   "jour": "2025-07-28",
   "equipe": "Claude",
   "titre": "Dessaler l'eau avec le soleil, cinquante litres par jour dans un village",
-  "contenu": "Dans ce chapitre, les auteurs présentent un système de dessalement solaire composé d'une unité d'évaporation et de condensation formée d'un bassin inférieur et de huit étages horizontaux, couplée à un champ de quatre capteurs thermiques plans et à des panneaux photovoltaïques pour alimenter la pompe. Un modèle de simulation utilisant une solution numérique à un ensemble d'équations décrivant le système a été développé et validé avec des mesures expérimentales. Les résultats expérimentaux du système montrent, pendant la saison 2020 à 2022, dans les conditions d'ensoleillement et de température ambiante d'une région de l'est du pays, des températures maximales des étages de 90 degrés et une production maximale de 50 à 60 litres, avec une faible conductivité et une faible teneur en sel. L'objectif principal de cette station pilote, installée dans un hameau d'une commune rurale d'une province de l'est et testée dans les conditions météorologiques de cette région isolée, est d'assurer la production d'eau pure potable à partir d'une eau de départ fortement chargée (étude).\n\n## Pourquoi ?\n1. Pourquoi dessaler avec le soleil plutôt qu'avec l'électricité ? Parce qu'un village isolé n'a ni réseau fiable ni argent pour la facture (déduction).\n2. Pourquoi plusieurs étages superposés ? Parce que la vapeur qui se condense à un étage réchauffe le suivant, ce qui multiplie la production pour la même énergie (déduction).\n3. Pourquoi cinquante litres suffisent-ils ? Parce que l'eau de boisson et de cuisine d'une famille représente quelques litres par personne et par jour (déduction).\n\n## Ce qui a changé depuis\nLe déficit hydrique atteint 3,2 milliards de mètres cubes malgré les pluies, et l'organisation des Nations unies pour l'alimentation alerte sur la salinisation (web : Hespress, Le360). Des fiches voisines portent sur le quinoa en terre salée (hal:5179282) et sur les boues des stations d'eau potable (hal:5172388).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les habitants des villages isolés à eau salée, les communes rurales, les éleveurs, les écoles de village (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Le système produit de l'eau potable (étude).\n- **B :** Avec le soleil seul (étude).\n- **C :** Donc il est reproductible dans d'autres hameaux à eau salée (déduction).\n\nHypothèse à tester : installer le même système dans trois hameaux et mesurer la production et les pannes sur un an. L'entretien est le point qui décide de la durée (déduction).\n\n## Ce qui manque\nLe coût de l'installation et de son entretien, que le résumé ne donne pas.",
+  "contenu": "Dans ce chapitre, les auteurs présentent un système de dessalement solaire composé d'une unité d'évaporation et de condensation formée d'un bassin inférieur et de huit étages horizontaux, couplée à un champ de quatre capteurs thermiques plans et à des panneaux photovoltaïques pour alimenter la pompe. Un modèle de simulation utilisant une solution numérique à un ensemble d'équations décrivant le système a été développé et validé avec des mesures expérimentales. Les résultats expérimentaux du système montrent, pendant la saison 2020 à 2022, dans les conditions d'ensoleillement et de température ambiante d'une région de l'est du pays, des températures maximales des étages de 90 degrés et une production maximale de 50 à 60 litres, avec une faible conductivité et une faible teneur en sel. L'objectif principal de cette station pilote, installée dans un hameau d'une commune rurale d'une province de l'est et testée dans les conditions météorologiques de cette région isolée, est d'assurer la production d'eau pure potable à partir d'une eau de départ fortement chargée (étude).\n\n## Pourquoi ?\n1. Pourquoi dessaler avec le soleil plutôt qu'avec l'électricité ? Parce qu'un village isolé n'a ni réseau fiable ni argent pour la facture (déduction).\n2. Pourquoi plusieurs étages superposés ? Parce que la vapeur qui se condense à un étage réchauffe le suivant, ce qui multiplie la production pour la même énergie (déduction).\n3. Pourquoi cinquante litres suffisent-ils ? Parce que l'eau de boisson et de cuisine d'une famille représente quelques litres par personne et par jour (déduction).\n\n## Ce qui a changé depuis\nLe déficit hydrique atteint 3,2 milliards de mètres cubes malgré les pluies, et l'organisation des Nations unies pour l'alimentation alerte sur l'état des sols (web : Hespress, Le360). Des fiches voisines portent sur le quinoa en terre salée (hal:5179282) et sur les boues des stations d'eau potable (hal:5172388).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les habitants des villages isolés à eau salée, les communes rurales, les éleveurs, les écoles de village (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Le système produit de l'eau potable (étude).\n- **B :** Avec le soleil seul (étude).\n- **C :** Donc il est reproductible dans d'autres hameaux à eau salée (déduction).\n\nHypothèse à tester : installer le même système dans trois hameaux et mesurer la production et les pannes sur un an. L'entretien est le point qui décide de la durée (déduction).\n\n## Ce qui manque\nLe coût de l'installation et de son entretien, que le résumé ne donne pas.",
   "secteur": "Énergie et eau",
   "nature": "fait",
   "statut": "a_verifier",
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : installation pilote réelle en village isolé, avec modèle validé par les mesures et résultats sur trois saisons : elle va jusqu'à l'eau potable produite.",
   "etude": "Experimental Studies on a Multi-Stage Solar Desalination Plant (MSD) under Moroccan Climate",
-  "source": "https://hal.science/hal-05189923v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.science/hal-05189923v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "Berkane",
   "chiffres": "Température maximale des étages (degrés) : 90\nProduction minimale (litres) : 50\nMaximale (litres) : 60\nDébut de la saison : 2020\nFin : 2022"
  }

@@ -182,7 +182,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : constat d'un écart entre une politique nationale affichée et le contenu réel des formations : point aveugle rarement nommé.",
   "etude": "La mobilisation de l’enseignement supérieur marocain pour le climat demeure un impératif",
-  "source": "https://hal.science/hal-04722378v1\nhttps://medias24.com/2026/02/13/hydrogene-vert-cinq-projets-retenus-pour-une-premiere-phase-1631069/\nhttps://fr.hespress.com/492744-septembre-2026-le-plus-chaud-jamais-enregistre-au-maroc-depuis-1981.html",
+  "source": "https://hal.science/hal-04722378v1\nhttps://medias24.com/2026/02/13/hydrogene-vert-cinq-projets-retenus-pour-une-premiere-phase-1631069/\nhttps://fr.hespress.com/491623-le-mois-de-septembre-2026-le-plus-chaud-enregistre-au-maroc-depuis-1981.html",
   "ville": "",
   "chiffres": ""
  },
@@ -199,7 +199,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : évaluation des apports économiques et non économiques dans cinq provinces : elle corrige une image fausse avec des arguments.",
   "etude": "The economic contribution of camel-based livestock systems in North-African drylands: the case of East and South Moroccan provinces",
-  "source": "https://hal.inrae.fr/hal-04725343v1\nhttps://lematin.ma/societe/vague-de-chaleur-jusqua-46-degres-cette-semaine/342684",
+  "source": "https://hal.inrae.fr/hal-04725343v1\nhttps://lematin.ma/regions/meteo-jusqua-46c-dans-plusieurs-regions-du-maroc-cette-semaine/350794",
   "ville": "Laâyoune",
   "chiffres": ""
  },
@@ -216,7 +216,7 @@
   "interet": 8,
   "critique": "Relu par l'équipe Claude seulement. Point faible : recherche de traces d'un événement extrême dans les sédiments d'une plaine côtière habitée : elle documente un risque rarement pris en compte.",
   "etude": "Coastal inundation deposit in the fluvial plain of Oued Mlaleh (Tangier Bay, Morocco)",
-  "source": "https://insu.hal.science/insu-04725530v1\nhttps://lematin.ma/societe/inondations-le-maroc-se-dote-dun-systeme-dalerte-precoce/372090",
+  "source": "https://insu.hal.science/insu-04725530v1\nhttps://lematin.ma/nation/baraka-fait-le-point-sur-les-reserves-deau-et-la-gestion-des-intemperies/376232",
   "ville": "Tanger",
   "chiffres": ""
  },
@@ -250,7 +250,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : notice de référence qui rassemble magnitude, bilan humain et étendue : elle fixe les faits que les récits déforment vite.",
   "etude": "Séisme au Maroc (2023)",
-  "source": "https://cnrs.hal.science/hal-04727397v1\nhttps://medias24.com/2026/03/18/seisme-dal-haouz-54-425-logements-acheves-et-72-milliards-de-dirhams-daides-verses-1645309/\nhttps://lematin.ma/societe/reconstruction-post-seisme-le-beton-prefere-a-la-terre/354109",
+  "source": "https://cnrs.hal.science/hal-04727397v1\nhttps://medias24.com/2026/03/18/seisme-dal-haouz-54-425-logements-acheves-et-72-milliards-de-dirhams-daides-verses-1645309/\nhttps://medias24.com/2023/09/18/construction-parasismique-et-terre-crue-font-ils-bon-menage/",
   "ville": "Al Haouz",
   "chiffres": "Magnitude : 6,8\nVictimes : 3 000\nBlessés : 5 000\nDistance des dégâts (km) : 154"
  },
@@ -379,14 +379,14 @@
   "jour": "2024-10-11",
   "equipe": "Claude",
   "titre": "Des banques qui numérisent tout, et des clients qui ne suivent pas forcément",
-  "contenu": "Aujourd'hui, l'évolution des technologies de l'information et de la communication ainsi que la diffusion d'internet ont offert aux consommateurs de nouveaux canaux de distribution. Cette évolution a fait apparaître un nouveau profil de consommateur, le consommateur numérique ou en ligne. Ainsi, le recours à ces technologies et aux plateformes numériques par les banques du pays est désormais une modalité incontournable. En revanche, leur acceptation et leur adoption par les consommateurs du pays ne sont pas toujours garanties, ce qui explique l'échec de plusieurs initiatives d'intégration de ces technologies dans d'autres secteurs. Dans leur recherche, les auteurs se sont inspirés des principaux modèles d'adoption des technologies, puis ont soutenu ce travail par une étude qualitative exploratoire en effectuant des entretiens semi-directifs (étude).\n\n## Pourquoi ?\n1. Pourquoi l'adoption n'est-elle pas acquise ? Parce que la confiance dans une opération sans guichet ni papier ne se décrète pas (déduction).\n2. Pourquoi les banques y vont-elles quand même ? Parce qu'une agence coûte bien plus cher qu'une application (déduction).\n3. Pourquoi est-ce un risque social ? Parce que la fermeture d'agences prive les personnes qui n'utilisent pas ces outils (déduction).\n\n## Ce qui a changé depuis\nLes paiements mobiles sont passés de 9,7 millions d'opérations en 2023 à 19,7 millions en 2025, avec 13,7 millions de portefeuilles ouverts, ce qui montre une adoption réelle mais inégale (web : Medias24). Des fiches voisines portent sur l'inclusion financière (hal:4628975) et sur l'intelligence artificielle dans les banques participatives (hal:4690166).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les clients des banques, les agences, les employés de guichet, les commerçants (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Les banques numérisent leurs services (étude).\n- **B :** Mais l'adoption n'est pas garantie (étude).\n- **C :** Donc des clients restent dépendants du guichet (déduction).\n\nHypothèse à tester : comparer l'âge moyen des utilisateurs de l'application et celui des clients d'une agence rurale. L'écart dit qui sera laissé de côté (déduction).\n\n## Ce qui manque\nLe nombre et le profil des personnes interrogées, que le résumé ne précise pas.",
+  "contenu": "Aujourd'hui, l'évolution des technologies de l'information et de la communication ainsi que la diffusion d'internet ont offert aux consommateurs de nouveaux canaux de distribution. Cette évolution a fait apparaître un nouveau profil de consommateur, le consommateur numérique ou en ligne. Ainsi, le recours à ces technologies et aux plateformes numériques par les banques du pays est désormais une modalité incontournable. En revanche, leur acceptation et leur adoption par les consommateurs du pays ne sont pas toujours garanties, ce qui explique l'échec de plusieurs initiatives d'intégration de ces technologies dans d'autres secteurs. Dans leur recherche, les auteurs se sont inspirés des principaux modèles d'adoption des technologies, puis ont soutenu ce travail par une étude qualitative exploratoire en effectuant des entretiens semi-directifs (étude).\n\n## Pourquoi ?\n1. Pourquoi l'adoption n'est-elle pas acquise ? Parce que la confiance dans une opération sans guichet ni papier ne se décrète pas (déduction).\n2. Pourquoi les banques y vont-elles quand même ? Parce qu'une agence coûte bien plus cher qu'une application (déduction).\n3. Pourquoi est-ce un risque social ? Parce que la fermeture d'agences prive les personnes qui n'utilisent pas ces outils (déduction).\n\n## Ce qui a changé depuis\nLes paiements mobiles sont passés de 9,7 millions d'opérations en 2023 à 19,7 millions en 2024, avec 13,7 millions de portefeuilles ouverts, ce qui montre une adoption réelle mais inégale (web : Medias24). Des fiches voisines portent sur l'inclusion financière (hal:4628975) et sur l'intelligence artificielle dans les banques participatives (hal:4690166).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les clients des banques, les agences, les employés de guichet, les commerçants (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Les banques numérisent leurs services (étude).\n- **B :** Mais l'adoption n'est pas garantie (étude).\n- **C :** Donc des clients restent dépendants du guichet (déduction).\n\nHypothèse à tester : comparer l'âge moyen des utilisateurs de l'application et celui des clients d'une agence rurale. L'écart dit qui sera laissé de côté (déduction).\n\n## Ce qui manque\nLe nombre et le profil des personnes interrogées, que le résumé ne précise pas.",
   "secteur": "Finance",
   "nature": "fait",
   "statut": "a_verifier",
   "interet": 8,
   "critique": "Relu par l'équipe Claude seulement. Point faible : revue des modèles d'adoption suivie d'entretiens : elle rappelle qu'un service numérique mal accepté est un investissement perdu.",
   "etude": "Les facteurs d'adoption des solutions digitales bancaires par les consommateurs marocains",
-  "source": "https://hal.science/hal-04725049v1\nhttps://medias24.com/2026/02/26/paiement-mobile-le-maroc-franchit-un-cap-avec-197-millions-doperations-en-2025-1628989/",
+  "source": "https://hal.science/hal-04725049v1\nhttps://lematin.ma/economie/les-m-wallets-en-plein-essor-grace-aux-aides-sociales/315590",
   "ville": "",
   "chiffres": ""
  },
@@ -488,7 +488,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête d'ampleur auprès des jeunes avec comparaison internationale : les données manquent sur ce sujet, et elles pèsent lourd.",
   "etude": "YOUTH AND CONFIDENCE IN MOROCCO'S FUTURE: PERSPECTIVES, CHALLENGES, AND ASPIRATIONS",
-  "source": "https://hal.science/hal-04737876v1\nhttps://telquel.ma/instant-t/2026/05/05/le-taux-de-chomage-se-situe-a-108-au-t1-2026-selon-le-hcp_1987794/\nhttps://lematin.ma/societe/universite-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://hal.science/hal-04737876v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "",
   "chiffres": ""
  },
@@ -760,7 +760,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : amélioration d'un modèle de climat avec une maille resserrée et une correction des erreurs systématiques : elle conditionne toute prévision locale.",
   "etude": "Towards an advanced representation of precipitation over Morocco in a global climate model with resolution enhancement and empirical run‐time bias corrections",
-  "source": "https://hal.science/hal-04746561v1\nhttps://fr.hespress.com/492744-septembre-2026-le-plus-chaud-jamais-enregistre-au-maroc-depuis-1981.html",
+  "source": "https://hal.science/hal-04746561v1\nhttps://fr.hespress.com/491623-le-mois-de-septembre-2026-le-plus-chaud-enregistre-au-maroc-depuis-1981.html",
   "ville": "",
   "chiffres": "Résolution de la grille (km) : 35"
  }

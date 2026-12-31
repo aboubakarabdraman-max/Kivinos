@@ -46,7 +46,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête auprès de 57 élevages avec classement statistique validé, qui distingue trois systèmes selon la mobilité et la vente : la typologie sert directement au conseil agricole.",
   "etude": "Typology and development of the camel sector in the Guelmim region, Morocco",
-  "source": "https://hal.inrae.fr/hal-05595270v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.inrae.fr/hal-05595270v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "Guelmim",
   "chiffres": "Élevages enquêtés : 57"
  },
@@ -90,14 +90,14 @@
   "jour": "2026-04-17",
   "equipe": "Claude",
   "titre": "Ce qui protège de la faim : l'irrigation et plusieurs sources de revenu",
-  "contenu": "Cette étude examine les déterminants de la sécurité alimentaire des ménages parmi les petits agriculteurs d'une vallée du centre-sud du pays. Reconnaissant le ménage comme unité fondamentale de l'accès à l'alimentation et de sa stabilité, le niveau de sécurité alimentaire est évalué au moyen d'une échelle d'accès reconnue internationalement, qui classe les ménages en quatre groupes : en sécurité alimentaire, en insécurité marginale, modérée ou élevée. Un modèle de régression logistique multinomiale est employé pour analyser l'influence de caractéristiques clés du ménage, dont l'âge et la situation matrimoniale du chef de ménage, la taille du ménage, la taille de l'exploitation, le nombre d'unités de bétail, l'accès au crédit, les transferts d'argent reçus, la diversification des revenus et l'accès à l'irrigation, sur le statut de sécurité alimentaire. Les résultats révèlent des effets différenciés selon les niveaux d'insécurité. Tandis que des variables comme l'âge du chef de ménage et la taille du ménage sont associées à une insécurité marginale, l'accès à l'irrigation et la diversification des revenus jouent un rôle critique pour réduire la probabilité de tomber en insécurité alimentaire (étude).\n\n## Pourquoi ?\n1. Pourquoi l'irrigation protège-t-elle ? Parce qu'elle garantit une récolte même en année sèche, donc de quoi manger ou vendre (déduction).\n2. Pourquoi la diversification des revenus ? Parce qu'une source non agricole ne tombe pas en même temps que la récolte (déduction).\n3. Pourquoi les facteurs diffèrent-ils selon le niveau ? Parce que glisser vers une gêne légère et tomber dans la faim grave n'ont pas les mêmes causes (déduction de l'étude).\n\n## Ce qui a changé depuis\nL'organisation des Nations unies pour l'alimentation alerte sur l'érosion et la salinisation des sols (web : Le360). Des fiches voisines portent sur la sous-alimentation et le climat (hal:5359197) et sur l'économie d'eau des exploitations (hal:5398998).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les petits agriculteurs de la vallée, leurs ménages, les services agricoles, les programmes d'aide alimentaire (étude).\n- **Non touchés :** Non trouvé explicitement ; les ménages irrigants et à revenus diversifiés sont protégés (étude).\n\n## Idée à tester\n- **A :** L'irrigation réduit le risque de faim (étude).\n- **B :** La diversification aussi (étude).\n- **C :** Donc une aide à une activité non agricole protégerait autant qu'un forage (déduction).\n\nHypothèse à tester : comparer le coût d'un accès à l'irrigation et celui d'un appui à une activité complémentaire, à réduction égale de l'insécurité. Le modèle fournit les probabilités nécessaires (déduction).\n\n## Ce qui manque\nLe nombre de ménages enquêtés, que ce résumé ne précise pas.",
+  "contenu": "Cette étude examine les déterminants de la sécurité alimentaire des ménages parmi les petits agriculteurs d'une vallée du centre-sud du pays. Reconnaissant le ménage comme unité fondamentale de l'accès à l'alimentation et de sa stabilité, le niveau de sécurité alimentaire est évalué au moyen d'une échelle d'accès reconnue internationalement, qui classe les ménages en quatre groupes : en sécurité alimentaire, en insécurité marginale, modérée ou élevée. Un modèle de régression logistique multinomiale est employé pour analyser l'influence de caractéristiques clés du ménage, dont l'âge et la situation matrimoniale du chef de ménage, la taille du ménage, la taille de l'exploitation, le nombre d'unités de bétail, l'accès au crédit, les transferts d'argent reçus, la diversification des revenus et l'accès à l'irrigation, sur le statut de sécurité alimentaire. Les résultats révèlent des effets différenciés selon les niveaux d'insécurité. Tandis que des variables comme l'âge du chef de ménage et la taille du ménage sont associées à une insécurité marginale, l'accès à l'irrigation et la diversification des revenus jouent un rôle critique pour réduire la probabilité de tomber en insécurité alimentaire (étude).\n\n## Pourquoi ?\n1. Pourquoi l'irrigation protège-t-elle ? Parce qu'elle garantit une récolte même en année sèche, donc de quoi manger ou vendre (déduction).\n2. Pourquoi la diversification des revenus ? Parce qu'une source non agricole ne tombe pas en même temps que la récolte (déduction).\n3. Pourquoi les facteurs diffèrent-ils selon le niveau ? Parce que glisser vers une gêne légère et tomber dans la faim grave n'ont pas les mêmes causes (déduction de l'étude).\n\n## Ce qui a changé depuis\nL'organisation des Nations unies pour l'alimentation alerte sur l'état des sols, surtout l'érosion hydrique et éolienne, la progression de la salinisation ayant pour sa part ralenti (web : Le360). Des fiches voisines portent sur la sous-alimentation et le climat (hal:5359197) et sur l'économie d'eau des exploitations (hal:5398998).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les petits agriculteurs de la vallée, leurs ménages, les services agricoles, les programmes d'aide alimentaire (étude).\n- **Non touchés :** Non trouvé explicitement ; les ménages irrigants et à revenus diversifiés sont protégés (étude).\n\n## Idée à tester\n- **A :** L'irrigation réduit le risque de faim (étude).\n- **B :** La diversification aussi (étude).\n- **C :** Donc une aide à une activité non agricole protégerait autant qu'un forage (déduction).\n\nHypothèse à tester : comparer le coût d'un accès à l'irrigation et celui d'un appui à une activité complémentaire, à réduction égale de l'insécurité. Le modèle fournit les probabilités nécessaires (déduction).\n\n## Ce qui manque\nLe nombre de ménages enquêtés, que ce résumé ne précise pas.",
   "secteur": "Agriculture et alimentation",
   "nature": "fait",
   "statut": "a_verifier",
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : mesure de l'insécurité alimentaire par une échelle reconnue et modèle qui distingue les niveaux, ce qui identifie précisément les facteurs qui protègent : l'information est directement utile.",
   "etude": "The State of Food Access in the Souss Valley, South-Central Morocco: Insights from the Household Food Insecurity Access Scale (HFIAS) Approach",
-  "source": "https://hal.science/hal-05595797v1\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.science/hal-05595797v1\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "Agadir",
   "chiffres": ""
  },
@@ -301,7 +301,7 @@
   "interet": 7,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "L’enseignement de la langue amazighe au Maroc : Adaptation de projet de classe aux principes de la pensée complexe développée par Edgar Morin",
-  "source": "https://theses.hal.science/tel-05603279v1\nhttps://medias24.com/2025/11/11/enseignement-de-lamazigh-generalisation-prevue-pour-2026-2027/",
+  "source": "https://theses.hal.science/tel-05603279v1\nhttps://medias24.com/2025/11/11/education-nationale-pour-2026-plus-de-2-500-etablissements-pionniers-et-generalisation-de-lamazigh/",
   "ville": "",
   "chiffres": ""
  },
@@ -352,7 +352,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison entre une mine et le pompage agricole qui explique pourquoi l'une provoque des conflits et l'autre non : l'explication par la répartition de la rente est éclairante.",
   "etude": "Hegemonic extractivism: mining, groundwater, and the closure of alternatives in Morocco",
-  "source": "https://hal.science/hal-05605101v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://hal.science/hal-05605101v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "",
   "chiffres": ""
  },
@@ -726,7 +726,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : classement des cultures par images satellitaires sur vingt-trois ans avec comparaison amont-aval, qui chiffre le doublement de la surface irriguée : la démonstration est visuelle et nette.",
   "etude": "Impact of National Development Policies on Agricultural Land Use Dynamics in Chichaoua, Morocco: A Two-Decade Remote Sensing Analysis",
-  "source": "https://hal.science/hal-05610929v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://hal.science/hal-05610929v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Chichaoua",
   "chiffres": "Année des données de terrain : 2023\nAnnées analysées : 23\nDébut : 2000\nSurface irriguée initiale (ha) : 2871\nSurface finale : 6569"
  },

@@ -403,7 +403,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête auprès des ouvrières, de syndicalistes, d'un inspecteur du travail et de représentants ministériels, qui explique pourquoi des droits réels ne s'appliquent pas.",
   "etude": "Dispositifs d'action publique pour améliorer les conditions de travail et la protection sociale des ouvrières et ouvriers agricoles dans le Saiss au Maroc",
-  "source": "https://hal.science/hal-05490302v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-exclus-de-la-couverture-medicale.html",
+  "source": "https://hal.science/hal-05490302v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "Meknès",
   "chiffres": ""
  },
@@ -471,7 +471,7 @@
   "interet": 8,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "Moroccan Farmers’ Social Representations of Drought: Knowledge Systems and Adaptive Strategies as keys to Inclusive Water Governance",
-  "source": "https://hal.science/hal-05401874v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.science/hal-05401874v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "",
   "chiffres": ""
  },
@@ -539,7 +539,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse sur douze ans des données de la caisse de sécurité sociale, avec la taille des entreprises et le sexe des emplois : la source est solide et la question bien posée.",
   "etude": "Les entreprises et l’emploi formel au Maroc durant la période 2006-2017",
-  "source": "https://shs.hal.science/halshs-05492506v1\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794",
+  "source": "https://shs.hal.science/halshs-05492506v1\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "",
   "chiffres": "Début de la période : 2006\nFin : 2017"
  },
@@ -607,7 +607,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : cinquante entretiens le long d'un gradient d'altitude, avec fertilité et productivité chiffrées par système : la comparaison est nette et quantifiée.",
   "etude": "Management practices of sheep genetic resources in the Moroccan High Atlas: impacts on productivity and the extensive dimension of livestock systems",
-  "source": "https://institut-agro-montpellier.hal.science/hal-05493419v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://institut-agro-montpellier.hal.science/hal-05493419v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "Azilal",
   "chiffres": "Éleveurs interrogés : 50\nFertilité des systèmes sédentaires (%) : 84\nProductivité (kg par unité et par an) : 17.50\nFertilité du système intermédiaire (%) : 79\nProductivité : 16"
  },
@@ -675,7 +675,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse d'une enquête nationale sur les 25 à 65 ans par générations de naissance, qui sépare la hausse générale du niveau et la persistance de l'héritage social.",
   "etude": "Mobilité éducative intergénérationnelle et origine sociale au Maroc : enseignements de l'ENCDM 2014",
-  "source": "https://hal.science/hal-05499154v1\nhttps://lematin.ma/societe/enseignement-superieur-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://hal.science/hal-05499154v1\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "",
   "chiffres": "Année de l'enquête : 2014\nÂge minimum étudié : 25\nMaximum : 65"
  },

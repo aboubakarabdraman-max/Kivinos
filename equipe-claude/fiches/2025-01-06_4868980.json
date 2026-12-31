@@ -148,7 +148,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison de huit modèles sur trente bassins avec plus de deux cents caractéristiques testées : résultat rare, et contraire à l'intuition.",
   "etude": "Assessment of hydrological model performance in Morocco in relation to model structure and catchment characteristics",
-  "source": "https://hal.science/hal-04873809v1\nhttps://lematin.ma/societe/inondations-le-maroc-se-dote-dun-systeme-dalerte-precoce/372090\nhttps://fr.le360.ma/societe/de-38-a-75-comment-les-barrages-ont-double-leurs-reserves-en-un-an_IR3DRDZAJZCNLFG33Q26FVH564/",
+  "source": "https://hal.science/hal-04873809v1\nhttps://lematin.ma/nation/baraka-fait-le-point-sur-les-reserves-deau-et-la-gestion-des-intemperies/376232\nhttps://fr.le360.ma/societe/de-38-a-75-comment-les-barrages-ont-double-leurs-reserves-en-un-an_IR3DRDZAJZCNLFG33Q26FVH564/",
   "ville": "",
   "chiffres": "Bassins étudiés : 30\nCaractéristiques considérées : 200"
  },
@@ -335,7 +335,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison de trois produits satellitaires et de quatre modèles sur douze bassins : elle désigne la combinaison qui marche le mieux.",
   "etude": "River runoff estimation with satellite rainfall in Morocco",
-  "source": "https://hal.science/hal-04877396v1\nhttps://lematin.ma/societe/inondations-le-maroc-se-dote-dun-systeme-dalerte-precoce/372090",
+  "source": "https://hal.science/hal-04877396v1\nhttps://lematin.ma/nation/baraka-fait-le-point-sur-les-reserves-deau-et-la-gestion-des-intemperies/376232",
   "ville": "",
   "chiffres": "Bassins étudiés : 12"
  },
@@ -352,7 +352,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : évaluation de trois produits de pluie sur neuf bassins, avec test sur une crue réelle : la vérification porte sur l'événement qui compte.",
   "etude": "Hydrological assessment of different satellite precipitation products in semi-arid basins in Morocco",
-  "source": "https://hal.science/hal-04877527v1\nhttps://lematin.ma/societe/inondations-le-maroc-se-dote-dun-systeme-dalerte-precoce/372090\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
+  "source": "https://hal.science/hal-04877527v1\nhttps://lematin.ma/nation/baraka-fait-le-point-sur-les-reserves-deau-et-la-gestion-des-intemperies/376232\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "",
   "chiffres": "Bassins étudiés : 9\nAnnée de la crue étudiée : 2014"
  },
@@ -386,7 +386,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : état de l'art appuyé sur des chiffres récents d'une source professionnelle : il montre où se concentre la mortalité des entreprises.",
   "etude": "Causes et conséquences de la défaillance des entreprises marocaines : Un état de l’art",
-  "source": "https://hal.science/hal-04804340v1\nhttps://telquel.ma/instant-t/2026/05/05/le-taux-de-chomage-se-situe-a-108-au-t1-2026-selon-le-hcp_1987794/\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
+  "source": "https://hal.science/hal-04804340v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
   "ville": "",
   "chiffres": "Entreprises en défaillance au premier semestre : 3830\nHausse sur un an (%) : 28\nPart des très petites entreprises (%) : 98,8\nPart des petites et moyennes (%) : 1,1\nPart des grandes (%) : 0,1"
  },
@@ -573,7 +573,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête de terrain auprès de cent étudiants d'une faculté de sciences : elle regarde l'effet de la langue d'étude sur la langue parlée.",
   "etude": "L’alternance codique comme pratique langagière au Maroc: Structures et fonctions",
-  "source": "https://hal.science/hal-04881826v1\nhttps://lematin.ma/societe/universite-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://hal.science/hal-04881826v1\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "Errachidia",
   "chiffres": "Étudiants interrogés : 100"
  },
@@ -624,7 +624,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison de six produits à vingt ans de mesures de trente-trois stations : elle dit lequel choisir selon l'échelle de temps et l'intensité.",
   "etude": "Comparison of High-Resolution Satellite Precipitation Products in Sub-Saharan Morocco",
-  "source": "https://hal.science/hal-04886859v1\nhttps://lematin.ma/societe/inondations-le-maroc-se-dote-dun-systeme-dalerte-precoce/372090",
+  "source": "https://hal.science/hal-04886859v1\nhttps://lematin.ma/nation/baraka-fait-le-point-sur-les-reserves-deau-et-la-gestion-des-intemperies/376232",
   "ville": "Ouarzazate",
   "chiffres": "Stations au sol : 33\nSeuil d'événement (mm/jour) : 40"
  },
@@ -634,14 +634,14 @@
   "jour": "2025-01-14",
   "equipe": "Claude",
   "titre": "Six tonnes de terre perdues par hectare et par an, et la moitié vient d'un tiers des terrains",
-  "contenu": "L'érosion par l'eau est une question critique pour le pays, en particulier dans ses régions semi-arides, où les conditions de climat et de sol ne permettent qu'une formation de sol et une croissance de la végétation irrégulières. L'érosion met donc en danger l'activité humaine à la fois directement, par la perte de terre cultivable, les glissements de terrain et les coulées de boue, et indirectement, par l'envasement des barrages et la pollution des rivières. Cette étude s'inscrit dans l'effort du royaume pour évaluer ce risque sur son territoire, et porte sur le bassin d'alimentation d'un des plus grands barrages du pays, situé dans une chaîne de montagnes du centre, où les sols peu développés sont très sensibles à l'érosion dans une zone combinant pentes fortes et végétation clairsemée. Le calcul des pertes de sol est réalisé avec un modèle de référence, corrigé par l'estimation des zones où la matière se redépose, et cette méthode produit un taux moyen d'érosion d'environ 6,3 tonnes par hectare et par an, soit une perte annuelle globale de 4,1 millions de tonnes, en cohérence avec le taux d'envasement du barrage, les zones à risque principal représentant 54 % des pertes totales (étude).\n\n## Pourquoi ?\n1. Pourquoi corriger par le dépôt ? Parce qu'une partie de la terre arrachée ne quitte jamais le bassin et se redépose plus bas (étude).\n2. Pourquoi la concordance avec l'envasement compte-t-elle ? Parce qu'elle valide le calcul par une mesure indépendante (déduction).\n3. Pourquoi les zones à risque principal sont-elles décisives ? Parce que la moitié des pertes vient d'une fraction du territoire, donc l'action peut être ciblée (déduction).\n\n## Ce qui a changé depuis\nL'organisation des Nations unies pour l'alimentation alerte sur l'érosion et la salinisation des sols (web : Le360). Des fiches voisines portent sur l'érosion et la sédimentation d'un autre bassin de montagne (hal:4851374) et sur les exports de carbone de deux petits bassins (hal:4824291).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les agriculteurs du bassin, les gestionnaires du barrage, les usagers de l'électricité produite, les services forestiers (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** La perte annuelle est estimée à 4,1 millions de tonnes (étude).\n- **B :** Et plus de la moitié vient de zones limitées (étude).\n- **C :** Donc traiter ces zones changerait la trajectoire du barrage (déduction).\n\nHypothèse à tester : comparer le coût de la protection de ces zones et celui de la capacité de barrage perdue chaque année. La comparaison décide de l'investissement (déduction).\n\n## Ce qui manque\nLa localisation précise des zones à risque, que le résumé ne cartographie pas ici.",
+  "contenu": "L'érosion par l'eau est une question critique pour le pays, en particulier dans ses régions semi-arides, où les conditions de climat et de sol ne permettent qu'une formation de sol et une croissance de la végétation irrégulières. L'érosion met donc en danger l'activité humaine à la fois directement, par la perte de terre cultivable, les glissements de terrain et les coulées de boue, et indirectement, par l'envasement des barrages et la pollution des rivières. Cette étude s'inscrit dans l'effort du royaume pour évaluer ce risque sur son territoire, et porte sur le bassin d'alimentation d'un des plus grands barrages du pays, situé dans une chaîne de montagnes du centre, où les sols peu développés sont très sensibles à l'érosion dans une zone combinant pentes fortes et végétation clairsemée. Le calcul des pertes de sol est réalisé avec un modèle de référence, corrigé par l'estimation des zones où la matière se redépose, et cette méthode produit un taux moyen d'érosion d'environ 6,3 tonnes par hectare et par an, soit une perte annuelle globale de 4,1 millions de tonnes, en cohérence avec le taux d'envasement du barrage, les zones à risque principal représentant 54 % des pertes totales (étude).\n\n## Pourquoi ?\n1. Pourquoi corriger par le dépôt ? Parce qu'une partie de la terre arrachée ne quitte jamais le bassin et se redépose plus bas (étude).\n2. Pourquoi la concordance avec l'envasement compte-t-elle ? Parce qu'elle valide le calcul par une mesure indépendante (déduction).\n3. Pourquoi les zones à risque principal sont-elles décisives ? Parce que la moitié des pertes vient d'une fraction du territoire, donc l'action peut être ciblée (déduction).\n\n## Ce qui a changé depuis\nL'organisation des Nations unies pour l'alimentation alerte sur l'état des sols, surtout l'érosion hydrique et éolienne, la progression de la salinisation ayant pour sa part ralenti (web : Le360). Des fiches voisines portent sur l'érosion et la sédimentation d'un autre bassin de montagne (hal:4851374) et sur les exports de carbone de deux petits bassins (hal:4824291).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les agriculteurs du bassin, les gestionnaires du barrage, les usagers de l'électricité produite, les services forestiers (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** La perte annuelle est estimée à 4,1 millions de tonnes (étude).\n- **B :** Et plus de la moitié vient de zones limitées (étude).\n- **C :** Donc traiter ces zones changerait la trajectoire du barrage (déduction).\n\nHypothèse à tester : comparer le coût de la protection de ces zones et celui de la capacité de barrage perdue chaque année. La comparaison décide de l'investissement (déduction).\n\n## Ce qui manque\nLa localisation précise des zones à risque, que le résumé ne cartographie pas ici.",
   "secteur": "Agriculture et alimentation",
   "nature": "fait",
   "statut": "a_verifier",
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : estimation corrigée par la prise en compte des zones où la terre se redépose : le résultat concorde avec l'envasement réellement mesuré du barrage.",
   "etude": "The estimation of water erosion with RUSLE and deposition model: A case study of the Bin El-Ouidane dam catchment area (High Atlas, Morocco)",
-  "source": "https://hal.science/hal-04887382v1\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.science/hal-04887382v1\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "Azilal",
   "chiffres": "Érosion moyenne (tonnes par hectare et par an) : 6,3\nPerte annuelle globale (millions de tonnes) : 4,1\nPart des zones à risque principal (%) : 54"
  },

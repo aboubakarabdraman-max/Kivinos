@@ -12,7 +12,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : croisement de données chiffrées de quatre institutions et de sources qualitatives pour évaluer une réforme majeure en cours : l'évaluation est rare et argumentée.",
   "etude": "An inclusive social protection reform in Morocco facing structural realities",
-  "source": "https://hal.science/hal-05416471v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-exclus-de-la-couverture-medicale.html",
+  "source": "https://hal.science/hal-05416471v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": ""
  },
@@ -165,7 +165,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête sur 854 étudiants qui pose une question peu documentée, celle du retour plutôt que du départ, et la relie aux occasions d'emploi par filière.",
   "etude": "Facteurs déterminant l'intention de retour au pays d'origine des étudiants marocains post-études à Bordeaux",
-  "source": "https://hal.science/hal-05419675v1\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794",
+  "source": "https://hal.science/hal-05419675v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "",
   "chiffres": "Étudiants mobiles dans le monde (millions) : 5\nAnnée : 2022\nDont Africains : 500 000\nÉtudiants du pays à l'étranger : 62 000\nPart allant en France (%) : 55\nRépondants : 854"
  },
@@ -199,7 +199,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête nationale auprès de 1 000 diplômés de retour complétée par une étude auprès des employeurs : les deux côtés du marché sont interrogés, ce qui est rare.",
   "etude": "Décentrer l'analyse de la migration de retour des diplômés marocains de France : mythe du diplôme étranger et réalités du marché du travail",
-  "source": "https://hal.science/hal-05419685v1\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794",
+  "source": "https://hal.science/hal-05419685v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "",
   "chiffres": "Diplômés enquêtés : 1 000"
  },
@@ -267,7 +267,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison de cinq méthodes d'apprentissage pour corriger une base de pluies mondiale, puis production de cartes corrigées sur 42 ans : utile et directement réutilisable.",
   "etude": "Spatial Bias Correction of ERA5_Ag Reanalysis Precipitation Using Machine Learning Models in Semi-Arid Region of Morocco",
-  "source": "https://hal.science/hal-05421912v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.science/hal-05421912v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "Marrakech",
   "chiffres": "Stations utilisées : 20\nCoefficient de détermination, minimum : 0.80\nMaximum : 0.90\nAnnées de cartes corrigées : 42"
  },
@@ -488,7 +488,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : suivi de terrain sur plus de six ans d'un système de partage de l'eau qui fonctionne, avec un résultat mesurable : un microclimat et une économie de subsistance maintenus.",
   "etude": "Refonder le commun pour préserver un système agriurbain. Le cas de Tiznit (Maroc)",
-  "source": "https://hal.science/hal-05432407v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://hal.science/hal-05432407v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Tiznit",
   "chiffres": "Début du suivi : 2017\nFin : 2024"
  },
@@ -573,7 +573,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude qui relie sécheresse, surpâturage, nouveaux vergers irrigués et conflits avec une espèce menacée : la chaîne de causes est complète et nommée.",
   "etude": "Human-non-human global change: The case study of the Barbary macaque in the National Park of Ifrane in Morocco.",
-  "source": "https://univ-rennes.hal.science/hal-05434237v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://univ-rennes.hal.science/hal-05434237v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Ifrane",
   "chiffres": "Part de la population de magots dans ces montagnes (%) : 75"
  },
@@ -692,7 +692,7 @@
   "interet": 7,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "Les apports de l’approche socio-didactique à l’enseignement-apprentissage de la langue amazighe à l’école primaire marocaine+ The contributions of the socio-didactic approach to the teaching and learning of the Amazigh language in Moroccan primary schools.",
-  "source": "https://hal.science/hal-05436812v1\nhttps://medias24.com/2025/11/11/enseignement-de-lamazigh-generalisation-prevue-pour-2026-2027/",
+  "source": "https://hal.science/hal-05436812v1\nhttps://medias24.com/2025/11/11/education-nationale-pour-2026-plus-de-2-500-etablissements-pionniers-et-generalisation-de-lamazigh/",
   "ville": "",
   "chiffres": "Intégration dans le système éducatif : 2003"
  },
@@ -709,7 +709,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : modélisation des causes d'abandon de terrasses par un système de boucles, dans un lieu où les données manquent : la méthode est adaptée au manque de données.",
   "etude": "System Dynamics Applied to Terraced Agroecosystems: The Case Study of Assaragh (Anti-Atlas Mountains, Morocco)",
-  "source": "https://hal.science/hal-05438731v1\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.science/hal-05438731v1\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "Tiznit",
   "chiffres": ""
  },
@@ -760,7 +760,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : description précise d'un système de partage de l'eau qui fonctionne depuis des siècles, avec son instrument de mesure : un savoir technique concret et transposable.",
   "etude": "Co-creation as an approach for Ecomuseums and water sustainability: the case of Douiret-Sbâa (Morocco)",
-  "source": "https://hal.science/hal-05440099v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://hal.science/hal-05440099v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Figuig",
   "chiffres": ""
  }

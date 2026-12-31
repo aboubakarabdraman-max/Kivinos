@@ -29,7 +29,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude qualitative suivant neuf microprojets financés et leurs bénéficiaires : elle regarde ce que produit réellement un dispositif d'aide, non ce qu'il annonce.",
   "etude": "Associations et résilience territoriale : étude qualitative du rôle des activités génératrices de revenus dans la province de Sefrou (Maroc)",
-  "source": "https://hal.science/hal-05281867v1\nhttps://lematin.ma/economie/recul-alarmant-de-lactivite-feminine-une-urgence-economique-et-sociale/267531\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794",
+  "source": "https://hal.science/hal-05281867v1\nhttps://lematin.ma/economie/recul-alarmant-de-lactivite-feminine-une-urgence-economique-et-sociale/267531\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "Sefrou",
   "chiffres": ""
  },
@@ -56,14 +56,14 @@
   "jour": "2025-11-03",
   "equipe": "Claude",
   "titre": "Les oliviers sauvages du pays forment un patrimoine génétique à part",
-  "contenu": "L'olivier est l'une des cultures ligneuses les plus répandues du bassin méditerranéen, existant sous deux formes, l'olivier sauvage et l'olivier cultivé en variétés. Dans la partie la plus au sud-ouest de son aire de répartition, le pays est une zone d'intérêt majeur, car il est à la fois un point chaud génétique pour les oliviers sauvages et un centre de diversification de la forme cultivée. Cette étude visait à approfondir la compréhension de l'histoire évolutive des oliviers dans cette zone géographique. Au total, 221 oliviers sauvages issus de 25 populations réparties dans huit régions géographiques ont été collectés le long d'un gradient du nord au sud et analysés à l'aide de marqueurs génétiques du noyau et des organites, aux côtés de 306 variétés méditerranéennes bien connues. Le statut génétique des oliviers sauvages et les facteurs environnementaux susceptibles de déterminer leur structure génétique ont été examinés. Les oliviers sauvages locaux et les variétés méditerranéennes présentaient des niveaux semblables de diversité et de richesse génétiques, tandis que les oliviers sauvages locaux relevaient majoritairement d'un patrimoine génétique distinct (étude).\n\n## Pourquoi ?\n1. Pourquoi un patrimoine distinct ? Parce que ces populations sauvages ont évolué séparément, loin du centre de domestication (déduction de l'étude).\n2. Pourquoi est-ce important ? Parce que cette diversité est la réserve où puiser des résistances à la sécheresse et aux maladies (déduction).\n3. Pourquoi est-elle menacée ? Parce que l'extension des vergers plantés de quelques variétés remplace les peuplements sauvages (déduction).\n\n## Ce qui a changé depuis\nL'organisation des Nations unies pour l'alimentation alerte sur l'érosion et la salinisation des sols (web : Le360). Des fiches voisines portent sur la conversion de céréales en oliviers (hal:5342009) et sur les cultures sous les oliviers (hal:5177103).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les oléiculteurs, les sélectionneurs, les forestiers, les générations futures (déduction).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Les oliviers sauvages locaux forment un groupe à part (étude).\n- **B :** Leur diversité égale celle des variétés cultivées (étude).\n- **C :** Donc ils constituent une réserve génétique unique à préserver (déduction).\n\nHypothèse à tester : tester la résistance à la sécheresse de ces oliviers sauvages par rapport aux variétés plantées. La réserve n'a de valeur que si elle apporte quelque chose (déduction).\n\n## Ce qui manque\nL'état de conservation des populations sauvages, que l'étude n'évalue pas.",
+  "contenu": "L'olivier est l'une des cultures ligneuses les plus répandues du bassin méditerranéen, existant sous deux formes, l'olivier sauvage et l'olivier cultivé en variétés. Dans la partie la plus au sud-ouest de son aire de répartition, le pays est une zone d'intérêt majeur, car il est à la fois un point chaud génétique pour les oliviers sauvages et un centre de diversification de la forme cultivée. Cette étude visait à approfondir la compréhension de l'histoire évolutive des oliviers dans cette zone géographique. Au total, 221 oliviers sauvages issus de 25 populations réparties dans huit régions géographiques ont été collectés le long d'un gradient du nord au sud et analysés à l'aide de marqueurs génétiques du noyau et des organites, aux côtés de 306 variétés méditerranéennes bien connues. Le statut génétique des oliviers sauvages et les facteurs environnementaux susceptibles de déterminer leur structure génétique ont été examinés. Les oliviers sauvages locaux et les variétés méditerranéennes présentaient des niveaux semblables de diversité et de richesse génétiques, tandis que les oliviers sauvages locaux relevaient majoritairement d'un patrimoine génétique distinct (étude).\n\n## Pourquoi ?\n1. Pourquoi un patrimoine distinct ? Parce que ces populations sauvages ont évolué séparément, loin du centre de domestication (déduction de l'étude).\n2. Pourquoi est-ce important ? Parce que cette diversité est la réserve où puiser des résistances à la sécheresse et aux maladies (déduction).\n3. Pourquoi est-elle menacée ? Parce que l'extension des vergers plantés de quelques variétés remplace les peuplements sauvages (déduction).\n\n## Ce qui a changé depuis\nL'organisation des Nations unies pour l'alimentation alerte sur l'état des sols, surtout l'érosion hydrique et éolienne, la progression de la salinisation ayant pour sa part ralenti (web : Le360). Des fiches voisines portent sur la conversion de céréales en oliviers (hal:5342009) et sur les cultures sous les oliviers (hal:5177103).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les oléiculteurs, les sélectionneurs, les forestiers, les générations futures (déduction).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Les oliviers sauvages locaux forment un groupe à part (étude).\n- **B :** Leur diversité égale celle des variétés cultivées (étude).\n- **C :** Donc ils constituent une réserve génétique unique à préserver (déduction).\n\nHypothèse à tester : tester la résistance à la sécheresse de ces oliviers sauvages par rapport aux variétés plantées. La réserve n'a de valeur que si elle apporte quelque chose (déduction).\n\n## Ce qui manque\nL'état de conservation des populations sauvages, que l'étude n'évalue pas.",
   "secteur": "Agriculture et alimentation",
   "nature": "fait",
   "statut": "a_verifier",
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse génétique de 221 oliviers sauvages de 25 populations comparés à 306 variétés méditerranéennes : l'échantillonnage et la comparaison rendent le résultat net.",
   "etude": "Away from the primary domestication centre, the far-west diversification area of the olive tree: towards the management of Moroccan natural resources",
-  "source": "https://hal.science/hal-05343081v1\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.science/hal-05343081v1\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "",
   "chiffres": "Oliviers sauvages analysés : 221\nPopulations : 25\nVariétés comparées : 306"
  },
@@ -148,7 +148,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : évaluation d'une politique publique régionale qui conclut contre l'intuition dominante : la croissance mesurée n'entraîne pas l'emploi des jeunes diplômés.",
   "etude": "L’évaluation de la politique d’emploi des jeunes dans le cadre de la mise en œuvre du modèle de développement pour les provinces du Sud du Maroc: Cas de la région Guelmim-Oued Noun",
-  "source": "https://hal.science/hal-05347549v1\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794",
+  "source": "https://hal.science/hal-05347549v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "Guelmim",
   "chiffres": ""
  },
@@ -216,7 +216,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : sociologie d'une controverse qui dure, centrée sur la non-décision : expliquer pourquoi rien ne se décide est plus difficile et plus instructif qu'expliquer une décision.",
   "etude": "« La réforme de l'éducation à l’ère néolibérale : une sociologie de la controverse sur de la fin de la gratuité de l’enseignement supérieur au Maroc »",
-  "source": "https://theses.hal.science/tel-05351631v1\nhttps://lematin.ma/societe/enseignement-superieur-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://theses.hal.science/tel-05351631v1\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "",
   "chiffres": "Début de la volonté politique : 1990"
  },
@@ -352,7 +352,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : modèle économétrique reliant climat et sous-alimentation avec un coefficient chiffré et un décalage d'un an : il établit un lien qu'on suppose souvent sans le mesurer.",
   "etude": "The effect of Climate Change on Food Security in Morocco: An ARDL Econometric Analysis of Population Food Accessibility",
-  "source": "https://hal.science/hal-05359197v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html\nhttps://lematin.ma/societe/vague-de-chaleur-jusqua-46-c-attendus-ce-week-end/342684",
+  "source": "https://hal.science/hal-05359197v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html\nhttps://lematin.ma/societe/vague-de-chaleur-jusqua-46-c-attendus-ce-week-end/342684",
   "ville": "",
   "chiffres": "Observations : 30\nEffet d'un degré supplémentaire : 0,201"
  },
@@ -709,7 +709,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : données suivant les mêmes jeunes trois ans après le diplôme, qui distinguent l'accès à l'emploi du déclassement : cette distinction change le diagnostic.",
   "etude": "Le déclassement des jeunes Marocains diplômés de la formation professionnelle",
-  "source": "https://shs.hal.science/halshs-05375954v1\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794",
+  "source": "https://shs.hal.science/halshs-05375954v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "",
   "chiffres": ""
  },
@@ -726,7 +726,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : mesure croisée de la correspondance formation-emploi et du déclassement, qui aboutit à une conclusion précise et dérangeante sur la façon dont le marché s'ajuste.",
   "etude": "Quelles correspondances entre domaines de formation professionnelle et emplois occupés par les débutants au Maroc ?",
-  "source": "https://shs.hal.science/halshs-05375962v1\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
+  "source": "https://shs.hal.science/halshs-05375962v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
   "ville": "",
   "chiffres": ""
  },
@@ -743,7 +743,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude qui mesure l'effet de l'abandon scolaire sur l'entrée dans l'emploi, et montre un effet durable du premier emploi précaire : elle relie deux moments d'une vie.",
   "etude": "L’insertion professionnelle des décrocheurs de l’enseignement primaire et secondaire au Maroc",
-  "source": "https://shs.hal.science/halshs-05375971v1\nhttps://lematin.ma/societe/enseignement-superieur-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794",
+  "source": "https://shs.hal.science/halshs-05375971v1\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "",
   "chiffres": ""
  },

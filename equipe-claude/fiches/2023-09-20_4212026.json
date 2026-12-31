@@ -216,7 +216,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : une année complète de prélèvements et attribution statistique des sources : méthode solide et rare dans la région.",
   "etude": "Aerosols in Northern Morocco-2: Chemical Characterization and PMF Source Apportionment of Ambient PM2.5",
-  "source": "https://hal.science/hal-04217851v1\nhttps://www.iqair.com/af-fr/air-quality/morocco\nhttps://aqicn.org/country/morocco\nhttps://fr.hespress.com/453332-453332.html",
+  "source": "https://hal.science/hal-04217851v1\nhttps://www.iqair.com/morocco\nhttps://aqicn.org/country/morocco\nhttps://fr.hespress.com/453332-453332.html",
   "ville": "Tétouan",
   "chiffres": "Concentration moyenne annuelle de particules fines (µg/m³) : 17.96\nPart de la matière organique (%) : 34\nPart des aérosols inorganiques secondaires (%) : 28\nPart du carbone suie (%) : 18"
  },
@@ -505,7 +505,7 @@
   "interet": 7,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude exploratoire des difficultés d'enseignement : convaincante sur le diagnostic, sans mesure des effets.",
   "etude": "Challenges of Teaching English for Specific Purposes in Morocco",
-  "source": "https://hal.science/hal-04232353v1\nhttps://lematin.ma/videos/enseignement-le-maroc-veut-passer-de-12-a-27-universites-publiques/373144",
+  "source": "https://hal.science/hal-04232353v1\nhttps://lematin.ma/enseignement/universite-el-midaoui-veut-passer-de-12-a-27-universites-publiques/372385",
   "ville": "",
   "chiffres": ""
  },

@@ -12,7 +12,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison de cinq produits satellitaires à cinq stations de mesure directe sur quatorze ans, dans une région irriguée : elle dit lequel croire pour gérer l'eau.",
   "etude": "Accuracy Assessment of Remote Sensing-Derived Evapotranspiration Products Against Eddy Covariance Measurements in Tensift Al-Haouz Semi-Arid Region, Morocco",
-  "source": "https://ut-toulouseinp.hal.science/hal-05659309v1\nhttps://fr.le360.ma/economie/barrages-un-taux-de-remplissage-de-7499-a-fin-avril-2026-contre-3829-un-an-plus-tot_IR3DRDZ4PVHS3HR3JYDRMZTMQI/",
+  "source": "https://ut-toulouseinp.hal.science/hal-05659309v1\nhttps://fr.le360.ma/societe/de-38-a-75-comment-les-barrages-ont-double-leurs-reserves-en-un-an_IR3DRDZAJZCNLFG33Q26FVH564/",
   "ville": "Marrakech",
   "chiffres": "Début des observations : 2006\nFin : 2019"
  },
@@ -182,7 +182,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : mesure directe de la sublimation par corrélation turbulente sur un plateau d'altitude, chiffrée et vérifiée par deux bilans indépendants : une perte d'eau que les modèles oublient.",
   "etude": "Quantifying snow sublimation by Eddy covariance measurements on the High Atlas Mountain of Marrakech at Tazaghart plateau, Morocco",
-  "source": "https://hal.science/hal-05660880v1\nhttps://fr.le360.ma/economie/barrages-un-taux-de-remplissage-de-7499-a-fin-avril-2026-contre-3829-un-an-plus-tot_IR3DRDZ4PVHS3HR3JYDRMZTMQI/",
+  "source": "https://hal.science/hal-05660880v1\nhttps://fr.le360.ma/societe/de-38-a-75-comment-les-barrages-ont-double-leurs-reserves-en-un-an_IR3DRDZAJZCNLFG33Q26FVH564/",
   "ville": "Marrakech",
   "chiffres": "Début des mesures : 2020\nFin : 2021\nSublimation moyenne (mm par jour) : 0.41\nPart selon le bilan d'énergie (%) : 42\nPart selon le bilan d'eau (%) : 40"
  },
@@ -233,7 +233,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude qui compare deux systèmes de numération et en tire des pistes pour l'enseignement : elle traite un obstacle quotidien que la généralisation d'une langue rend urgent.",
   "etude": "Autour du système de numération en langue amazighe : quelques pistes de réflexion pour une exploitation didactique et interdisciplinaire au profit de l’enseignement-apprentissage des mathématiques en contexte multilingue marocain à l’école primaire",
-  "source": "https://inria.hal.science/hal-05662200v1\nhttps://medias24.com/2025/11/11/generalisation-de-lamazighe-dans-lenseignement-ou-en-est-on/",
+  "source": "https://inria.hal.science/hal-05662200v1\nhttps://medias24.com/2025/11/11/education-nationale-pour-2026-plus-de-2-500-etablissements-pionniers-et-generalisation-de-lamazigh/",
   "ville": "",
   "chiffres": "Année de la constitution : 2011"
  },
@@ -454,7 +454,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison de la trajectoire du pays avec deux économies asiatiques sur quarante ans, qui identifie deux défaillances précises : une analyse exigeante et argumentée.",
   "etude": "Investissements publics au Maroc : un outil de développement ou un facteur de reproduction du sous-développement ?",
-  "source": "https://hal.science/hal-05663994v1\nhttps://fr.hespress.com/497662-malgre-les-pluies-le-maroc-affiche-un-deficit-hydrique-de-32-milliards-de-m3.html",
+  "source": "https://hal.science/hal-05663994v1\nhttps://fr.hespress.com/497662-secheresse-malgre-les-pluies-le-maroc-traine-un-deficit-hydrique-de-32-milliards-de-metres-cubes.html",
   "ville": "",
   "chiffres": "Début de la période rétrospective : 1960\nFin : 2000"
  },
@@ -624,7 +624,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : première estimation chiffrée du coût des invasions biologiques pour le pays, avec deux scénarios et une comparaison entre coûts de dégâts et coûts de gestion : le rapport entre les deux est le résultat le plus actionnable.",
   "etude": "Biological invasions and their potential economic costs in Morocco",
-  "source": "https://hal.science/hal-05675144v1\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.science/hal-05675144v1\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "",
   "chiffres": "Espèces envahissantes identifiées : 343\nPart de la biodiversité (%) : 1.11\nEspèces avec données de coût : 137\nCoût annuel bas (milliards de dollars) : 1.14\nCoût annuel haut : 5.13"
  },
@@ -743,7 +743,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : enquête auprès de mille diplômés revenus, complétée par cent entretiens de recruteurs : elle montre des deux côtés comment un diplôme étranger est réellement évalué.",
   "etude": "La valeur des diplômés marocains formés en France à l’épreuve des pratiques RH : segmentation et différenciation au retour au Maroc",
-  "source": "https://hal.science/hal-05680553v1\nhttps://lematin.ma/societe/enseignement-superieur-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://hal.science/hal-05680553v1\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "",
   "chiffres": "Diplômés enquêtés : 1 000\nEntretiens qualitatifs : 100"
  },

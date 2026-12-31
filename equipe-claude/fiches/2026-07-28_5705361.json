@@ -63,7 +63,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : correction statistique de données de réanalyse validée sur onze stations et cent tirages, avec le biais avant et après : elle rend utilisable une série de quarante-quatre ans là où les mesures manquent.",
   "etude": "Rainfall Variability and Droughts in the Sebou Basin (Morocco): ERA5 Bias Correction by Quantile Mapping and Trend Analysis over 1980–2024",
-  "source": "https://hal.science/hal-05709686v1\nhttps://fr.le360.ma/economie/barrages-un-taux-de-remplissage-de-7499-a-fin-avril-2026-contre-3829-un-an-plus-tot_IR3DRDZ4PVHS3HR3JYDRMZTMQI/",
+  "source": "https://hal.science/hal-05709686v1\nhttps://fr.le360.ma/societe/de-38-a-75-comment-les-barrages-ont-double-leurs-reserves-en-un-an_IR3DRDZAJZCNLFG33Q26FVH564/",
   "ville": "Kénitra",
   "chiffres": "Surface du bassin (km²) : 40 000\nDébut de la période : 1980\nFin : 2024\nStations : 11\nAltitude minimale (m) : 5\nMaximale : 1478\nAnnées hydrologiques : 44\nBiais brut le plus faible (%) : 8.9\nLe plus fort : 112.9\nTirages de validation : 100"
  },
@@ -80,7 +80,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : comparaison de trois modalités de travail sur huit semaines, avec un corpus d'interactions transcrites : un vrai protocole là où la plupart des études se contentent de déclarations.",
   "etude": "L'intelligence artificielle conversationnelle comme partenaire d'interaction en classe de FLE : le cas des étudiants de master au Maroc",
-  "source": "https://hal.science/hal-05710246v1\nhttps://lematin.ma/societe/enseignement-superieur-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://hal.science/hal-05710246v1\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "",
   "chiffres": "Semaines de comparaison : 8"
  },
@@ -284,7 +284,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude critique qui confronte un indicateur officiel à une mesure plus large de la sous-utilisation du travail : l'écart entre les deux explique le décalage entre les chiffres et ce que les gens vivent.",
   "etude": "LA VÉRITÉ STATISTIQUE À L’ÉPREUVE",
-  "source": "https://hal.science/hal-05715499v1\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794",
+  "source": "https://hal.science/hal-05715499v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "",
   "chiffres": "Année du rapport analysé : 2026\nChômage strict (%) : 9.5\nSous-utilisation globale (%) : 18.9\nChez les jeunes (%) : 41.7\nChez les femmes (%) : 26.7"
  },
@@ -743,7 +743,7 @@
   "interet": 6,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "The Resilience of Cash in the Face of Digital Payments: Exploring Determinants in the Moroccan Context",
-  "source": "https://hal.science/hal-05724403v1\nhttps://medias24.com/2025/02/20/paiement-mobile-197-millions-doperations-en-2024-1628989/",
+  "source": "https://hal.science/hal-05724403v1\nhttps://lematin.ma/economie/les-m-wallets-en-plein-essor-grace-aux-aides-sociales/315590",
   "ville": "",
   "chiffres": ""
  },

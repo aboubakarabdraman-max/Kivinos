@@ -131,7 +131,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude de cas sur un territoire frappé par un séisme : elle relie entraide locale et capacité de reconstruction, avec des témoignages.",
   "etude": "En quoi les contextes post-traumatiques peuvent être des opportunités de transformation pour les entrepreneurs sociaux ? Étude de cas du séisme d'Al Haouz au Maroc",
-  "source": "https://dumas.ccsd.cnrs.fr/dumas-04782665v1\nhttps://medias24.com/2026/03/18/seisme-dal-haouz-54-425-logements-acheves-et-72-milliards-de-dirhams-daides-verses-1645309/\nhttps://lematin.ma/societe/reconstruction-post-seisme-le-beton-prefere-a-la-terre/354109",
+  "source": "https://dumas.ccsd.cnrs.fr/dumas-04782665v1\nhttps://medias24.com/2026/03/18/seisme-dal-haouz-54-425-logements-acheves-et-72-milliards-de-dirhams-daides-verses-1645309/\nhttps://medias24.com/2023/09/18/construction-parasismique-et-terre-crue-font-ils-bon-menage/",
   "ville": "Al Haouz",
   "chiffres": ""
  },
@@ -165,7 +165,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : distinction entre inefficacité passagère et inefficacité durable, comparée à quinze pays : elle désigne précisément ce qui coince.",
   "etude": "Efficience de la productivité au Maroc vs MENA : regards à court et long terme",
-  "source": "https://shs.hal.science/halshs-04783312v1\nhttps://telquel.ma/instant-t/2026/05/05/le-taux-de-chomage-se-situe-a-108-au-t1-2026-selon-le-hcp_1987794/\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
+  "source": "https://shs.hal.science/halshs-04783312v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/\nhttps://medias24.com/2026/05/21/linformel-lautre-visage-de-la-crise-de-lemploi-1683373/",
   "ville": "",
   "chiffres": "Pays comparés : 15\nPremière année : 2007\nDernière année : 2019\nScore moyen d'efficacité (%) : 58\nInefficacité passagère (%) : 3\nInefficacité persistante (%) : 53"
  },
@@ -335,7 +335,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse de l'accessibilité à plusieurs échelles dans une grande agglomération : elle applique une notion à la mode à un terrain où elle n'a presque jamais été testée.",
   "etude": "Multi-Scale Analysis of Accessibility to Shops, Services, and Green Spaces in the Rabat-Salé Conurbation in Morocco",
-  "source": "https://hal.science/hal-04787673v1\nhttps://lematin.ma/societe/vague-de-chaleur-jusqua-46-degres-cette-semaine/342684\nhttps://fr.hespress.com/492744-septembre-2026-le-plus-chaud-jamais-enregistre-au-maroc-depuis-1981.html",
+  "source": "https://hal.science/hal-04787673v1\nhttps://lematin.ma/regions/meteo-jusqua-46c-dans-plusieurs-regions-du-maroc-cette-semaine/350794\nhttps://fr.hespress.com/491623-le-mois-de-septembre-2026-le-plus-chaud-enregistre-au-maroc-depuis-1981.html",
   "ville": "Rabat",
   "chiffres": ""
  },
@@ -454,7 +454,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : modèle appuyé sur une enquête nationale de grande taille, couvrant toutes les régions : les données manquent sur ce sujet, et celles-ci sont solides.",
   "etude": "Inégalités de genre en matière d'accès au marché du travail au Maroc",
-  "source": "https://hal.science/hal-04789450v1\nhttps://lematin.ma/economie/recul-alarmant-de-lactivite-feminine-une-urgence-economique-et-sociale/267531\nhttps://telquel.ma/instant-t/2026/05/05/le-taux-de-chomage-se-situe-a-108-au-t1-2026-selon-le-hcp_1987794/",
+  "source": "https://hal.science/hal-04789450v1\nhttps://lematin.ma/economie/recul-alarmant-de-lactivite-feminine-une-urgence-economique-et-sociale/267531\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "",
   "chiffres": "Personnes enquêtées : 44 972\nRégions couvertes : 12\nAnnée de l'enquête : 2019"
  },
@@ -471,7 +471,7 @@
   "interet": 8,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse documentaire des réformes et des textes : elle dresse l'état des intentions, à défaut de mesurer les effets.",
   "etude": "The internationalization of higher education: A description of Morocco's current situation",
-  "source": "https://hal.science/hal-04775623v1\nhttps://lematin.ma/societe/universite-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://hal.science/hal-04775623v1\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "",
   "chiffres": "Horizon du pacte : 2030"
  },
@@ -488,7 +488,7 @@
   "interet": 8,
   "critique": "Relu par l'équipe Claude seulement. Point faible : essais mécaniques avec un taux optimal précis : résultat directement utilisable, et qui valorise un déchet encombrant.",
   "etude": "Saturation, Rubber Content and Level Loading Effects on the Sand Mechanical Behavior (Direct Shear Tests) Mixture with Rubber Granulates to Morocco",
-  "source": "https://hal.science/hal-04793369v1\nhttps://fr.hespress.com/435049-dechets-menagers-le-maroc-vise-un-taux-de-valorisation-de-25-a-lhorizon-2034.html\nhttps://medias24.com/2026/06/02/gestion-des-dechets-un-marche-de-21-milliards-de-dirhams-1684349/",
+  "source": "https://hal.science/hal-04793369v1\nhttps://fr.hespress.com/435049-dechets-menagers-21-mmdh-pour-une-gestion-durable-a-lhorizon-2034.html\nhttps://medias24.com/2026/05/26/dechets-le-grand-chantier-que-le-maroc-ne-peut-plus-repousser-interview-1684349/",
   "ville": "",
   "chiffres": "Teneur optimale en caoutchouc (%) : 20\nPremière contrainte normale (kPa) : 100\nDeuxième (kPa) : 200\nTroisième (kPa) : 400"
  },
@@ -522,7 +522,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : quarante entretiens biographiques des deux côtés : elle montre que le départ est préparé comme une carrière, et non subi.",
   "etude": "Moroccan engineers and managers trained in France: eclectic profiles and differentiated expatriation strategies",
-  "source": "https://hal.science/hal-04797653v1\nhttps://fr.hespress.com/498637-les-transferts-des-mre-a-pres-de-1168-mmdh-en-dix-mois.html\nhttps://lematin.ma/societe/universite-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://hal.science/hal-04797653v1\nhttps://fr.hespress.com/498637-les-transferts-des-mre-a-pres-de-1168-mmdh-en-dix-mois.html\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "Casablanca",
   "chiffres": "Première année de diplôme : 2008\nDernière année : 2018"
  },
@@ -743,7 +743,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse d'un outil réellement utilisé, et de ce qu'il laisse de côté : elle montre où s'arrête l'alphabétisation proposée.",
   "etude": "Analyse d’un manuel d’alphabétisation au Maroc : quels principes ? Quelles pratiques ?",
-  "source": "https://hal.science/hal-04806458v1\nhttps://medias24.com/2025/11/11/amazighe-generalisation-de-lenseignement-en-2026-2027/",
+  "source": "https://hal.science/hal-04806458v1\nhttps://medias24.com/2025/11/11/education-nationale-pour-2026-plus-de-2-500-etablissements-pionniers-et-generalisation-de-lamazigh/",
   "ville": "",
   "chiffres": ""
  },

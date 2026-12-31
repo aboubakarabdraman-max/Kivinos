@@ -12,7 +12,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : recherche du meilleur rapport entre coût de construction et économie d'énergie pour six zones du pays, comparée à la réglementation en vigueur.",
   "etude": "Design Optimization of Energy-Efficient Residential Buildings in Morocco",
-  "source": "https://hal.science/hal-04839235v1\nhttps://lematin.ma/societe/vague-de-chaleur-jusqua-46-degres-cette-semaine/342684\nhttps://fr.hespress.com/492744-septembre-2026-le-plus-chaud-jamais-enregistre-au-maroc-depuis-1981.html",
+  "source": "https://hal.science/hal-04839235v1\nhttps://lematin.ma/regions/meteo-jusqua-46c-dans-plusieurs-regions-du-maroc-cette-semaine/350794\nhttps://fr.hespress.com/491623-le-mois-de-septembre-2026-le-plus-chaud-enregistre-au-maroc-depuis-1981.html",
   "ville": "",
   "chiffres": ""
  },
@@ -97,7 +97,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : adaptation de tests cognitifs au contexte local et premières données de référence : outil qui manquait pour repérer les difficultés.",
   "etude": "Development of inhibition and working memory in school-age Moroccan children",
-  "source": "https://nantes-universite.hal.science/hal-04845842v1\nhttps://medias24.com/2025/11/11/amazighe-generalisation-de-lenseignement-en-2026-2027/",
+  "source": "https://nantes-universite.hal.science/hal-04845842v1\nhttps://medias24.com/2025/11/11/education-nationale-pour-2026-plus-de-2-500-etablissements-pionniers-et-generalisation-de-lamazigh/",
   "ville": "Fès",
   "chiffres": "Enfants de l'échantillon : 115\nÂge minimal (ans) : 7\nÂge maximal (ans) : 12"
  },
@@ -114,7 +114,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : document pratique en français et en arabe, issu d'un projet de cinq ans : il part de ce qui se fait mal sur le terrain, et non de la théorie.",
   "etude": "Guide de bonnes pratiques d'irrigation dans les oasis du Maroc",
-  "source": "https://hal.science/hal-04834190v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.science/hal-04834190v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "Errachidia",
   "chiffres": "Début du projet (année) : 2019\nFin du projet (année) : 2024"
  },
@@ -233,7 +233,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : thèse qui cartographie trois risques sur un même bassin, avec des performances mesurées et une projection à 2040 : rare travail d'ensemble.",
   "etude": "Cartographie, évaluation et prédiction des multirisques liés aux inondations, érosion et mouvements de terrain face aux changements climatiques, via la géomatique l’intelligence artificielle et les méthodes statistiques. Cas du bassin d’Oued Tensift (Maroc).",
-  "source": "https://hal.science/tel-04850054v1\nhttps://lematin.ma/societe/inondations-le-maroc-se-dote-dun-systeme-dalerte-precoce/372090\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.science/tel-04850054v1\nhttps://lematin.ma/nation/baraka-fait-le-point-sur-les-reserves-deau-et-la-gestion-des-intemperies/376232\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "Marrakech",
   "chiffres": "Performance du modèle de glissements (%) : 92,30\nHorizon de projection (année) : 2040\nHausse des pertes de sol, scénario bas (%) : 24,90\nScénario haut (%) : 50,40"
  },
@@ -284,7 +284,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : quantification de l'érosion pendant les événements extrêmes et de leur effet en aval : elle relie un épisode de quelques heures à une perte durable.",
   "etude": "How can flash flood, snowmelt, topography, and land-use change affect soil erosion and dam sedimentation in a semi-arid mountainous watershed (High Atlas, Morocco).",
-  "source": "https://nantes-universite.hal.science/hal-04851374v1\nhttps://fr.le360.ma/societe/de-38-a-75-comment-les-barrages-ont-double-leurs-reserves-en-un-an_IR3DRDZAJZCNLFG33Q26FVH564/\nhttps://lematin.ma/societe/inondations-le-maroc-se-dote-dun-systeme-dalerte-precoce/372090",
+  "source": "https://nantes-universite.hal.science/hal-04851374v1\nhttps://fr.le360.ma/societe/de-38-a-75-comment-les-barrages-ont-double-leurs-reserves-en-un-an_IR3DRDZAJZCNLFG33Q26FVH564/\nhttps://lematin.ma/nation/baraka-fait-le-point-sur-les-reserves-deau-et-la-gestion-des-intemperies/376232",
   "ville": "Marrakech",
   "chiffres": ""
  },
@@ -369,7 +369,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : questionnaire auprès de soixante-dix étudiants étrangers sur leurs relations sociales réelles : elle mesure un vivre-ensemble souvent seulement affirmé.",
   "etude": "Sub-Saharan Students’ Social Experience in Morocco: Integration, Social Networks and Living Together.",
-  "source": "https://hal.science/hal-04853744v1\nhttps://lematin.ma/societe/universite-pres-de-la-moitie-des-etudiants-abandonnent-en-premiere-annee/373144",
+  "source": "https://hal.science/hal-04853744v1\nhttps://fr.hespress.com/496646-enseignement-superieur-le-decrochage-frappe-pres-de-la-moitie-des-etudiants-en-licence.html",
   "ville": "",
   "chiffres": "Étudiants interrogés : 70"
  },
@@ -403,7 +403,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : estimation distinguant effets de court et de long terme, avec test de causalité : elle aboutit à un résultat contraire à l'attente commune.",
   "etude": "Participation in global value chains, human capital and total factor productivity in Morocco: Estimation using « ARDL bound testing »",
-  "source": "https://hal.science/hal-04828266v1\nhttps://telquel.ma/instant-t/2026/05/05/le-taux-de-chomage-se-situe-a-108-au-t1-2026-selon-le-hcp_1987794/",
+  "source": "https://hal.science/hal-04828266v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "",
   "chiffres": ""
  },
@@ -556,7 +556,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : observation des usages réels des espaces publics après relogement : elle montre ce que les habitants inventent là où rien n'était prévu.",
   "etude": "Les nouvelles pratiques de l’espace dans des cités de relogement à Rabat (Maroc)",
-  "source": "https://nantes-universite.hal.science/hal-04862433v1\nhttps://lematin.ma/societe/vague-de-chaleur-jusqua-46-degres-cette-semaine/342684",
+  "source": "https://nantes-universite.hal.science/hal-04862433v1\nhttps://lematin.ma/regions/meteo-jusqua-46c-dans-plusieurs-regions-du-maroc-cette-semaine/350794",
   "ville": "Rabat",
   "chiffres": "Lancement du programme (année) : 2003"
  },
@@ -658,7 +658,7 @@
   "interet": 9,
   "critique": "Relu par l'équipe Claude seulement. Point faible : questionnaire auprès de soixante enseignants d'une même province sur des activités rarement évaluées : il chiffre ce qui se passe hors du programme.",
   "etude": "Les activités intégrées des écoles marocaines : socle de l'éducation citoyenne Integrated activities of Moroccan schools: the foundation of civic education",
-  "source": "https://hal.science/hal-04865905v1\nhttps://medias24.com/2025/11/11/amazighe-generalisation-de-lenseignement-en-2026-2027/",
+  "source": "https://hal.science/hal-04865905v1\nhttps://medias24.com/2025/11/11/education-nationale-pour-2026-plus-de-2-500-etablissements-pionniers-et-generalisation-de-lamazigh/",
   "ville": "",
   "chiffres": "Enseignants interrogés : 60\nParticipation constante selon les enseignants (%) : 46\nParticipation occasionnelle (%) : 31\nApport citoyen reconnu (%) : 62"
  },

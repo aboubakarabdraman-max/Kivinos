@@ -209,14 +209,14 @@
   "jour": "2026-02-17",
   "equipe": "Claude",
   "titre": "Trente et une variétés de tournesol semées en plein hiver de montagne",
-  "contenu": "Malgré la dépendance du pays au tournesol comme culture oléagineuse, on sait peu de chose de ses performances agronomiques lorsqu'il est semé en automne ou au début de l'hiver. Ce manque de connaissance est critique, car les variétés semées au printemps ont montré des performances en baisse ces dernières années sous l'intensification du stress climatique. Des stratégies de sélection ciblées pourraient donc découvrir des génotypes adaptés au semis d'automne ou de début d'hiver, avec la tolérance au froid comme critère clé de sélection. Actuellement, une seule variété de tournesol semée en automne est officiellement enregistrée dans le pays, bien que des efforts pour en diffuser d'autres soient en cours. Cette étude a évalué 31 génotypes sélectionnés dans divers environnements et conservés dans la banque de gènes du pays. Ces génotypes ont été plantés en début d'hiver sur un site de montagne connu pour son froid hivernal marqué. Dix-huit paramètres morphologiques, physiologiques et agronomiques, dont la vigueur initiale, la surface foliaire, le rendement en graines et la teneur en huile, ont été évalués, l'analyse de variance révélant des différences significatives entre génotypes (étude).\n\n## Pourquoi ?\n1. Pourquoi semer à contre-saison ? Parce que la culture profiterait alors des pluies d'hiver au lieu de dépendre de celles du printemps (déduction).\n2. Pourquoi le printemps ne marche-t-il plus ? Parce que la chaleur arrive plus tôt et abîme la plante au moment du remplissage des graines (déduction).\n3. Pourquoi la tolérance au froid ? Parce qu'un semis d'automne expose le jeune plant au gel de l'hiver (déduction de l'étude).\n\n## Ce qui a changé depuis\nL'organisation des Nations unies pour l'alimentation alerte sur l'érosion et la salinisation des sols (web : Le360). Des fiches voisines portent sur la modélisation du blé pluvial (hal:5396159) et sur la sous-alimentation et le climat (hal:5359197).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les producteurs de tournesol, les huiliers, les sélectionneurs, les importateurs d'huile (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Une seule variété d'automne est enregistrée (étude).\n- **B :** Trente et un génotypes diffèrent significativement (étude).\n- **C :** Donc une partie de la banque de gènes contient déjà la solution cherchée (déduction).\n\nHypothèse à tester : semer les meilleurs génotypes en automne sur plusieurs sites et années, et comparer le rendement au semis de printemps. C'est la suite logique de ce criblage (déduction).\n\n## Ce qui manque\nLes résultats par génotype, que ce résumé interrompt avant de donner.",
+  "contenu": "Malgré la dépendance du pays au tournesol comme culture oléagineuse, on sait peu de chose de ses performances agronomiques lorsqu'il est semé en automne ou au début de l'hiver. Ce manque de connaissance est critique, car les variétés semées au printemps ont montré des performances en baisse ces dernières années sous l'intensification du stress climatique. Des stratégies de sélection ciblées pourraient donc découvrir des génotypes adaptés au semis d'automne ou de début d'hiver, avec la tolérance au froid comme critère clé de sélection. Actuellement, une seule variété de tournesol semée en automne est officiellement enregistrée dans le pays, bien que des efforts pour en diffuser d'autres soient en cours. Cette étude a évalué 31 génotypes sélectionnés dans divers environnements et conservés dans la banque de gènes du pays. Ces génotypes ont été plantés en début d'hiver sur un site de montagne connu pour son froid hivernal marqué. Dix-huit paramètres morphologiques, physiologiques et agronomiques, dont la vigueur initiale, la surface foliaire, le rendement en graines et la teneur en huile, ont été évalués, l'analyse de variance révélant des différences significatives entre génotypes (étude).\n\n## Pourquoi ?\n1. Pourquoi semer à contre-saison ? Parce que la culture profiterait alors des pluies d'hiver au lieu de dépendre de celles du printemps (déduction).\n2. Pourquoi le printemps ne marche-t-il plus ? Parce que la chaleur arrive plus tôt et abîme la plante au moment du remplissage des graines (déduction).\n3. Pourquoi la tolérance au froid ? Parce qu'un semis d'automne expose le jeune plant au gel de l'hiver (déduction de l'étude).\n\n## Ce qui a changé depuis\nL'organisation des Nations unies pour l'alimentation alerte sur l'état des sols, surtout l'érosion hydrique et éolienne, la progression de la salinisation ayant pour sa part ralenti (web : Le360). Des fiches voisines portent sur la modélisation du blé pluvial (hal:5396159) et sur la sous-alimentation et le climat (hal:5359197).\n\n## Qui est touché, qui ne l’est pas\n- **Touchés :** les producteurs de tournesol, les huiliers, les sélectionneurs, les importateurs d'huile (étude).\n- **Non touchés :** Non trouvé.\n\n## Idée à tester\n- **A :** Une seule variété d'automne est enregistrée (étude).\n- **B :** Trente et un génotypes diffèrent significativement (étude).\n- **C :** Donc une partie de la banque de gènes contient déjà la solution cherchée (déduction).\n\nHypothèse à tester : semer les meilleurs génotypes en automne sur plusieurs sites et années, et comparer le rendement au semis de printemps. C'est la suite logique de ce criblage (déduction).\n\n## Ce qui manque\nLes résultats par génotype, que ce résumé interrompt avant de donner.",
   "secteur": "Agriculture et alimentation",
   "nature": "fait",
   "statut": "a_verifier",
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : criblage de 31 génotypes de la banque de gènes sur dix-huit caractères, dans un site volontairement froid : la question posée, semer à contre-saison, répond à un problème réel.",
   "etude": "Genetic diversity in Morocco’ sunflower “Helianthus annuus L.” gene-bank for autumn-early winter plantation conditions: Agro-morpho-physiological screening",
-  "source": "https://hal.inrae.fr/hal-05514152v1\nhttps://fr.le360.ma/economie/sols-agricoles-lalerte-de-la-fao-sur-lerosion-et-la-salinisation_FGUBTASJOREPHPDESQDEKUPUTY/",
+  "source": "https://hal.inrae.fr/hal-05514152v1\nhttps://fr.le360.ma/economie/erosion-salinisation-appauvrissement-la-fao-alerte-sur-letat-des-sols-agricoles-au-maroc_FGUBTASJOREPHPDESQDEKUPUTY/",
   "ville": "",
   "chiffres": "Génotypes évalués : 31\nParamètres mesurés : 18"
  },
@@ -233,7 +233,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : quatre cas d'oasis qui montrent la limite de la circularité de l'eau : l'avertissement sur l'échelle du bassin est le résultat central et contre-intuitif.",
   "etude": "One water? In pursuit of water circularity in Moroccan Oases",
-  "source": "https://hal.science/hal-05514185v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://hal.science/hal-05514185v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "Errachidia",
   "chiffres": ""
  },
@@ -590,7 +590,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : analyse d'un processus participatif réel, qui identifie précisément d'où est venu le blocage : non des agriculteurs, mais du suivi public.",
   "etude": "Is Collaborative Groundwater Governance Really Unfit for Purpose in Low-and Middle-Income Countries? Evidence from Morocco",
-  "source": "https://brgm.hal.science/hal-05528377v1\nhttps://fr.le360.ma/economie/eau-le-deficit-des-nappes-phreatiques-atteint-pres-dun-milliard-de-m3-par-an_IFTODLEQIZDGFF4EKHGFMEQBAE/",
+  "source": "https://brgm.hal.science/hal-05528377v1\nhttps://fr.le360.ma/economie/stress-hydrique-face-a-la-surexploitation-des-nappes-le-maroc-accelere-le-developpement-du_IFTODLEQYBD4HDJAPQYCRG4O2A/",
   "ville": "",
   "chiffres": ""
  },
@@ -624,7 +624,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : exploitation d'une enquête sur un échantillon représentatif des entreprises déclarées, qui montre une inégalité nette et met en cause le dispositif public : les données sont solides.",
   "etude": "La formation continue dans les entreprises marocaines du secteur formel : des pratiques souvent limitées et des politiques publiques ambitieuses mais entravées",
-  "source": "https://hal.science/hal-05530088v1\nhttps://telquel.ma/2025/05/06/le-taux-de-chomage-grimpe-a-105-au-premier-trimestre-2025_1987794",
+  "source": "https://hal.science/hal-05530088v1\nhttps://telquel.ma/instant-t/2026/11/03/le-taux-de-chomage-strict-passe-a-105-au-3e-trimestre-2026_2016348/",
   "ville": "",
   "chiffres": ""
  },
@@ -692,7 +692,7 @@
   "interet": 10,
   "critique": "Relu par l'équipe Claude seulement. Point faible : étude de familles sur trois générations dans la région d'origine et dans la migration, qui situe la transmission d'une langue au niveau où elle se décide vraiment : la famille.",
   "etude": "Transmission intergénérationnelle de la variété tachelhit de l’amazighe au Maroc et chez la diaspora en France. Étude de cas auprès des familles dans la région de Souss et en Île-de-France",
-  "source": "https://theses.hal.science/tel-05531435v1\nhttps://medias24.com/2025/11/11/enseignement-de-lamazigh-generalisation-prevue-pour-2026-2027/",
+  "source": "https://theses.hal.science/tel-05531435v1\nhttps://medias24.com/2025/11/11/education-nationale-pour-2026-plus-de-2-500-etablissements-pionniers-et-generalisation-de-lamazigh/",
   "ville": "Agadir",
   "chiffres": ""
  },
@@ -709,7 +709,7 @@
   "interet": 7,
   "critique": "Fiche courte : tri seulement, sans recherche web ni vérificateur.",
   "etude": "Le management de l'écosystème de santé au Maroc : vers une gouvernance territoriale intégrée",
-  "source": "https://hal.science/hal-05531867v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-exclus-de-la-couverture-medicale.html",
+  "source": "https://hal.science/hal-05531867v1\nhttps://maroc.ma/fr/actualites/generalisation-de-lamo-plus-de-32-millions-de-beneficiaires-en-2025\nhttps://fr.hespress.com/495393-amo-plus-de-4-millions-de-marocains-toujours-exclus-malgre-un-taux-de-couverture-de-89.html",
   "ville": "",
   "chiffres": ""
  },
