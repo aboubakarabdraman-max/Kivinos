@@ -102,3 +102,12 @@ réparées. Restent les lots 4 à 13.
 - `outils/pdf_fiches.py` refait le bilan et le PDF de toutes les fiches.
 - Au 31 décembre 11 h 40 : 866 fiches attaquées, 2 854 en attente. L'utilisateur
   a demandé le PDF à ce stade ; la suite (lots AC et après) attend son accord.
+
+## Reprise du 2 janvier 2027
+
+- Tours de 6 paquets (3 agents à la fois), lots AC à BF : 900 fiches attaquées,
+  668 corrigées. Arrêt à 10 h 10 : la semaine d'usage de l'utilisateur lue à 98 %,
+  au-dessus de sa limite de 95 %.
+- Au 2 janvier : 1 766 fiches attaquées, 1 954 en attente. Prochains lots : BG et après.
+- Pour un dépôt sans résumé, écrire « (selon la fiche voisine) », jamais « (étude… »,
+  sinon le contrôle refuse le lot.

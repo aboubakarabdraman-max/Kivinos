@@ -46,7 +46,7 @@ def tab(rows, w):
 P = lambda s, k="p": Paragraph(s, st[k])
 def bilan():
     n = len(F); att = n - c["attente"]
-    b = [P("Fiches HAL sur le Maroc : bilan au 31 décembre 2026", "t"),
+    b = [P("Fiches HAL sur le Maroc : bilan au 2 janvier 2027", "t"),
          P("Chaque fiche transforme une étude déposée sur HAL depuis 2020 en savoir simple. Un agent contre relit ensuite l'étude et la fiche pour y chercher les fautes, puis la fiche est corrigée. Ce bilan dit où en est cette vérification."),
          P("L'essentiel", "h"),
          P("• <b>%d fiches</b> au total, une par étude HAL." % n, "li"),
@@ -72,7 +72,7 @@ def bilan():
               "<b>Un mot qui change le sens</b>, ou un titre qui dit l'inverse de l'étude.",
               "<b>Une phrase marquée (étude) qui va plus loin que le résumé</b>, ou une corrélation présentée comme une cause.",
               "<b>Un conseil</b> (santé, sécurité, droit) : une fiche rapporte une recherche, elle ne dit pas quoi faire. Ces phrases sont remplacées par un renvoi aux autorités.",
-              "<b>Un renvoi vers une fiche voisine qui n'existe pas</b> : dix cas dans les trois derniers paquets."]:
+              "<b>Un renvoi vers une fiche voisine qui n'existe pas</b> : plus de cent cas retirés depuis la reprise."]:
         b.append(P("• " + f, "li"))
     b += [P("Comment lire une fiche", "h"),
           P("Chaque phrase porte sa source : <b>(étude)</b> si le résumé de l'étude le dit, <b>(titre)</b> si seul le titre est connu, <b>(web : site)</b> si une page web le dit, <b>(déduction)</b> pour un raisonnement de l'équipe. « Non trouvé » veut dire que l'information n'a pas été trouvée, pas qu'elle n'existe pas."),
@@ -97,7 +97,7 @@ def fiche(x):
     return [KeepTogether(h + body[:2])] + body[2:] + [Spacer(1, 10)]
 def pied(cv, doc):
     cv.saveState(); cv.setFont("S", 7.5); cv.setFillColor(colors.HexColor("#777777"))
-    cv.drawString(2 * cm, 1.2 * cm, "Fiches HAL sur le Maroc · bilan du 31 décembre 2026"); cv.drawRightString(A4[0] - 2 * cm, 1.2 * cm, str(doc.page)); cv.restoreState()
+    cv.drawString(2 * cm, 1.2 * cm, "Fiches HAL sur le Maroc · bilan du 2 janvier 2027"); cv.drawRightString(A4[0] - 2 * cm, 1.2 * cm, str(doc.page)); cv.restoreState()
 def build(path, story, title):
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=1.8 * cm, bottomMargin=1.8 * cm, title=title, author="Équipe Claude")
     doc.build(story, onFirstPage=pied, onLaterPages=pied)
